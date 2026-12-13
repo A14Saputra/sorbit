@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brankas</title>
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#0d0f13; --panel:#15181f; --panel-2:#1b1f28; --garis:#242936; --garis-2:#2c323f;
+    --teks:#e8eaee; --redup:#9aa3b2; --samar:#6f7887;
+    --emas:#F2B44C; --emas-2:#FFD98A; --hijau:#7fd99a; --merah:#ff9d9d;
+  }
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--teks);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:18px 16px 40px}
+  .bungkus{max-width:720px;margin:0 auto}
+  header{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  header img{width:26px;height:26px}
+  header h1{font-size:17px;margin:0;font-weight:650}
+  .chip{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--garis-2);color:var(--redup)}
+  .chip.buka{color:var(--hijau);border-color:#2f5a3c;background:#12241a}
+  .baris{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--garis-2);background:var(--panel-2);color:var(--teks);padding:9px 13px}
+  button:hover{border-color:#3a4252}
+  button.utama{background:var(--emas);color:#1a1206;border-color:var(--emas);font-weight:650}
+  button.halus{background:transparent}
+  button.bahaya{color:var(--merah);border-color:#4a2b2b;background:#20161a}
+  .tab{display:flex;gap:4px;background:var(--panel);border:1px solid var(--garis);border-radius:12px;padding:4px;margin-bottom:14px}
+  .tab button{flex:1;border:0;background:transparent;color:var(--redup);padding:8px;border-radius:9px}
+  .tab button.aktif{background:var(--panel-2);color:var(--teks)}
+  .daftar{display:grid;gap:10px}
+  .entri{background:var(--panel);border:1px solid var(--garis);border-radius:14px;padding:13px 14px}
+  .entri h3{margin:0 0 2px;font-size:14px;font-weight:600}
+  .entri .sub{color:var(--redup);font-size:12.5px;word-break:break-word}
+  .entri .kapan{margin-top:7px;font-size:11.5px;color:var(--emas-2);background:#221a0c;border:1px solid #3a2c12;border-radius:8px;padding:4px 8px;display:inline-block}
+  .ref{margin-top:8px;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--samar);word-break:break-all}
+  .aksi{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+  .aksi button{padding:6px 10px;font-size:12.5px;border-radius:8px}
+  .kosong{color:var(--samar);text-align:center;padding:34px 10px;border:1px dashed var(--garis-2);border-radius:14px;font-size:13px}
+  dialog{border:1px solid var(--garis-2);background:var(--panel);color:var(--teks);border-radius:16px;padding:0;width:min(560px,94vw);max-height:90vh;overflow:auto}
+  dialog::backdrop{background:rgba(4,6,10,.66);backdrop-filter:blur(2px)}
+  .dlg{padding:18px}
+  .dlg h2{margin:0 0 4px;font-size:15px}
+  .dlg p.ket{margin:0 0 14px;color:var(--redup);font-size:12.5px}
+  label{display:block;font-size:12px;color:var(--redup);margin-bottom:11px}
+  input,select,textarea{width:100%;margin-top:5px;padding:10px 11px;border-radius:10px;border:1px solid var(--garis-2);background:#0f1218;color:var(--teks);font:inherit}
+  textarea{min-height:64px;resize:vertical}
+  .kaki{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#20262f;border:1px solid var(--garis-2);color:var(--teks);padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .18s}
+  .toast.tampil{opacity:1}
+  .salinan{display:flex;gap:6px;align-items:center}
+  .salinan input{flex:1}
+  .bingkai{width:100%;flex:1 1 auto;min-height:340px;height:auto;border:1px solid var(--garis-2);border-radius:12px;background:#0f1218;margin-top:10px}
+  dialog#dlg-form{display:flex;flex-direction:column;height:min(760px,92vh);max-height:92vh}
+  dialog#dlg-form .dlg{display:flex;flex-direction:column;overflow:auto;width:100%;flex:1 1 auto;min-height:0}
+  .tabbaru{display:inline-block;margin-top:8px;font-size:12.5px;color:var(--emas-2)}
+</style>
+</head>
+<body>
+<div class="bungkus">
+  <header>
+    <img src="../brankas.svg" alt="">
+    <h1>Brankas</h1>
+    <span class="chip" id="status">memuat…</span>
+  </header>
+
+  <div class="baris" id="baris-atas">
+    <button class="utama" id="tombol-buka">Buka brankas</button>
+    <button id="tombol-kunci" hidden>Kunci lagi</button>
+  </div>
+
+  <div class="tab" id="tab">
+    <button data-jenis="login" class="aktif">Login</button>
+    <button data-jenis="kartu">Kartu</button>
+    <button data-jenis="kontak">Kontak</button>
+  </div>
+
+  <div class="baris" id="baris-alat" hidden>
+    <button class="utama" id="tombol-tambah">+ Tambah</button>
+    <button class="halus" id="tombol-form">Form aman</button>
+    <button class="halus" id="tombol-sandi">Sandi baru</button>
+    <button class="halus" id="tombol-gabung" hidden>Gabung antrean</button>
+  </div>
+
+  <div class="daftar" id="daftar"></div>
+</div>
+
+<dialog id="dlg-buka">
+  <div class="dlg">
+    <h2>Buka brankas</h2>
+    <p class="ket">Frasa sandi hanya ada di kepala Bos; tidak disimpan di server.</p>
+    <label>Frasa sandi<input type="password" id="isian-frasa" autocomplete="current-password"></label>
+    <p class="ket" id="pesan-buka"></p>
+    <div class="kaki">
+      <button class="halus" onclick="document.getElementById('dlg-buka').close()">Batal</button>
+      <button class="utama" id="tombol-lanjut">Buka</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-entri">
+  <div class="dlg">
+    <h2 id="judul-entri">Tambah entri</h2>
+    <p class="ket">Isian rahasia tidak ditampilkan di obrolan dan hanya tersimpan terenkripsi.</p>
+    <div id="bidang-entri"></div>
+    <div class="kaki">
+      <button class="halus" id="batal-entri">Batal</button>
+      <button class="utama" id="simpan-entri">Simpan</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-form">
+  <div class="dlg">
+    <h2>Buat form aman</h2>
+    <p class="ket">Berikan tautan ini ke siapa pun yang perlu mengetik rahasia: isinya langsung masuk ke brankas, tidak lewat obrolan.</p>
+    <div id="konfigurasi-form">
+    <label>Jenis
+      <select id="form-jenis">
+        <option value="login">Login / sandi</option>
+        <option value="kartu">Kartu</option>
+        <option value="kontak">Kontak</option>
+      </select>
+    </label>
+    <label>Nama entri (boleh kosong)<input id="form-nama" placeholder="mis. Akun toko online"></label>
+    <label><input type="checkbox" id="form-sekali" style="width:auto;margin-right:8px">Dipakai sekali lalu dihapus</label>
+    </div>
+    <div class="salinan" id="tautan-form" hidden>
+      <input id="isian-tautan" readonly>
+      <button id="salin-tautan">Salin</button>
+    </div>
+    <iframe id="bingkai-form" class="bingkai" hidden title="Form aman"></iframe>
+    <a id="buka-tab" class="tabbaru" target="_blank" rel="noopener" hidden>Buka di tab peramban baru</a>
+    <div class="kaki">
+      <button class="halus" onclick="document.getElementById('dlg-form').close()">Tutup</button>
+      <button class="utama" id="buat-tautan">Buat tautan</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-sandi">
+  <div class="dlg">
+    <h2>Buat sandi baru</h2>
+    <p class="ket">Brankas membuat sandi acak sendiri lalu langsung menyimpannya. Sandinya tidak ditampilkan di layar ini; pakai tombol “Salin sandi” pada entri setelah tersimpan.</p>
+    <label>Nama entri<input id="s-nama" placeholder="mis. Akun forum"></label>
+    <label>Situs (domain)<input id="s-situs" placeholder="mis. forum.contoh.id"></label>
+    <label>Nama pengguna / email<input id="s-pengguna"></label>
+    <label>Panjang sandi<input id="s-panjang" type="number" min="16" max="64" value="20"></label>
+    <div class="kaki">
+      <button class="halus" onclick="document.getElementById('dlg-sandi').close()">Batal</button>
+      <button class="utama" id="buat-sandi">Buat dan simpan</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const API = '/brankas-api';
+const KUNCI_SESI = 'brankas-tiket';
+
+let tiket = sessionStorage.getItem(KUNCI_SESI) || '';
+let jenisAktif = 'login';
+let entri = [];
+let sedangUbah = null;
+
+const el = (id) => document.getElementById(id);
+
+function toast(teks) {
+  const t = el('toast');
+  t.textContent = teks;
+  t.classList.add('tampil');
+  clearTimeout(t._w);
+  t._w = setTimeout(() => t.classList.remove('tampil'), 2600);
+}
+
+async function api(jalur, opsi) {
+  const o = Object.assign({ headers: {} }, opsi || {});
+  o.headers['Content-Type'] = 'application/json';
+  if (tiket) o.headers['X-Brankas-Tiket'] = tiket;
+  const r = await fetch(API + jalur, o);
+  let j = {};
+  try { j = await r.json(); } catch (e) { j = { ok: false, pesan: 'Jawaban tidak terbaca.' }; }
+  if (r.status === 401) { kunciLokal(); }
+  return j;
+}
+
+function kunciLokal() {
+  tiket = '';
+  sessionStorage.removeItem(KUNCI_SESI);
+  el('baris-alat').hidden = true;
+  el('tombol-kunci').hidden = true;
+  el('tombol-buka').hidden = false;
+  el('daftar').innerHTML = '<div class="kosong">Brankas terkunci. Tekan “Buka brankas”.</div>';
+}
+
+function labelJenis(j) {
+  return { login: 'Login', kartu: 'Kartu', kontak: 'Kontak' }[j] || j;
+}
+
+function subjudul(it) {
+  if (it.jenis === 'login') return [it.situs, it.pengguna].filter(Boolean).join(' · ') || 'tanpa situs';
+  if (it.jenis === 'kartu') return [it.pemegang, it.akhir ? '•••• ' + it.akhir : '', it.kedaluwarsa].filter(Boolean).join(' · ');
+  return [it.email, it.telepon].filter(Boolean).join(' · ') || 'tanpa kontak';
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function gambar() {
+  const kotak = el('daftar');
+  if (!tiket) { kunciLokal(); return; }
+  if (!entri.length) {
+    kotak.innerHTML = '<div class="kosong">Belum ada entri ' + labelJenis(jenisAktif).toLowerCase() + '. Tekan “+ Tambah”.</div>';
+    return;
+  }
+  kotak.innerHTML = entri.map((it) => {
+    const isian = it.isian || {};
+    const kode = isian[it.jenis === 'login' ? 'sandi' : it.jenis === 'kartu' ? 'nomor' : 'email'] || '';
+    const aksi = [];
+    if (it.jenis === 'login') {
+      aksi.push('<button data-aksi="salin" data-id="' + it.id + '" data-bidang="sandi">Salin sandi</button>');
+      aksi.push('<button data-aksi="salin" data-id="' + it.id + '" data-bidang="pengguna">Salin pengguna</button>');
+    }
+    if (it.jenis === 'kartu') aksi.push('<button data-aksi="bayar" data-id="' + it.id + '">Izinkan bayar 5 menit</button>');
+    if (it.jenis === 'kontak') {
+      aksi.push('<button data-aksi="salin" data-id="' + it.id + '" data-bidang="email">Salin email</button>');
+      aksi.push('<button data-aksi="salin" data-id="' + it.id + '" data-bidang="telepon">Salin HP</button>');
+    }
+    aksi.push('<button data-aksi="ubah" data-id="' + it.id + '">Ubah</button>');
+    aksi.push('<button class="bahaya" data-aksi="hapus" data-id="' + it.id + '">Hapus</button>');
+    return '<div class="entri"><h3>' + esc(it.nama) + '</h3>' +
+      '<div class="sub">' + esc(subjudul(it)) + '</div>' +
+      (it.waktu ? '<div class="kapan">' + esc(it.waktu) + '</div>' : '') +
+      (kode ? '<div class="ref">kode isian: ' + esc(kode) + '</div>' : '') +
+      '<div class="aksi">' + aksi.join('') + '</div></div>';
+  }).join('');
+}
+
+async function muat() {
+  const s = await api('/status');
+  const ada = !!s.ada;
+  el('status').textContent = !ada ? 'belum dibuat' : (tiket ? 'terbuka' : 'terkunci');
+  el('status').className = 'chip' + (tiket && ada ? ' buka' : '');
+  el('tombol-buka').hidden = !ada || !!tiket;
+  el('tombol-kunci').hidden = !tiket;
+  el('baris-alat').hidden = !tiket;
+  el('tombol-gabung').hidden = !(s.pending > 0);
+  if (!ada) {
+    el('daftar').innerHTML = '<div class="kosong">Brankas belum dibuat. Tekan “Buka brankas” untuk membuat frasa sandi pertama.</div>';
+    return;
+  }
+  if (!tiket) { kunciLokal(); return; }
+  const r = await api('/items?jenis=' + jenisAktif);
+  if (r.ok === false) { kunciLokal(); return; }
+  entri = r.items || [];
+  gambar();
+}
+
+el('tombol-buka').addEventListener('click', () => {
+  el('pesan-buka').textContent = '';
+  el('isian-frasa').value = '';
+  el('dlg-buka').showModal();
+  setTimeout(() => el('isian-frasa').focus(), 60);
+});
+
+el('tombol-lanjut').addEventListener('click', async () => {
+  const frasa = el('isian-frasa').value;
+  const s = await api('/status');
+  const jalur = s.ada ? '/unlock' : '/init';
+  const r = await api(jalur, { method: 'POST', body: JSON.stringify({ frasa }) });
+  if (!r.ok) { el('pesan-buka').textContent = r.pesan || 'Gagal.'; return; }
+  tiket = r.tiket;
+  sessionStorage.setItem(KUNCI_SESI, tiket);
+  el('dlg-buka').close();
+  toast(s.ada ? 'Brankas terbuka.' : 'Brankas dibuat.');
+  muat();
+});
+
+el('isian-frasa').addEventListener('keydown', (e) => { if (e.key === 'Enter') el('tombol-lanjut').click(); });
+
+el('tombol-kunci').addEventListener('click', async () => {
+  await api('/lock', { method: 'POST', body: '{}' });
+  kunciLokal();
+  toast('Brankas dikunci.');
+  muat();
+});
+
+el('tab').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-jenis]');
+  if (!b) return;
+  jenisAktif = b.dataset.jenis;
+  [...el('tab').children].forEach((x) => x.classList.toggle('aktif', x === b));
+  muat();
+});
+
+const BIDANG = {
+  login: [
+    ['nama', 'Nama entri', 'text'],
+    ['situs', 'Situs (domain)', 'text'],
+    ['alamat', 'Alamat halaman login', 'url'],
+    ['pengguna', 'Nama pengguna / email', 'text'],
+    ['sandi', 'Sandi', 'password'],
+    ['waktu', 'Kapan dipakai', 'text'],
+    ['catatan', 'Catatan', 'textarea'],
+  ],
+  kartu: [
+    ['nama', 'Nama entri', 'text'],
+    ['pemegang', 'Nama pemegang kartu', 'text'],
+    ['nomor', 'Nomor kartu', 'password'],
+    ['kedaluwarsa', 'Masa berlaku (BB/TT)', 'text'],
+    ['cvv', 'CVV', 'password'],
+    ['waktu', 'Kapan dipakai', 'text'],
+    ['catatan', 'Catatan', 'textarea'],
+  ],
+  kontak: [
+    ['nama', 'Nama entri', 'text'],
+    ['email', 'Email', 'email'],
+    ['telepon', 'Nomor HP', 'tel'],
+    ['alamat', 'Alamat', 'text'],
+    ['waktu', 'Kapan dipakai', 'text'],
+    ['catatan', 'Catatan', 'textarea'],
+  ],
+};
+
+function gambarBidang(it) {
+  el('bidang-entri').innerHTML = BIDANG[jenisAktif].map(([k, label, tipe]) => {
+    const nilai = it && it[k] ? esc(it[k]) : '';
+    if (tipe === 'textarea') return '<label>' + label + '<textarea id="f-' + k + '">' + nilai + '</textarea></label>';
+    return '<label>' + label + '<input id="f-' + k + '" type="' + tipe + '" value="' + nilai + '" autocomplete="off" spellcheck="false"></label>';
+  }).join('');
+}
+
+el('tombol-tambah').addEventListener('click', () => {
+  sedangUbah = null;
+  el('judul-entri').textContent = 'Tambah ' + labelJenis(jenisAktif).toLowerCase();
+  gambarBidang(null);
+  el('dlg-entri').showModal();
+});
+
+el('batal-entri').addEventListener('click', () => el('dlg-entri').close());
+
+el('simpan-entri').addEventListener('click', async () => {
+  const data = { jenis: jenisAktif };
+  if (sedangUbah) data.id = sedangUbah.id;
+  BIDANG[jenisAktif].forEach(([k]) => { data[k] = el('f-' + k) ? el('f-' + k).value : ''; });
+  const r = await api('/items', { method: 'POST', body: JSON.stringify(data) });
+  if (!r.ok) { toast(r.pesan || 'Gagal menyimpan.'); return; }
+  el('dlg-entri').close();
+  toast('Tersimpan.');
+  muat();
+});
+
+el('daftar').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-aksi]');
+  if (!b) return;
+  const id = b.dataset.id;
+  const it = entri.find((x) => x.id === id);
+
+  if (b.dataset.aksi === 'ubah') {
+    sedangUbah = it;
+    el('judul-entri').textContent = 'Ubah ' + labelJenis(jenisAktif).toLowerCase();
+    const penuh = await api('/items/' + id);
+    gambarBidang(penuh.item || it);
+    el('dlg-entri').showModal();
+    return;
+  }
+  if (b.dataset.aksi === 'hapus') {
+    if (!confirm('Hapus entri ini dari brankas?')) return;
+    const r = await api('/items/hapus', { method: 'POST', body: JSON.stringify({ id }) });
+    toast(r.ok ? 'Dihapus.' : (r.pesan || 'Gagal menghapus.'));
+    muat();
+    return;
+  }
+  if (b.dataset.aksi === 'bayar') {
+    const r = await api('/kartu/izin', { method: 'POST', body: JSON.stringify({ id }) });
+    toast(r.ok ? 'Kartu boleh dipakai 5 menit.' : (r.pesan || 'Gagal memberi izin.'));
+    return;
+  }
+  if (b.dataset.aksi === 'salin') {
+    const penuh = await api('/items/' + id);
+    const nilai = penuh.item ? penuh.item[b.dataset.bidang] : '';
+    if (!nilai) { toast('Kosong.'); return; }
+    try {
+      await navigator.clipboard.writeText(nilai);
+      toast('Disalin ke papan klip. Hapus lagi setelah dipakai.');
+    } catch (err) {
+      toast('Peramban menolak menyalin. Buka “Ubah” untuk melihat isinya.');
+    }
+  }
+});
+
+el('tombol-form').addEventListener('click', () => {
+  el('tautan-form').hidden = true;
+  el('isian-tautan').value = '';
+  el('bingkai-form').hidden = true;
+  el('bingkai-form').src = 'about:blank';
+  el('buka-tab').hidden = true;
+  el('konfigurasi-form').hidden = false;
+  el('buat-tautan').hidden = false;
+  el('salin-tautan').hidden = false;
+  el('dlg-form').showModal();
+});
+
+el('buat-tautan').addEventListener('click', async () => {
+  const r = await api('/agen/form', {
+    method: 'POST',
+    body: JSON.stringify({
+      jenis: el('form-jenis').value,
+      nama: el('form-nama').value,
+      mode: el('form-sekali').checked ? 'sekali' : 'simpan',
+    }),
+  });
+  if (!r.ok) { toast(r.pesan || 'Gagal membuat tautan.'); return; }
+  el('isian-tautan').value = location.origin + r.url;
+  el('tautan-form').hidden = false;
+  el('bingkai-form').src = r.url;
+  el('bingkai-form').hidden = false;
+  el('buka-tab').href = r.url;
+  el('buka-tab').hidden = false;
+  el('konfigurasi-form').hidden = true;
+  el('buat-tautan').hidden = true;
+  el('salin-tautan').hidden = true;
+  toast('Form siap diisi di bawah ini, berlaku ' + r.menit + ' menit.');
+});
+
+el('salin-tautan').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(el('isian-tautan').value); toast('Tautan disalin.'); }
+  catch (e) { el('isian-tautan').select(); }
+});
+
+el('tombol-sandi').addEventListener('click', () => {
+  ['s-nama', 's-situs', 's-pengguna'].forEach((k) => { el(k).value = ''; });
+  el('s-panjang').value = 20;
+  el('dlg-sandi').showModal();
+});
+
+el('buat-sandi').addEventListener('click', async () => {
+  const r = await api('/agen/sandi-baru', {
+    method: 'POST',
+    body: JSON.stringify({
+      nama: el('s-nama').value,
+      situs: el('s-situs').value,
+      pengguna: el('s-pengguna').value,
+      panjang: Number(el('s-panjang').value) || 20,
+    }),
+  });
+  if (!r.ok) { toast(r.pesan || 'Gagal membuat sandi.'); return; }
+  el('dlg-sandi').close();
+  jenisAktif = 'login';
+  [...el('tab').children].forEach((x) => x.classList.toggle('aktif', x.dataset.jenis === 'login'));
+  toast('Sandi acak ' + r.panjang + ' karakter tersimpan.');
+  muat();
+});
+
+el('tombol-gabung').addEventListener('click', async () => {
+  const r = await api('/pending/merge', { method: 'POST', body: '{}' });
+  toast(r.ok ? ('Masuk ' + r.masuk + ' entri dari antrean.') : (r.pesan || 'Gagal.'));
+  muat();
+});
+
+muat();
+</script>
+</body>
+</html>

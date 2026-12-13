@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Salin berkas ke kotak unduh Sorbit lalu cetak tautan bertanda tangan.
+
+Contoh:
+    sorbit-kirim ~/hasil/avatar.png --jam 24
+Keluaran satu baris per berkas: tautan yang bisa dibuka Bos dari HP
+(selama Tailscale aktif) untuk mengunduh berkasnya.
+"""
+import argparse
+import base64
+import hashlib
+import hmac
+import os
+import shutil
+import time
+import urllib.parse
+
+DIR = os.path.expanduser('~/.sorbit/unduh')
+SECRET_PATH = os.path.expanduser('~/.sorbit/unduh-secret')
+BASE = os.environ.get('SORBIT_UNDUH_BASE', 'https://sorbit-bos.tailddeeae.ts.net/unduh')
+
+
+def secret() -> bytes:
+    if not os.path.exists(SECRET_PATH):
+        with open(SECRET_PATH, 'wb') as handle:
+            handle.write(os.urandom(32))
+        os.chmod(SECRET_PATH, 0o600)
+    with open(SECRET_PATH, 'rb') as handle:
+        return handle.read()
+
+
+def sign(nama: str, exp: int) -> str:
+    mac = hmac.new(secret(), ('%s\n%d' % (nama, exp)).encode(), hashlib.sha256).digest()
+    return base64.urlsafe_b64encode(mac).decode().rstrip('=')[:24]
+
+
+def main() -> int:
+    pengurai = argparse.ArgumentParser(description='Bagikan berkas lewat kotak unduh Sorbit.')
+    pengurai.add_argument('berkas', nargs='+', help='satu atau beberapa berkas')
+    pengurai.add_argument('--jam', type=float, default=48, help='masa berlaku tautan (jam), bawaan 48')
+    args = pengurai.parse_args()
+
+    os.makedirs(DIR, exist_ok=True)
+    for path in args.berkas:
+        if not os.path.isfile(path):
+            print('tidak ada: %s' % path, file=os.sys.stderr)
+            continue
+        nama = os.path.basename(path)
+        shutil.copy2(path, os.path.join(DIR, nama))
+        exp = int(time.time() + args.jam * 3600)
+        print('%s/%d.%s/%s' % (BASE, exp, sign(nama, exp), urllib.parse.quote(nama)))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

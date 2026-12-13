@@ -1,0 +1,17 @@
+{
+  "desktopPet": "Peliharaan Desktop",
+  "enable": "Aktifkan Peliharaan Desktop",
+  "size": "Ukuran Peliharaan",
+  "sizeSmall": "Kecil ({{px}}px)",
+  "sizeMedium": "Sedang ({{px}}px)",
+  "sizeLarge": "Besar ({{px}}px)",
+  "dnd": "Jangan Ganggu",
+  "dndDescription": "Peliharaan tetap diam, mengabaikan peristiwa AI",
+  "confirmBubble": "Tampilkan otorisasi pada peliharaan",
+  "confirmBubbleDescription": "Jika mati, otorisasi alat AI tetap di jendela obrolan utama",
+  "pat": "Usap",
+  "resetPosition": "Atur Ulang Posisi",
+  "hide": "Sembunyikan",
+  "showHide": "Tampil/Sembunyi",
+  "desktopOnly": "Peliharaan Desktop hanya tersedia di aplikasi desktop. Tidak bisa dipakai dalam mode browser WebUI."
+}

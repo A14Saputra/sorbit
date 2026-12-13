@@ -1,0 +1,26 @@
+{
+  "pageTitle": "Sorbit - Masuk",
+  "brand": "Sorbit",
+  "subtitle": "Selamat datang kembali, silakan masuk ke akun Anda",
+  "username": "Nama pengguna",
+  "usernamePlaceholder": "Masukkan nama pengguna Anda",
+  "password": "Kata sandi",
+  "passwordPlaceholder": "Masukkan kata sandi Anda",
+  "rememberMe": "Ingat saya",
+  "submit": "Masuk",
+  "submitting": "Masuk...",
+  "success": "Berhasil masuk! Mengalihkan...",
+  "showPassword": "Tampilkan kata sandi",
+  "hidePassword": "Sembunyikan kata sandi",
+  "languageToggle": "Ganti bahasa",
+  "footerPrimary": "Ruang kerja agen AI pribadi",
+  "footerSecondary": "Berjalan di VPS Anda",
+  "errors": {
+    "empty": "Silakan masukkan nama pengguna dan kata sandi",
+    "invalidCredentials": "Nama pengguna atau kata sandi salah",
+    "tooManyAttempts": "Terlalu banyak percobaan, silakan coba lagi nanti",
+    "networkError": "Koneksi gagal, silakan coba lagi",
+    "serverError": "Kesalahan server, silakan coba lagi nanti",
+    "unknown": "Gagal masuk, silakan coba lagi"
+  }
+}

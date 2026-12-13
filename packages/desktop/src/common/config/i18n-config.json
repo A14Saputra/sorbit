@@ -1,0 +1,29 @@
+{
+  "referenceLanguage": "en-US",
+  "fallbackLanguage": "en-US",
+  "supportedLanguages": [
+    "en-US",
+    "id-ID"
+  ],
+  "modules": [
+    "common",
+    "agentMode",
+    "update",
+    "login",
+    "fileSelection",
+    "preview",
+    "conversation",
+    "settings",
+    "messages",
+    "mcp",
+    "acp",
+    "codex",
+    "tools",
+    "google",
+    "cron",
+    "guid",
+    "agent",
+    "team",
+    "pet"
+  ]
+}

@@ -1,0 +1,793 @@
+{
+  "welcome": {
+    "title": "Halo, apa rencanamu hari ini?",
+    "placeholder": "Kirim pesan, unggah berkas, buka folder, buat tugas terjadwal, atau ketik / untuk perintah...",
+    "linkFolder": "Buka Folder",
+    "newConversation": "Percakapan Baru",
+    "selectModel": "Pilih Model",
+    "useCliModel": "Pilih Model",
+    "modelSwitchNotSupported": "Daftar model akan tersedia setelah koneksi pertama. Kirim pesan untuk menyambung dan memuat model yang tersedia.",
+    "specifyWorkspace": "Bercakap di Proyek",
+    "currentWorkspace": "Proyek Saat Ini",
+    "clearWorkspace": "Lepaskan proyek",
+    "openFolder": "Buka Folder",
+    "none": "Tidak ada",
+    "quickActionsTitle": "Apa yang bisa dilakukan Sorbit?",
+    "quickActionFeedback": "Laporkan Masalah",
+    "quickActionStar": "Suka kami? Beri bintang!",
+    "skillsMarket": "Pasar Skill Sorbit",
+    "skillsMarketDesc": "Cari dan aktifkan Skill komunitas sesuai kebutuhan. Konfigurasi sekali, tersedia untuk semua agen.",
+    "skillsMarketDetails": "Lihat Lainnya >>"
+  },
+  "history": {
+    "recents": "Terkini",
+    "noHistory": "Belum ada riwayat percakapan",
+    "deleteTitle": "Hapus",
+    "deleteConfirm": "Yakin ingin menghapus percakapan ini?",
+    "confirmDelete": "Hapus",
+    "cancelDelete": "Batal",
+    "editName": "Ubah Nama",
+    "saveName": "Simpan",
+    "cancelEdit": "Batal",
+    "rename": "Ganti Nama",
+    "createCronTask": "Buat tugas terjadwal",
+    "renameTitle": "Ganti Nama Percakapan",
+    "renamePlaceholder": "Masukkan nama baru",
+    "renameSuccess": "Berhasil diganti nama",
+    "renameFailed": "Gagal mengganti nama",
+    "batchManage": "Kelola Banyak",
+    "batchModeExit": "Keluar dari Mode Banyak",
+    "selectAll": "Pilih Semua",
+    "selectedCount": "{{count}} terpilih",
+    "batchExport": "Ekspor Banyak",
+    "batchExportConfirm": "Ekspor {{count}} topik terpilih?",
+    "batchDelete": "Hapus Banyak",
+    "batchDeleteConfirm": "Hapus {{count}} topik terpilih?",
+    "batchDeleteConfirm_one": "Hapus {{count}} topik terpilih?",
+    "batchDeleteConfirm_other": "Hapus {{count}} topik terpilih?",
+    "batchDeleteSuccess": "{{count}} topik dihapus",
+    "batchDeleteSuccess_one": "{{count}} topik dihapus",
+    "batchDeleteSuccess_other": "{{count}} topik dihapus",
+    "batchNoSelection": "Pilih topik terlebih dahulu",
+    "export": "Ekspor",
+    "exportDialogTitle": "Ekspor Topik",
+    "exportDialogSingleDescription": "Ekspor rekaman percakapan topik saat ini (JSON + Markdown) dan berkas proyek ke paket ZIP.",
+    "exportDialogBatchDescription": "Ekspor rekaman percakapan {{count}} topik terpilih (JSON + Markdown) dan berkas proyek ke satu paket ZIP.",
+    "exportTargetFolder": "Ekspor ke Folder",
+    "exportSelectFolder": "Pilih folder ekspor",
+    "exportDialogHint": "Pemilihan folder mengikuti cara yang sama saat mengganti proyek.",
+    "exporting": "Mengekspor...",
+    "exportSuccess": "Ekspor berhasil",
+    "exportCanceled": "Ekspor dibatalkan",
+    "exportFailed": "Ekspor gagal",
+    "pin": "Sematkan",
+    "unpin": "Lepas Sematan",
+    "markAsUnread": "Tandai belum dibaca",
+    "markAsRead": "Tandai sudah dibaca",
+    "pinned": "Disematkan",
+    "pinFailed": "Operasi sematkan gagal",
+    "pinnedSection": "Disematkan",
+    "deleteSuccess": "Berhasil dihapus",
+    "deleteFailed": "Gagal menghapus",
+    "today": "Hari Ini",
+    "yesterday": "Kemarin",
+    "recent7Days": "7 Hari Terakhir",
+    "earlier": "Sebelumnya",
+    "projectsSection": "Proyek",
+    "conversationsSection": "Percakapan",
+    "newConversationInProject": "Percakapan baru di proyek ini",
+    "deleting": "Menghapus...",
+    "reorderPinned": "Seret untuk menyusun ulang percakapan yang disematkan",
+    "forkedFrom": "Difelur dari \"{{name}}\"",
+    "forkedConversation": "Percakapan feluran",
+    "archive": "Arsipkan",
+    "archiveSuccess": "Diarsipkan",
+    "archiveFailed": "Gagal mengarsipkan",
+    "batchArchive": "Arsipkan banyak",
+    "batchArchiveConfirm": "Arsipkan {{count}} topik terpilih? Anda dapat memulihkan atau menghapusnya dari Arsip di Pengaturan.",
+    "batchArchiveSuccess": "{{count}} topik diarsipkan",
+    "archiveProject": "Arsipkan proyek",
+    "archiveProjectTitle": "Arsipkan proyek",
+    "archiveProjectConfirm": "Arsipkan proyek \"{{name}}\"? {{count}} percakapannya akan ikut diarsipkan. Anda dapat memulihkan atau menghapusnya dari Arsip di Pengaturan.",
+    "archiving": "Mengarsipkan..."
+  },
+  "historySearch": {
+    "tooltip": "Cari pesan",
+    "title": "Cari isi percakapan",
+    "shortTitle": "Cari",
+    "description": "Cari pesan terdahulu berdasarkan kata kunci, muat lebih banyak saat menggulir, dan lompat ke pesan yang cocok.",
+    "placeholder": "Cari isi pesan...",
+    "idle": "Masukkan kata kunci untuk mencari pesan",
+    "empty": "Tidak ada pesan yang cocok",
+    "loadingMore": "Memuat lebih banyak...",
+    "untitled": "Percakapan tanpa judul"
+  },
+  "dropdown": {
+    "cliAgents": "Agen CLI",
+    "presetAssistants": "Asisten Bawaan"
+  },
+  "noAgentsAvailable": "Tidak ada agen yang tersedia",
+  "noModelConfigured": "Belum ada model yang dikonfigurasi. Silakan konfigurasikan di pengaturan.",
+  "createFailed": "Gagal membuat percakapan",
+  "createError": {
+    "pathVariants": {
+      "WORKSPACE_PATH_UNAVAILABLE": "Jalur ruang kerja yang dipilih tidak tersedia. Pastikan jalur ruang kerja \"{{workspacePath}}\" ada dan dapat diakses."
+    },
+    "codes": {
+      "TEAM_ASSISTANT_ID_REQUIRED": "Pilih asisten sebelum membuat tim.",
+      "TEAM_ASSISTANT_NOT_FOUND": "Asisten {{assistantId}} tidak lagi tersedia. Segarkan daftar asisten dan pilih yang lain.",
+      "TEAM_ASSISTANT_FIELD_UNSUPPORTED": "Gunakan assistant_id alih-alih {{field}}."
+    }
+  },
+  "agentError": {
+    "fallbackTitle": "Agen tidak dapat membalas",
+    "errorCode": "Kode error",
+    "retryable": "Dapat dicoba ulang",
+    "notRetryable": "Memerlukan konfigurasi",
+    "resolutionPrefix": "Saran: ",
+    "resolution": {
+      "retry": "Coba lagi nanti, atau kirim ulang pesan ini.",
+      "wait_for_current_response": "Tunggu respons saat ini selesai sebelum mengirim pesan lain.",
+      "start_new_session": "Mulai percakapan baru sebelum melanjutkan.",
+      "reconnect_agent": "Mulai ulang atau sambungkan kembali agen yang dipilih, lalu coba lagi.",
+      "check_agent_login": "Masuk ke agen yang dipilih, atau segarkan kredensialnya.",
+      "check_agent_installation": "Periksa pemasangan agen dan konfigurasi perintah lokal.",
+      "check_agent_version": "Periksa kompatibilitas protokol dan versi agen.",
+      "check_local_command": "Pasang perintah yang hilang, atau pastikan perintah itu sudah ditambahkan ke PATH.",
+      "check_provider_credentials": "Periksa Kunci API atau kredensial akun penyedia Model di Pengaturan.",
+      "check_provider_billing": "Periksa saldo, kredit, atau kuota penyedia model.",
+      "check_provider_base_url": "Periksa URL dasar, jalur API, proksi, dan kompatibilitas API penyedia Model.",
+      "change_model": "Pilih model yang tersedia untuk akun saat ini dan mendukung permintaan ini.",
+      "reduce_context": "Kurangi isi pesan, berkas yang dirujuk, atau ukuran konteks, lalu coba lagi.",
+      "send_feedback": "Kirim umpan balik beserta log agar tim dapat menyelidiki."
+    },
+    "ownership": {
+      "aionui": "Aplikasi",
+      "user_agent": "Agen",
+      "user_llm_provider": "Penyedia Model",
+      "unknown_upstream": "Upstream"
+    },
+    "codes": {
+      "AIONUI_STREAM_BROKEN": {
+        "title": "Aliran respons terputus",
+        "body": "Aplikasi menerima pesan Anda, tetapi arus respons berakhir secara tak terduga. Silakan coba lagi; jika terjadi lagi, kirim umpan balik."
+      },
+      "AIONUI_STATE_INCONSISTENT": {
+        "title": "Status percakapan tidak sinkron",
+        "body": "Status percakapan tidak sinkron. Mulai ulang obrolan ini atau muat ulang aplikasi sebelum mencoba lagi."
+      },
+      "AIONUI_PERMISSION_ERROR": {
+        "title": "Tidak dapat mengakses sumber daya yang diminta",
+        "body": "Pemeriksaan izin lokal atau sistem berkas gagal. Periksa jalur proyek dan izin aplikasi, lalu coba lagi."
+      },
+      "AIONUI_INTERNAL_ERROR": {
+        "title": "Permintaan gagal di aplikasi",
+        "body": "Permintaan gagal saat aplikasi memprosesnya. Silakan coba sekali lagi; jika berulang, kirim umpan balik."
+      },
+      "AIONUI_CONVERSATION_BUSY": {
+        "title": "Percakapan sedang sibuk",
+        "body": "Respons lain masih berjalan. Tunggu hingga selesai sebelum mengirim pesan baru."
+      },
+      "USER_AGENT_NOT_INSTALLED": {
+        "title": "Agen yang dipilih tidak terpasang",
+        "body": "Pasang CLI atau aplikasi yang dibutuhkan agen ini, lalu sambungkan kembali di pengaturan."
+      },
+      "USER_AGENT_STARTUP_FAILED": {
+        "title": "Agen yang dipilih gagal dimulai",
+        "body": "Proses agen keluar sebelum siap. Periksa pemasangannya, status login, dan konfigurasi perintah lokal."
+      },
+      "USER_AGENT_OPENCLAW_GATEWAY_UNREACHABLE": {
+        "title": "OpenClaw Gateway tidak dapat dijangkau",
+        "body": "OpenClaw Gateway tidak berjalan atau tidak dapat dijangkau di 127.0.0.1:18789.\n\nMulai OpenClaw Gateway dan coba lagi. Anda dapat menjalankan:\nopenclaw gateway status\nopenclaw gateway start"
+      },
+      "USER_AGENT_DISCONNECTED": {
+        "title": "Agen yang terpilih terputus sambungannya",
+        "body": "Koneksi agen tertutup saat memproses pesan ini. Mulai ulang atau sambungkan kembali agen, lalu coba lagi."
+      },
+      "USER_AGENT_AUTH_REQUIRED": {
+        "title": "Agen yang terpilih memerlukan autentikasi",
+        "body": "Login ke agen yang dipilih atau segarkan kredensialnya, lalu kirim pesan lagi."
+      },
+      "USER_AGENT_SESSION_NOT_FOUND": {
+        "title": "Sesi agen hilang",
+        "body": "Agen melaporkan bahwa sesi ini tidak ditemukan atau sudah tidak dikenalinya."
+      },
+      "USER_AGENT_UNSUPPORTED_METHOD": {
+        "title": "Agen yang terpilih tidak mendukung tindakan ini",
+        "body": "Agen melaporkan bahwa metode ACP yang diminta tidak didukung atau tidak tersedia."
+      },
+      "USER_AGENT_INVALID_PARAMS": {
+        "title": "Agen yang terpilih menolak permintaan",
+        "body": "Agen melaporkan bahwa parameter permintaan tidak valid."
+      },
+      "USER_AGENT_HANDSHAKE_FAILED": {
+        "title": "Handshake agen gagal",
+        "body": "Agen yang dipilih tidak dapat menyelesaikan handshake awalnya. Mulai ulang atau sambungkan kembali agen, lalu coba lagi."
+      },
+      "USER_AGENT_HANDSHAKE_TIMEOUT": {
+        "title": "Handshake agen kehabisan waktu",
+        "body": "Agen yang-selected tidak menyelesaikan handshake awalnya tepat waktu. Periksa apakah ia masih proses mulai atau sedang terblokir, lalu coba lagi."
+      },
+      "USER_AGENT_ACP_INIT_FAILED": {
+        "title": "Inisialisasi protokol agen gagal",
+        "body": "Aplikasi tidak dapat menginisialisasi sesi Agent Client Protocol dengan agen ini."
+      },
+      "USER_AGENT_PROTOCOL_PARSE_ERROR": {
+        "title": "Agen melaporkan kesalahan penguraian protokol",
+        "body": "Agen yang dipilih melaporkan bahwa pesan ACP/JSON-RPC tidak dapat diurai."
+      },
+      "USER_AGENT_INVALID_REQUEST": {
+        "title": "Agen melaporkan permintaan protokol yang tidak valid",
+        "body": "Agen yang dipilih melaporkan bahwa objek permintaan ACP/JSON-RPC tidak valid."
+      },
+      "USER_AGENT_RESOURCE_NOT_FOUND": {
+        "title": "Agen tidak dapat menemukan sumber daya yang diperlukan",
+        "body": "Agen yang dipilih melaporkan bahwa sumber daya yang diperlukan, seperti berkas, tidak ditemukan."
+      },
+      "USER_AGENT_PROTOCOL_ERROR": {
+        "title": "Agen mengembalikan kesalahan protokol",
+        "body": "Agen yang dipilih mengembalikan kode kesalahan ACP non-standar."
+      },
+      "USER_AGENT_PROTOCOL_MISMATCH": {
+        "title": "Versi protokol agen tidak kompatibel",
+        "body": "Aplikasi dan agen yang dipilih tidak dapat menggunakan versi protokol ACP yang kompatibel."
+      },
+      "USER_AGENT_NO_PREVIOUS_SESSION": {
+        "title": "Sesi agen sebelumnya tidak tersedia",
+        "body": "Agen tidak dapat melanjutkan sesi sebelumnya. Mulai percakapan baru untuk melanjutkan."
+      },
+      "USER_AGENT_COMMAND_NOT_FOUND": {
+        "title": "Perintah agen tidak ditemukan",
+        "body": "Perintah agen yang dikonfigurasi tidak ditemukan. Pasang atau perbarui jalur perintah di pengaturan."
+      },
+      "USER_AGENT_MISSING_ENV": {
+        "title": "Lingkungan agen tidak memiliki variabel yang diperlukan",
+        "body": "Agen memerlukan variabel lingkungan yang belum dikonfigurasi. Tambahkan di pengaturan atau lingkungan shell Anda, lalu sambungkan kembali."
+      },
+      "USER_LLM_PROVIDER_AUTH_FAILED": {
+        "title": "Autentikasi penyedia Model gagal",
+        "body": "Penyedia yang dipilih menolak kunci API atau kredensial akun. Periksa pengaturan penyedia dan coba lagi."
+      },
+      "USER_LLM_PROVIDER_AWS_SSO_EXPIRED": {
+        "title": "Sesi AWS SSO kedaluwarsa",
+        "body": "Sesi AWS SSO Anda telah kedaluwarsa. Jalankan 'aws sso login' untuk profil yang sesuai, lalu kirim pesan lagi."
+      },
+      "USER_LLM_PROVIDER_CONFIG_ERROR": {
+        "title": "Konfigurasi penyedia Model tidak valid",
+        "body": "Permintaan penyedia tidak dapat dibuat dari pengaturan saat ini. Periksa kredensial, wilayah, URL dasar, dan konfigurasi khusus penyedia sebelum mencoba lagi."
+      },
+      "USER_LLM_PROVIDER_MODEL_NOT_FOUND": {
+        "title": "Model yang dipilih tidak ditemukan",
+        "body": "Penyedia tidak mengenali nama model ini. Pilih model yang tersedia dari pengaturan dan coba lagi."
+      },
+      "USER_LLM_PROVIDER_RATE_LIMITED": {
+        "title": "Batas laju penyedia Model tercapai",
+        "body": "Penyedia sedang membatasi permintaan untuk sementara. Tunggu sebentar, kurangi frekuensi permintaan, atau ganti model."
+      },
+      "USER_LLM_PROVIDER_TIMEOUT": {
+        "title": "Permintaan penyedia Model kehabisan waktu",
+        "body": "Penyedia tidak merespons tepat waktu. Coba lagi nanti atau pindah ke penyedia yang lebih stabil."
+      },
+      "USER_LLM_PROVIDER_NETWORK_ERROR": {
+        "title": "Tidak dapat menjangkau penyedia Model",
+        "body": "Kesalahan jaringan atau DNS menghalangi akses ke penyedia. Periksa jaringan, proksi, dan URL dasar Anda."
+      },
+      "USER_LLM_PROVIDER_GATEWAY_ERROR": {
+        "title": "Layanan penyedia Model tidak tersedia",
+        "body": "Penyedia mengembalikan kesalahan gateway atau layanan. Coba lagi nanti atau gunakan penyedia lain."
+      },
+      "USER_LLM_PROVIDER_PERMISSION_DENIED": {
+        "title": "Izin penyedia Model ditolak",
+        "body": "Akun penyedia tidak memiliki izin untuk model atau operasi ini. Periksa izin akun atau pilih model lain."
+      },
+      "USER_LLM_PROVIDER_BILLING_REQUIRED": {
+        "title": "Penagihan penyedia Model diperlukan",
+        "body": "Penyedia yang dipilih memerlukan penagihan aktif, kredit, atau kuota sebelum dapat menyelesaikan permintaan ini."
+      },
+      "USER_LLM_PROVIDER_UNSUPPORTED_MODEL": {
+        "title": "Model tidak mendukung permintaan ini",
+        "body": "Model yang dipilih tidak tersedia atau tidak mendukung kemampuan yang diminta. Pilih model yang didukung dan coba lagi."
+      },
+      "USER_LLM_PROVIDER_ENDPOINT_NOT_FOUND": {
+        "title": "Endpoint penyedia Model tidak ditemukan",
+        "body": "Endpoint penyedia atau jalur API tidak ditemukan. Periksa URL dasar, nama deployment, dan kompatibilitas API."
+      },
+      "USER_LLM_PROVIDER_INVALID_REQUEST": {
+        "title": "Penyedia Model menolak permintaan",
+        "body": "Penyedia melaporkan bahwa permintaan tidak valid. Sederhanakan pesan atau periksa pengaturan model/penyedia."
+      },
+      "USER_LLM_PROVIDER_INVALID_TOOL_SCHEMA": {
+        "title": "Skema Alat ditolak oleh penyedia",
+        "body": "Penyedia menolak definisi alat dalam permintaan ini. Perbarui agen atau nonaktifkan alat yang tidak kompatibel, lalu coba lagi."
+      },
+      "USER_LLM_PROVIDER_CONTEXT_TOO_LARGE": {
+        "title": "Konteks terlalu besar untuk Model",
+        "body": "Permintaan melebihi batas konteks model. Kurangi isi pesan, berkas yang dirujuk, atau riwayat percakapan, lalu coba lagi."
+      },
+      "USER_LLM_PROVIDER_EMPTY_RESPONSE": {
+        "title": "Penyedia Model mengembalikan respons kosong",
+        "body": "Penyedia menyelesaikan permintaan tanpa konten yang dapat digunakan. Coba sekali lagi atau ganti penyedia jika berulang."
+      },
+      "WORKSPACE_PATH_RUNTIME_UNAVAILABLE": {
+        "title": "Agen saat ini gagal berjalan di jalur workspace ini",
+        "body": "Pastikan jalur ruang kerja saat ini ada.",
+        "bodyWithPath": "Agen saat ini gagal berjalan di jalur workspace \"{{workspacePath}}\". Pastikan jalur workspace tersebut ada."
+      },
+      "UNKNOWN_UPSTREAM_ERROR": {
+        "title": "Agen atau penyedia upstream gagal",
+        "body": "Aplikasi menerima error upstream tetapi tidak dapat mengklasifikasikan apakah error berasal dari agen, penyedia, jaringan, atau lingkungan lokal."
+      },
+      "MCP_HTTP_RESPONSE_READ_FAILED": {
+        "title": "Gagal membaca respons asisten tim",
+        "body": "Sorbit tidak dapat membaca respons pembantu tim lokal. Coba lagi sekali, dan jika terus terjadi, mulai ulang aplikasi."
+      },
+      "MCP_TOOL_REMOTE_ERROR": {
+        "title": "Asisten tim lokal menolak permintaan",
+        "body": "Pembantu tim lokal mengembalikan error saat memproses permintaan ini. Tinjau detail di bawah ini dan coba lagi setelah menyesuaikan tindakan tim."
+      },
+      "MCP_TOOL_RESPONSE_UNEXPECTED": {
+        "title": "Asisten tim mengembalikan respons yang tak terduga",
+        "body": "Sorbit menerima respons yang tidak diharapkan dari pembantu tim lokal. Coba lagi sekali, dan laporkan jika masalah berlanjut."
+      },
+      "MCP_TCP_READ_FAILED": {
+        "title": "Gagal membaca dari asisten tim lokal",
+        "body": "Sorbit tidak dapat membaca respons TCP pembantu tim lokal. Coba lagi sekali, dan mulai ulang aplikasi jika terus gagal."
+      },
+      "TEAM_SERVICE_UNAVAILABLE": {
+        "title": "Layanan tim belum siap",
+        "body": "Sesi tim lokal masih dimulai atau telah terputus. Tunggu sebentar dan coba lagi."
+      },
+      "TEAM_ASSISTANT_ID_REQUIRED": {
+        "title": "Asisten rekan tim harus dipilih",
+        "body": "Pilih asisten sungguhan dari katalog asisten yang tersedia sebelum membuat atau membuat rekan setim."
+      },
+      "TEAM_ASSISTANT_NOT_FOUND": {
+        "title": "Asisten yang dipilih tidak lagi tersedia",
+        "body": "Segarkan katalog asisten, lalu pilih asisten lain untuk rekan setim ini."
+      },
+      "TEAM_ASSISTANT_FIELD_UNSUPPORTED": {
+        "title": "Permintaan menggunakan bidang identitas tim lama",
+        "body": "Tindakan tim ini harus menggunakan assistant_id alih-alih kolom backend atau agen lama."
+      }
+    }
+  },
+  "workspace": {
+    "title": "Proyek",
+    "pasteConfirm_title": "Tempel berkas",
+    "pasteConfirm_message": "Yakin ingin menempel '{{name}}' ke folder yang dipilih ({{target}})?",
+    "pasteConfirm_paste": "Tempel",
+    "pasteConfirm_cancel": "Batal",
+    "pasteConfirm_noAsk": "Jangan tanya saya lagi",
+    "pasteConfirm_fileName": "Nama berkas",
+    "pasteConfirm_targetFolder": "Folder target",
+    "pasteConfirm_multipleFiles": "{{count}} berkas",
+    "empty": "Kosong",
+    "emptyDescription": "Berkas akan muncul di sini setelah mengunggah berkas atau membuka folder",
+    "searchPlaceholder": "Cari berkas...",
+    "createNewConversation": "Buat obrolan baru di proyek saat ini",
+    "search.empty": "Hasil pencarian kosong",
+    "addFile": "Tambah Berkas",
+    "refresh": "Segarkan",
+    "temporarySpace": "Ruang Sementara",
+    "dragOverlayTitle": "Letakkan untuk mengimpor",
+    "dragOverlayDesc": "Seret berkas atau folder ke sini untuk menyalinnya ke proyek ini.",
+    "dragOverlayHint": "Tip: letakkan di mana saja untuk mengimpor ke folder yang dipilih.",
+    "dragNoFiles": "Tidak ada berkas valid yang terdeteksi. Silakan seret dari Finder/Explorer.",
+    "dragFailed": "Gagal mengimpor berkas yang dijatuhkan.",
+    "contextMenu": {
+      "open": "Buka",
+      "openLocation": "Tampilkan di folder",
+      "preview": "Pratinjau",
+      "previewFailed": "Gagal membuat pratinjau",
+      "deleteTitle": "Hapus berkas",
+      "deleteConfirm": "Ini akan menghapus berkas dari sistem Anda. Lanjutkan?",
+      "deleteSuccess": "Berhasil dihapus",
+      "deleteFailed": "Penghapusan gagal",
+      "rename": "Ganti nama",
+      "renameTitle": "Ganti nama",
+      "renamePlaceholder": "Masukkan nama baru",
+      "renameSuccess": "Berhasil diganti nama",
+      "renameFailed": "Gagal mengganti nama",
+      "renameEmpty": "Nama tidak boleh kosong",
+      "renameTimeout": "Permintaan ganti nama kehabisan waktu, silakan coba lagi",
+      "addToChat": "Tambahkan ke obrolan",
+      "addedToChat": "Ditambahkan ke obrolan",
+      "openFailed": "Gagal membuka",
+      "revealFailed": "Gagal membuka folder tempat berkas berada",
+      "download": "Unduh",
+      "downloadSuccess": "Unduhan berhasil",
+      "downloadFailed": "Unduhan gagal"
+    },
+    "preview": {
+      "errors": {
+        "outsideSandbox": "Berkas berada di luar sandbox proyek, tidak dapat melihat pratinjau.",
+        "notFound": "Berkas tidak ada atau telah dihapus.",
+        "timeout": "Membaca berkas kehabisan waktu. Silakan coba lagi."
+      }
+    },
+    "changes": {
+      "tab": "Perubahan",
+      "filesTab": "Berkas",
+      "currentBranchLabel": "Branch saat ini",
+      "summary": "{{count}} berkas berubah",
+      "insertions": "+{{count}} penyisipan",
+      "deletions": "-{{count}} penghapusan",
+      "empty": "Belum ada perubahan",
+      "emptyDescription": "Perubahan berkas akan muncul di sini saat AI mengubah berkas",
+      "refresh": "Segarkan",
+      "staged": "Perubahan yang Disiapkan",
+      "unstaged": "Perubahan",
+      "changedFiles": "Berkas yang Berubah",
+      "stage": "Stage",
+      "stageAll": "Siapkan Semua Perubahan",
+      "unstage": "Unstage",
+      "unstageAll": "Lepas Semua Perubahan",
+      "discard": "Buang Perubahan",
+      "reset": "Kembalikan Perubahan",
+      "noUnstaged": "Tidak ada perubahan yang belum di-stage",
+      "noStaged": "Tidak ada perubahan yang disiapkan"
+    },
+    "openWorkspace": "Buka folder proyek",
+    "openWith": {
+      "vscode": "VS Code",
+      "terminal": "Terminal",
+      "explorer": "File Explorer",
+      "browser": "Peramban"
+    }
+  },
+  "minimap": {
+    "searchAria": "Cari percakapan",
+    "searchHint": "Klik di sini untuk mencari kata kunci",
+    "empty": "Belum ada sesi tanya jawab",
+    "noMatch": "Tidak ditemukan konten yang cocok",
+    "count": "{{count}} giliran",
+    "count_one": "{{count}} giliran",
+    "count_other": "{{count}} giliran"
+  },
+  "chat": {
+    "noModelSelected": "Tidak ada Model yang dipilih untuk sesi saat ini, pesan tidak dapat dikirim",
+    "sendMessageTo": "Kirim pesan ke {{model}}",
+    "processing": "Memproses...",
+    "quotaExceededTitle": "Kuota model tercapai",
+    "quotaExceededBody": "Kuota Model saat ini telah habis. Beralih ke {{model}} untuk melanjutkan?",
+    "quotaExceededNoFallback": "Kuota model tercapai. Silakan beralih ke model lain yang tersedia.",
+    "quotaSwitched": "Beralih ke {{model}}.",
+    "apiErrorNoCli": "Terjadi kesalahan API. Tidak ada agen CLI yang tersedia untuk cadangan.",
+    "apiErrorSwitchFailed": "Gagal membuat percakapan cadangan.",
+    "apiErrorSwitched": "Kesalahan API, beralih otomatis ke CLI {{cli}}",
+    "confirmationLoadError": "Gagal memuat dialog konfirmasi",
+    "tryAnotherAgent": "Coba agen lain:",
+    "switchAgentFailed": "Gagal beralih agen",
+    "speech": {
+      "recordTooltip": "Mulai masukan suara",
+      "recordTooltipWithShortcut": "Input suara cmd+M",
+      "pickFileTooltip": "Pilih berkas audio",
+      "stopTooltip": "Hentikan perekaman",
+      "processing": "Mentranskripsi audio...",
+      "unsupported": "Input suara tidak tersedia di lingkungan ini",
+      "startShort": "Mikrofon",
+      "stopShort": "Hentikan",
+      "transcribingShort": "...",
+      "audioCaptureError": "Tidak ada mikrofon yang terdeteksi",
+      "emptyTranscript": "Tidak ada suara yang terdeteksi",
+      "fileTooLarge": "Berkas audio terlalu besar",
+      "networkError": "Kesalahan jaringan saat mentranskripsi audio",
+      "notConfigured": "Speech-to-text belum dikonfigurasi",
+      "permissionDenied": "Izin mikrofon ditolak",
+      "recordingUnsupported": "Perekaman langsung tidak didukung di sini. Silakan unggah berkas audio saja",
+      "transcriptionFailed": "Transkripsi audio gagal",
+      "genericError": "Input suara gagal. Silakan coba lagi"
+    }
+  },
+  "sideQuestion": {
+    "title": "Pertanyaan Samping",
+    "description": "Ajukan pertanyaan singkat tentang percakapan saat ini",
+    "started": "Memulai pertanyaan samping...",
+    "answered": "Pertanyaan samping terjawab.",
+    "noAnswer": "Pertanyaan samping tidak memiliki jawaban yang jelas dalam percakapan saat ini.",
+    "loading": "Berpikir...",
+    "parentTaskRunning": "Tugas utama masih berjalan di latar belakang.",
+    "dismissHint": "Tekan Escape, Enter, atau Spasi untuk menutup",
+    "unsupported": "Pertanyaan samping tidak tersedia untuk percakapan ini.",
+    "alreadyRunning": "Pertanyaan samping sudah berjalan.",
+    "attachmentsNotAllowed": "Pertanyaan samping tidak dapat menyertakan berkas atau potongan DOM.",
+    "emptyQuestion": "Silakan masukkan pertanyaan samping setelah /btw.",
+    "toolsRequired": "/btw hanya dapat menjawab pertanyaan berdasarkan isi percakapan ini. Ia tidak memiliki akses untuk mencari, menjelajah, atau mengambil informasi baru.",
+    "error": "Gagal menjawab pertanyaan samping."
+  },
+  "commandQueue": {
+    "title": "Kotak draf",
+    "clear": "Kosongkan kotak draf",
+    "edit": "Ubah",
+    "editing": "Menyunting",
+    "editPlaceholder": "Perbarui perintah dalam antrean sebelum dijalankan.",
+    "cancelEdit": "Batal",
+    "saveEdit": "Simpan",
+    "moreActions": "Tindakan lainnya",
+    "reorder": "Seret untuk mengubah urutan perintah dalam antrean",
+    "remove": "Hapus",
+    "files": "{{count}} berkas",
+    "files_one": "{{count}} berkas",
+    "files_other": "{{count}} berkas",
+    "pausedAfterFailure": "Perintah antrean berikutnya tidak dapat dimulai. Sunting, ubah urutan, atau hapus perintah untuk melanjutkan.",
+    "emptyInput": "Perintah dalam antrean tidak boleh kosong.",
+    "queueFull": "Antrean penuh. Hapus perintah sebelum menambahkan lainnya.",
+    "inputTooLong": "Perintah dalam antrean ini terlalu panjang. Pendekkan sebelum mengirim.",
+    "tooManyFiles": "Terlalu banyak berkas dilampirkan ke perintah antrean ini.",
+    "queueTooLarge": "Data antrean terlalu besar untuk disimpan dengan aman. Hapus beberapa perintah dalam antrean terlebih dahulu.",
+    "sendNow": "Kirim sekarang",
+    "modeToggle": "Ubah mode kirim",
+    "help": "Bantuan",
+    "helpIntro": "Pesan yang Anda kirim saat AI sedang membalas akan menunggu di sini.",
+    "helpAuto": ": dikirim otomatis satu per satu setelah setiap balasan selesai.",
+    "helpManual": ": disimpan di sini tanpa dikirim; kirim masing-masing dengan Kirim sekarang.",
+    "clearConfirmTitle": "Kosongkan kotak draf kirim?",
+    "clearConfirmContent": "Semua pesan yang menunggu akan dihapus. Tindakan ini tidak dapat dibatalkan.",
+    "mode": {
+      "auto": "Kirim otomatis",
+      "manual": "Kirim manual"
+    },
+    "addToQueue": "Simpan ke kotak Draf",
+    "addToQueueShortcut": "⌘ + Enter / Ctrl + Enter",
+    "midturnBlocked": "Agen ini masih bekerja, sehingga pesan tidak dapat dikirim langsung. Simpan ke kotak Draf dan kirim nanti.",
+    "enterShortcut": "Enter",
+    "actionMode": "Pilih tindakan kirim",
+    "midturnBlockedSendHint": "Agen ini masih bekerja, sehingga pesan tidak dapat dikirim langsung. Simpan ke Kotak draf dan kirim nanti.",
+    "addToQueueBusyHint": "Simpan ke kotak Draf dan kirim nanti."
+  },
+  "contextUsage": {
+    "contextUsed": "konteks terpakai",
+    "tokensUsed": "{{tokens}} token digunakan",
+    "windowUnknown": "Ukuran jendela konteks tidak diketahui",
+    "sessionCost": "Biaya sesi",
+    "input": "Masukan",
+    "output": "Keluaran",
+    "thought": "Memikir",
+    "cachedRead": "Bacaan cache",
+    "cachedWrite": "Tulis cache"
+  },
+  "skill_generator": {
+    "title": "Hasilkan Skill/Rule",
+    "generate": "Hasilkan",
+    "description": "Menganalisis riwayat percakapan untuk menghasilkan:",
+    "type_skill": "Skill (Python)",
+    "type_rule": "Rule (JSON/MD)",
+    "name_label": "Nama Agen:",
+    "name_placeholder": "mis. Excel Translator",
+    "menu_generate": "Hasilkan dari Riwayat",
+    "menu_load": "Muat Rule/Skill",
+    "load_title": "Muat Aturan/Skill",
+    "load_error": "Gagal memuat berkas",
+    "no_files": "Tidak ada berkas relevan yang ditemukan di proyek",
+    "read_error": "Gagal membaca berkas",
+    "rule_loaded": "Aturan berhasil dimuat",
+    "no_workspace": "Proyek tidak dikonfigurasi",
+    "name_required": "Silakan masukkan nama untuk preset",
+    "no_history": "Riwayat percakapan tidak ditemukan",
+    "request_sent": "Permintaan dikirim ke agen",
+    "failed": "Gagal menghasilkan",
+    "preset_registered": "Preset agen berhasil didaftarkan!"
+  },
+  "thinking": {
+    "complete": "Pemikiran selesai",
+    "label": "Memikir..."
+  },
+  "work": {
+    "summary": "Pemikiran & langkah"
+  },
+  "tools": {
+    "steps": "Langkah"
+  },
+  "skills": {
+    "loaded": "Skill dimuat",
+    "slashHint": "Skill"
+  },
+  "mcp": {
+    "loaded": "MCP dimuat",
+    "managementHint": "Jika MCP terlihat tidak normal, biasanya disebabkan oleh konfigurasi JSON MCP. Buka Pengaturan Alat dan uji di sana.",
+    "openSettings": "Buka Pengaturan Alat",
+    "status": {
+      "loaded": "Dimuat",
+      "failed": "Gagal",
+      "unsupported": "Tidak didukung"
+    },
+    "selected": "MCP dipilih"
+  },
+  "runtimePreparing": {
+    "sendboxHint": "Menyiapkan lingkungan runtime. Mulai pertama dapat memakan waktu sedikit lebih lama."
+  },
+  "sendbox": {
+    "hint": "Ketik / perintah · @ berkas",
+    "mediaPathFallback": "Agen ini tidak memiliki dukungan bawaan untuk jenis berkas ini; berkas akan dikirim sebagai jalur berkas.",
+    "hintWithSessions": "Ketik / perintah · @ berkas · @@ obrolan",
+    "placeholder": "Tulis pesan atau tugas…"
+  },
+  "agentTip": {
+    "codes": {
+      "ACP_EMPTY_TURN": {
+        "body": "Permintaan ini tidak menghasilkan balasan yang terlihat."
+      },
+      "ACP_EMPTY_TURN_NEEDS_AUTH": {
+        "body": "Permintaan ini tidak menghasilkan balasan yang terlihat. Jika Anda sudah masuk, ini mungkin masalah backend atau koneksi sesaat — coba lagi atau mulai percakapan baru. Jika Anda belum masuk, Anda dapat masuk — {{hint}}."
+      },
+      "ACP_EMPTY_TURN_TOKEN_LIMIT": {
+        "body": "Permintaan ini tidak menghasilkan balasan yang terlihat. Percakapan saat ini mungkin mendekati batas panjang konteks — coba lagi, atau mulai percakapan baru dan coba lagi."
+      },
+      "ACP_EMPTY_TURN_MAX_TOKENS": {
+        "body": "Permintaan ini mencapai batas token keluaran Model sebelum balasan yang terlihat dihasilkan."
+      },
+      "ACP_EMPTY_TURN_MAX_TURN_REQUESTS": {
+        "body": "Permintaan ini mencapai batas permintaan model sebelum balasan yang terlihat dihasilkan."
+      },
+      "ACP_EMPTY_TURN_REFUSAL": {
+        "body": "Model menolak permintaan ini sebelum menghasilkan balasan yang terlihat."
+      },
+      "ANTIGRAVITY_STEPS_FAILED": {
+        "body": "{{count}} langkah gagal dan TIDAK berpengaruh. agy mengakhiri giliran semacam itu sebagai berhasil, jadi periksa hasilnya, bukan balasannya."
+      },
+      "CLI_VERSION_OLDER": {
+        "body": "{{cli}} yang terpasang lebih lama daripada versi yang diverifikasi Sorbit; beberapa fitur mungkin tidak tersedia. Pertimbangkan untuk meningkatkan {{cli}}. (terpasang {{reported}} / diverifikasi oleh Sorbit: {{verified}})"
+      },
+      "CLI_VERSION_NEWER": {
+        "body": "{{cli}} yang terpasang lebih baru daripada versi yang diverifikasi Sorbit. Seharusnya tetap berfungsi; laporkan apa pun yang berperilaku janggal. (terpasang {{reported}} / diverifikasi Sorbit: {{verified}})"
+      },
+      "CODEX_RETRYING": {
+        "body": "{{detail}} (percobaan {{attempts}}, sudah {{elapsed}} — penyedia agen terus memutus koneksi; Sorbit menungguinya.)"
+      }
+    }
+  },
+  "notFound": "Percakapan tidak ditemukan atau telah dihapus",
+  "explorer": {
+    "addFolder": "Tambahkan folder ke proyek",
+    "refreshFiles": "Segarkan berkas",
+    "refreshChanges": "Segarkan perubahan",
+    "collapseAll": "Ciutkan semua",
+    "removeFolder": "Hapus dari proyek",
+    "attachDuplicate": "Folder ini sudah ada di proyek",
+    "attachOverlap": "Folder ini tumpang tindih dengan folder yang sudah ada di proyek",
+    "attachFailed": "Tidak dapat menambahkan folder",
+    "removeFailed": "Tidak dapat menghapus folder",
+    "contextMenu": {
+      "rename": "Ganti nama",
+      "newFile": "Berkas baru",
+      "newDir": "Folder baru",
+      "addToChat": "Tambahkan ke obrolan",
+      "copyRelativePath": "Salin jalur relatif",
+      "copyAbsolutePath": "Salin jalur absolut"
+    },
+    "namePlaceholder": "Nama",
+    "deleteConfirm": "Hapus “{{name}}”? Tindakan ini tidak dapat dibatalkan.",
+    "renameFailed": "Tidak dapat mengganti nama",
+    "newFileFailed": "Tidak dapat membuat berkas",
+    "newDirFailed": "Tidak dapat membuat folder",
+    "tabs": {
+      "files": "Berkas",
+      "changes": "Perubahan"
+    },
+    "addedToChat": "{{name}} ditambahkan ke obrolan",
+    "imported": "{{count}} berkas diimpor",
+    "importPartialFailed": "{{copied}} disalin, {{failed}} gagal (konflik nama atau tidak didukung)",
+    "importFailed": "Gagal mengimpor berkas",
+    "copyNodeFailed": "Gagal menyalin",
+    "moveNodeFailed": "Gagal memindahkan",
+    "search": {
+      "placeholder": "Cari berkas berdasarkan nama",
+      "searching": "Mencari…",
+      "empty": "Tidak ada berkas yang cocok",
+      "limitReached": "Menampilkan {{count}} teratas — perkuat pencarian untuk mempersempit hasil"
+    },
+    "scm": {
+      "notARepository": "Bukan folder dengan kontrol versi",
+      "noChanges": "Tidak ada perubahan",
+      "loading": "Memuat perubahan…",
+      "loadFailed": "Tidak dapat memuat perubahan",
+      "groups": {
+        "staged": "Perubahan yang di-Stage",
+        "unstaged": "Perubahan",
+        "changes": "Perubahan",
+        "blocked": "Perlu diselesaikan"
+      },
+      "sections": {
+        "repositories": "Repositori",
+        "changes": "Perubahan"
+      },
+      "viewAsTree": "Tampilkan sebagai pohon",
+      "viewAsList": "Tampilkan sebagai daftar",
+      "worktree": "Worktree",
+      "expandWorktrees": "Tampilkan worktree",
+      "collapseWorktrees": "Sembunyikan worktree",
+      "state": {
+        "created": "Ditambahkan",
+        "modified": "Diubah",
+        "deleted": "Dihapus",
+        "renamed": "Diganti nama",
+        "conflicted": "Konflik",
+        "unknown": "Status tidak dikenali"
+      },
+      "badge": {
+        "created": "A",
+        "modified": "M",
+        "deleted": "D",
+        "renamed": "R",
+        "conflicted": "!",
+        "unknown": "?"
+      },
+      "conflictedHint": "Selesaikan konflik ini di luar Sorbit terlebih dahulu",
+      "opaqueHint": "Status ini berasal dari backend yang lebih baru — ditampilkan hanya-baca",
+      "degraded": "Penyegaran berjalan dalam mode yang lebih lambat karena indeks git tidak dapat diperbarui",
+      "truncated": "Terlalu banyak perubahan untuk ditampilkan — hanya menunjukkan bagian pertama",
+      "renamedFrom": "{{from}} → {{to}}",
+      "diff": {
+        "loading": "Memuat diff…",
+        "failed": "Tidak dapat memuat diff",
+        "binary": "Berkas biner — tidak ada diff teks",
+        "truncated": "Diff dipotong (berkas besar)",
+        "empty": "Tidak ada perubahan teks",
+        "close": "Tutup diff"
+      },
+      "actions": {
+        "stage": "Stage perubahan",
+        "unstage": "Lepas perubahan yang disiapkan",
+        "discard": "Buang perubahan",
+        "stageAll": "Siapkan semua",
+        "unstageAll": "Unstage semua",
+        "blockedHint": "Selesaikan konflik di luar Sorbit sebelum menyiapkan atau membuang",
+        "confirmDiscardTitle": "Buang perubahan?",
+        "confirmDiscardTracked": "Edit pada {{count}} berkas akan hilang. Tindakan ini tidak dapat dibatalkan.",
+        "confirmDiscardUntracked": "{{count}} berkas baru akan dipindahkan ke tempat sampah.",
+        "confirmDiscardMixed": "Edit pada {{tracked}} berkas akan hilang dan tidak dapat dibatalkan; {{untracked}} berkas baru akan masuk ke tempat sampah.",
+        "discardConfirmButton": "Buang",
+        "okStage": "{{count}} berkas disiapkan",
+        "okStage_one": "{{count}} berkas di-Stage",
+        "okStage_other": "{{count}} berkas disiapkan",
+        "okUnstage": "{{count}} berkas di-Unstage",
+        "okUnstage_one": "{{count}} berkas dilepas",
+        "okUnstage_other": "{{count}} berkas di-Unstage",
+        "okDiscard": "{{count}} berkas dibuang",
+        "okDiscard_one": "{{count}} berkas dibuang",
+        "okDiscard_other": "{{count}} berkas dibuang",
+        "partial": "{{succeeded}} dari {{total}} selesai — {{failed}} tidak dapat diselesaikan",
+        "partialDetail": "Tidak selesai: {{files}}",
+        "rejectedBlocked": "Tidak ada yang diubah — selesaikan konflik terlebih dahulu",
+        "rejectedUnsupported": "Repositori ini tidak mendukung tindakan tersebut",
+        "rejectedFailed": "Tindakan tidak dapat diselesaikan",
+        "retry": "Coba lagi",
+        "notSent": "Permintaan tidak menjangkau backend — tidak ada yang diubah. Anda dapat mencoba lagi.",
+        "outcomeUnknown": "Koneksi tereset sebelum balasan tiba — tindakan ini mungkin sudah atau belum selesai. Segarkan dan periksa daftar berkas sebelum mencoba lagi.",
+        "allFailed": "Tidak ada satu pun dari {{count}} berkas yang dapat diproses",
+        "allFailed_one": "{{count}} berkas tidak dapat diproses",
+        "allFailed_other": "Tidak ada satu pun dari {{count}} berkas yang dapat diproses"
+      }
+    },
+    "pathCopied": "Jalur disalin",
+    "copyFailed": "Gagal menyalin jalur"
+  },
+  "terminal": {
+    "running": "Berjalan",
+    "stopped": "Berhenti",
+    "exited": "Keluar {{code}}",
+    "stop": "Hentikan",
+    "truncated": "(keluaran sebelumnya dipotong)"
+  },
+  "emptyState": {
+    "greeting": "Halo! Ceritakan apa yang kamu butuhkan dan aku akan mulai."
+  },
+  "crossSession": {
+    "mentionAgain": "Sebut percakapan {{name}} di kotak pesan",
+    "mentionAgainHint": "Klik untuk menyebut percakapan ini di kotak pesan",
+    "mentionUnavailable": "Percakapan itu tidak dapat lagi disebutkan.",
+    "mentionFailed": "Tidak dapat menyebut percakapan itu.",
+    "fromBadge": "Dari percakapan {{name}}",
+    "otherWorkspace": "ruang kerja berbeda",
+    "rateLimitedTitle": "Pesan lintas percakapan mungkin berputar ulang",
+    "rateLimited": "Pesan otomatis antara \"{{from}}\" dan \"{{to}}\" terlalu sering dan mungkin berputar ulang.",
+    "stopBoth": "Hentikan kedua percakapan",
+    "disableFeature": "Matikan pesan lintas percakapan"
+  },
+  "planBar": {
+    "title": "Rencana",
+    "progress": "{{completed}}/{{total}}",
+    "expand": "Perluas rencana",
+    "collapse": "Cutkan rencana"
+  }
+}

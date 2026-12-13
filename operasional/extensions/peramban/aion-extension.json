@@ -1,0 +1,23 @@
+{
+  "name": "peramban",
+  "displayName": "Peramban Bos",
+  "version": "1.0.0",
+  "description": "Peramban Chromium milik Bos di VPS. Login sekali di sini, lalu agen bisa membaca halaman yang butuh akun (mis. Projects.co.id) tanpa pernah melihat sandi.",
+  "author": "Bos",
+  "icon": "peramban.svg",
+  "contributes": {
+    "settingsTabs": [
+      {
+        "id": "peramban",
+        "name": "Peramban Bos",
+        "entryPoint": "settings/muat.html",
+        "icon": "peramban.svg",
+        "position": {
+          "anchor": "system",
+          "placement": "before"
+        },
+        "order": 21
+      }
+    ]
+  }
+}

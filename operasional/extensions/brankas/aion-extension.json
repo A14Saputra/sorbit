@@ -1,0 +1,23 @@
+{
+  "name": "brankas",
+  "displayName": "Brankas",
+  "version": "1.0.0",
+  "description": "Brankas rahasia pribadi Bos: sandi, kunci API, dan catatan aman, terenkripsi dengan frasa sandi yang hanya diketahui Bos.",
+  "author": "Bos",
+  "icon": "brankas.svg",
+  "contributes": {
+    "settingsTabs": [
+      {
+        "id": "brankas",
+        "name": "Brankas",
+        "entryPoint": "settings/muat.html",
+        "icon": "brankas.svg",
+        "position": {
+          "anchor": "system",
+          "placement": "before"
+        },
+        "order": 20
+      }
+    ]
+  }
+}

@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+    <title>Brankas</title>
+    <style>
+      :root {
+        --latar: #0b0b0c;
+        --kartu: #16161a;
+        --kartu-2: #1e1e23;
+        --garis: #26262c;
+        --teks: #ececef;
+        --redup: #94949e;
+        --aksen: #5b8cff;
+        --bahaya: #ff5c5c;
+        --hijau: #3ecf8e;
+      }
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--latar);
+        color: var(--teks);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        font-size: 15px;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 16px 10px;
+        border-bottom: 1px solid var(--garis);
+        flex: 0 0 auto;
+      }
+      header h1 {
+        font-size: 17px;
+        font-weight: 650;
+        margin: 0;
+        flex: 1;
+      }
+      header .hitung {
+        color: var(--redup);
+        font-size: 13px;
+      }
+      .ikon-tombol {
+        background: none;
+        border: 0;
+        color: var(--teks);
+        font-size: 20px;
+        padding: 4px 6px;
+        cursor: pointer;
+        border-radius: 8px;
+      }
+      .ikon-tombol:hover {
+        background: var(--kartu-2);
+      }
+      main {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .isi {
+        padding: 12px 16px 28px;
+      }
+      .cari {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--kartu);
+        border: 1px solid var(--garis);
+        border-radius: 12px;
+        padding: 9px 12px;
+        margin-bottom: 12px;
+      }
+      .cari input {
+        flex: 1;
+        background: none;
+        border: 0;
+        outline: none;
+        color: var(--teks);
+        font-size: 15px;
+      }
+      .cari input::placeholder {
+        color: var(--redup);
+      }
+      .tab {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        margin-bottom: 12px;
+        scrollbar-width: none;
+      }
+      .tab::-webkit-scrollbar {
+        display: none;
+      }
+      .tab button {
+        background: var(--kartu);
+        border: 1px solid var(--garis);
+        color: var(--redup);
+        padding: 7px 13px;
+        border-radius: 999px;
+        font-size: 13.5px;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .tab button.aktif {
+        background: rgba(91, 140, 255, 0.16);
+        border-color: rgba(91, 140, 255, 0.5);
+        color: #cfdcff;
+      }
+      .daftar {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .baris {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--kartu);
+        border: 1px solid var(--garis);
+        border-radius: 14px;
+        padding: 11px 13px;
+        cursor: pointer;
+      }
+      .baris:active {
+        background: var(--kartu-2);
+      }
+      .avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: var(--kartu-2);
+        border: 1px solid var(--garis);
+        display: grid;
+        place-items: center;
+        font-weight: 650;
+        font-size: 16px;
+        color: #cfd6e6;
+        flex: 0 0 auto;
+        text-transform: uppercase;
+      }
+      .baris .teks {
+        flex: 1;
+        min-width: 0;
+      }
+      .baris .nama {
+        font-size: 15px;
+        font-weight: 550;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .baris .sub {
+        font-size: 13px;
+        color: var(--redup);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-top: 1px;
+      }
+      .baris .panah {
+        color: #55555f;
+        font-size: 18px;
+      }
+      .kosong {
+        text-align: center;
+        color: var(--redup);
+        padding: 36px 10px;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .kartu {
+        background: var(--kartu);
+        border: 1px solid var(--garis);
+        border-radius: 16px;
+        padding: 16px;
+      }
+      .kartu h2 {
+        margin: 0 0 6px;
+        font-size: 17px;
+      }
+      .kartu p {
+        margin: 0 0 14px;
+        color: var(--redup);
+        font-size: 13.5px;
+        line-height: 1.6;
+      }
+      label {
+        display: block;
+        font-size: 12.5px;
+        color: var(--redup);
+        margin: 12px 0 6px;
+      }
+      input,
+      textarea,
+      select {
+        width: 100%;
+        background: #101014;
+        border: 1px solid var(--garis);
+        color: var(--teks);
+        border-radius: 11px;
+        padding: 11px 12px;
+        font-size: 15px;
+        outline: none;
+        font-family: inherit;
+      }
+      input:focus,
+      textarea:focus,
+      select:focus {
+        border-color: rgba(91, 140, 255, 0.55);
+      }
+      textarea {
+        min-height: 78px;
+        resize: vertical;
+      }
+      .tombol {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        width: 100%;
+        padding: 12px;
+        border-radius: 12px;
+        border: 0;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 14px;
+      }
+      .tombol.utama {
+        background: var(--aksen);
+        color: #fff;
+      }
+      .tombol.utama:disabled {
+        opacity: 0.55;
+      }
+      .tombol.polos {
+        background: var(--kartu-2);
+        color: var(--teks);
+        border: 1px solid var(--garis);
+      }
+      .tombol.hapus {
+        background: rgba(255, 92, 92, 0.12);
+        color: var(--bahaya);
+        border: 1px solid rgba(255, 92, 92, 0.35);
+      }
+      .galat {
+        color: var(--bahaya);
+        font-size: 13px;
+        min-height: 18px;
+        margin-top: 8px;
+      }
+      .baik {
+        color: var(--hijau);
+        font-size: 13px;
+        min-height: 18px;
+        margin-top: 8px;
+      }
+      .tersembunyi {
+        display: none !important;
+      }
+      .bidang {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: #101014;
+        border: 1px solid var(--garis);
+        border-radius: 11px;
+        padding-right: 6px;
+      }
+      .bidang input {
+        border: 0;
+        background: none;
+      }
+      .petunjuk {
+        font-size: 12.5px;
+        color: var(--redup);
+        margin-top: 10px;
+        line-height: 1.6;
+      }
+      .lencana {
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: rgba(91, 140, 255, 0.16);
+        color: #b9caff;
+        border: 1px solid rgba(91, 140, 255, 0.35);
+      }
+      .antre {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(62, 207, 142, 0.1);
+        border: 1px solid rgba(62, 207, 142, 0.3);
+        color: #b6f2d4;
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 13.5px;
+        margin-bottom: 12px;
+      }
+      .antre button {
+        margin-left: auto;
+        background: rgba(62, 207, 142, 0.2);
+        border: 1px solid rgba(62, 207, 142, 0.45);
+        color: #d6ffe9;
+        padding: 6px 10px;
+        border-radius: 9px;
+        font-size: 12.5px;
+        cursor: pointer;
+      }
+      .rincian {
+        margin-top: 14px;
+        border-top: 1px solid var(--garis);
+      }
+      .rincian .baris2 {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--garis);
+      }
+      .rincian .label {
+        font-size: 12px;
+        color: var(--redup);
+      }
+      .rincian .nilai {
+        font-size: 15px;
+        word-break: break-all;
+      }
+      .rincian .nilai-baris {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 3px;
+      }
+      .rincian .nilai-baris .nilai {
+        flex: 1;
+        min-width: 0;
+      }
+      .rincian .nilai-baris .ikon-tombol {
+        flex: 0 0 auto;
+        color: var(--redup);
+      }
+      .tengah {
+        max-width: 420px;
+        margin: 6vh auto 0;
+      }
+      .catatan-kaki {
+        color: #6f6f7a;
+        font-size: 12px;
+        text-align: center;
+        margin-top: 18px;
+        line-height: 1.6;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <button class="ikon-tombol tersembunyi" id="tombolKembali" title="Kembali"></button>
+      <h1 id="judul">Brankas</h1>
+      <span class="hitung" id="hitung"></span>
+      <button class="ikon-tombol tersembunyi" id="tombolKunci" title="Kunci sekarang"></button>
+    </header>
+
+    <main>
+      <div class="isi">
+        <!-- Buat brankas pertama kali -->
+        <section id="layar-buat" class="tersembunyi">
+          <div class="kartu tengah">
+            <h2>Buat Brankas</h2>
+            <p>
+              Pilih frasa sandi. Dari frasa ini kunci enkripsi diturunkan; frasa tidak pernah disimpan, jadi tanpa frasa
+              isi brankas tidak bisa dibuka siapa pun — termasuk bot.
+            </p>
+            <label for="frasaBaru">Frasa sandi (minimal 8 karakter)</label>
+            <input id="frasaBaru" type="password" autocomplete="new-password" />
+            <label for="frasaUlang">Ulangi frasa sandi</label>
+            <input id="frasaUlang" type="password" autocomplete="new-password" />
+            <div class="galat" id="galatBuat"></div>
+            <button class="tombol utama" id="tombolBuat">Buat Brankas</button>
+            <div class="petunjuk">
+              Catat frasa ini di tempat aman. Kalau lupa, isi brankas tidak bisa dipulihkan — tidak ada tombol reset.
+            </div>
+          </div>
+        </section>
+
+        <!-- Buka kunci -->
+        <section id="layar-buka" class="tersembunyi">
+          <div class="kartu tengah">
+            <h2>Brankas terkunci</h2>
+            <p>Masukkan frasa sandi untuk membuka. Sesi terkunci otomatis setelah 15 menit menganggur.</p>
+            <label for="frasaBuka">Frasa sandi</label>
+            <input id="frasaBuka" type="password" autocomplete="current-password" />
+            <div class="galat" id="galatBuka"></div>
+            <button class="tombol utama" id="tombolBuka">Buka Brankas</button>
+            <div class="petunjuk" id="petunjukPending"></div>
+          </div>
+        </section>
+
+        <!-- Daftar -->
+        <section id="layar-daftar" class="tersembunyi">
+          <div class="antre tersembunyi" id="kotakAntre">
+            <span id="teksAntre"></span>
+            <button id="tombolGabung">Kunci sekarang</button>
+          </div>
+          <div class="cari">
+            <span id="ikonCari"></span>
+            <input id="kataKunci" placeholder="Cari di Brankas" />
+          </div>
+          <div class="tab" id="tabJenis">
+            <button data-jenis="" class="aktif">Semua</button>
+            <button data-jenis="login">Info masuk</button>
+            <button data-jenis="kunci">Kunci API</button>
+            <button data-jenis="catatan">Catatan</button>
+          </div>
+          <div class="daftar" id="daftar"></div>
+          <div class="kosong tersembunyi" id="kosong"></div>
+          <button class="tombol polos" id="tombolTambah" style="margin-top: 16px">+ Tambah entri</button>
+        </section>
+
+        <!-- Rincian -->
+        <section id="layar-detail" class="tersembunyi">
+          <div class="kartu">
+            <div style="display: flex; gap: 12px; align-items: center">
+              <div class="avatar" id="detailAvatar" style="width: 46px; height: 46px; font-size: 19px"></div>
+              <div style="min-width: 0">
+                <div style="font-size: 17px; font-weight: 600" id="detailNama"></div>
+                <div style="font-size: 13px; color: var(--redup)" id="detailJenis"></div>
+              </div>
+            </div>
+            <div class="rincian" id="detailRincian"></div>
+            <button class="tombol polos" id="tombolUbah">Edit</button>
+            <button class="tombol hapus" id="tombolHapus">Hapus</button>
+          </div>
+        </section>
+
+        <!-- Form -->
+        <section id="layar-form" class="tersembunyi">
+          <div class="kartu">
+            <h2 id="judulForm">Entri baru</h2>
+            <label for="fNama">Nama</label>
+            <input id="fNama" placeholder="Contoh: Vikey" />
+            <label for="fJenis">Jenis</label>
+            <select id="fJenis">
+              <option value="login">Info masuk</option>
+              <option value="kunci">Kunci API</option>
+              <option value="catatan">Catatan</option>
+            </select>
+            <label for="fSitus">Situs / alamat</label>
+            <input id="fSitus" placeholder="https://contoh.com" inputmode="url" />
+            <label for="fPengguna">Pengguna / email</label>
+            <input id="fPengguna" placeholder="nama@email.com" autocomplete="off" />
+            <label for="fSandi">Rahasia / sandi</label>
+            <div class="bidang">
+              <input id="fSandi" type="password" autocomplete="new-password" />
+              <button class="ikon-tombol" id="lihatSandi" type="button" title="Tampilkan"></button>
+            </div>
+            <label for="fCatatan">Catatan</label>
+            <textarea id="fCatatan" placeholder="Opsional"></textarea>
+            <div class="galat" id="galatForm"></div>
+            <button class="tombol utama" id="tombolSimpan">Simpan</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const IKON = {
+        kembali: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+        kunci: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+        cari: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>',
+        panah: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+        salin: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6a2.5 2.5 0 0 0-2.5 2.5V12A2.5 2.5 0 0 0 6 14.5"/></svg>',
+        mata: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.7"/></svg>',
+        mataCoret: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.7"/><path d="M4 20L20 4"/></svg>',
+      };
+
+      const API = '/brankas-api';
+      const KUNCI_SESI = 'brankas-tiket';
+      let tiket = sessionStorage.getItem(KUNCI_SESI) || '';
+      let semua = [];
+      let jenisAktif = '';
+      let kataKunci = '';
+      let idAktif = null;
+
+      const $ = (id) => document.getElementById(id);
+      const tampil = (id) => {
+        for (const s of ['layar-buat', 'layar-buka', 'layar-daftar', 'layar-detail', 'layar-form']) {
+          $(s).classList.toggle('tersembunyi', s !== id);
+        }
+      };
+
+      async function panggil(jalur, opsi = {}) {
+        const r = await fetch(API + jalur, {
+          method: opsi.method || 'GET',
+          headers: { 'Content-Type': 'application/json', 'X-Brankas-Tiket': tiket },
+          body: opsi.body ? JSON.stringify(opsi.body) : undefined,
+        });
+        let data = {};
+        try {
+          data = await r.json();
+        } catch (_) {}
+        if (r.status === 401) {
+          tiket = '';
+          sessionStorage.removeItem(KUNCI_SESI);
+          tampilKunci();
+          throw new Error('Terkunci');
+        }
+        return data;
+      }
+
+      function inisial(nama) {
+        return (nama || '?').trim().charAt(0) || '?';
+      }
+
+      function labelJenis(j) {
+        return j === 'kunci' ? 'Kunci API' : j === 'catatan' ? 'Catatan aman' : 'Info masuk';
+      }
+
+      function pasangIkon() {
+        $('tombolKembali').innerHTML = IKON.kembali;
+        $('tombolKunci').innerHTML = IKON.kunci;
+        $('ikonCari').innerHTML = IKON.cari;
+        $('lihatSandi').innerHTML = IKON.mata;
+      }
+
+      function tampilKunci() {
+        $('judul').textContent = 'Brankas';
+        $('hitung').textContent = '';
+        $('tombolKembali').classList.add('tersembunyi');
+        $('tombolKunci').classList.add('tersembunyi');
+        tampil('layar-buka');
+        $('frasaBuka').focus();
+      }
+
+      async function mulai() {
+        const s = await panggil('/status');
+        if (!s.ada) {
+          $('judul').textContent = 'Brankas';
+          tampil('layar-buat');
+          return;
+        }
+        if (s.pending) {
+          $('petunjukPending').textContent = `${s.pending} entri dari chat menunggu dikunci setelah brankas dibuka.`;
+        }
+        if (tiket) {
+          try {
+            await muatDaftar();
+            return;
+          } catch (_) {
+            /* jatuh ke layar kunci */
+          }
+        }
+        tampilKunci();
+      }
+
+      async function muatDaftar() {
+        const d = await panggil('/items');
+        semua = d.items || [];
+        $('judul').textContent = 'Brankas';
+        $('tombolKembali').classList.add('tersembunyi');
+        $('tombolKunci').classList.remove('tersembunyi');
+        tampil('layar-daftar');
+        await cekAntre();
+        gambarDaftar();
+      }
+
+      async function cekAntre() {
+        const s = await panggil('/status');
+        if (s.pending) {
+          $('kotakAntre').classList.remove('tersembunyi');
+          $('teksAntre').textContent = `${s.pending} entri dari chat menunggu dikunci`;
+        } else {
+          $('kotakAntre').classList.add('tersembunyi');
+        }
+      }
+
+      function gambarDaftar() {
+        const kotak = $('daftar');
+        kotak.innerHTML = '';
+        const cari = kataKunci.trim().toLowerCase();
+        const hasil = semua.filter((it) => {
+          if (jenisAktif && it.jenis !== jenisAktif) return false;
+          if (!cari) return true;
+          return (it.nama + ' ' + it.situs + ' ' + it.pengguna).toLowerCase().includes(cari);
+        });
+        $('hitung').textContent = semua.length ? `${semua.length} entri` : '';
+        $('kosong').classList.toggle('tersembunyi', hasil.length > 0);
+        $('kosong').textContent = semua.length
+          ? 'Tidak ada yang cocok.'
+          : 'Belum ada entri. Tekan “Tambah entri”, atau simpan dari chat lalu kunci di sini.';
+        for (const it of hasil) {
+          const b = document.createElement('div');
+          b.className = 'baris';
+          const sub = it.pengguna || it.situs || labelJenis(it.jenis);
+          b.innerHTML = `<div class="avatar">${inisial(it.nama)}</div>
+            <div class="teks"><div class="nama"></div><div class="sub"></div></div>
+            <div class="panah">${IKON.panah}</div>`;
+          b.querySelector('.nama').textContent = it.nama;
+          b.querySelector('.sub').textContent = sub;
+          b.onclick = () => bukaDetail(it.id);
+          kotak.appendChild(b);
+        }
+      }
+
+      async function bukaDetail(id) {
+        idAktif = id;
+        const d = await panggil('/items/' + id);
+        if (!d.ok) return;
+        const it = d.item;
+        $('judul').textContent = 'Rincian';
+        $('tombolKembali').classList.remove('tersembunyi');
+        $('tombolKunci').classList.add('tersembunyi');
+        $('detailAvatar').textContent = inisial(it.nama);
+        $('detailNama').textContent = it.nama;
+        $('detailJenis').textContent = labelJenis(it.jenis);
+        const r = $('detailRincian');
+        r.innerHTML = '';
+        const tambahBaris = (label, nilai, aksi) => {
+          const div = document.createElement('div');
+          div.className = 'baris2';
+          const lab = document.createElement('div');
+          lab.className = 'label';
+          lab.textContent = label;
+          const baris = document.createElement('div');
+          baris.className = 'nilai-baris';
+          const span = document.createElement('span');
+          span.className = 'nilai';
+          span.textContent = nilai || '\u2014';
+          baris.appendChild(span);
+          if (aksi && nilai) {
+            for (const a of aksi) {
+              const t = document.createElement('button');
+              t.className = 'ikon-tombol';
+              t.innerHTML = a.ikon;
+              t.title = a.judul;
+              t.onclick = a.klik;
+              baris.appendChild(t);
+            }
+          }
+          div.appendChild(lab);
+          div.appendChild(baris);
+          r.appendChild(div);
+          return span;
+        };
+        tambahBaris('Situs', it.situs, [{ ikon: IKON.salin, judul: 'Salin', klik: () => salin(it.situs) }]);
+        tambahBaris('Pengguna', it.pengguna, [{ ikon: IKON.salin, judul: 'Salin', klik: () => salin(it.pengguna) }]);
+        if (it.sandi) {
+          const spanSandi = tambahBaris('Rahasia', '••••••••••', [
+            {
+              ikon: IKON.mata,
+              judul: 'Tampilkan',
+              klik: () => {
+                const tampak = spanSandi.textContent !== '••••••••••';
+                spanSandi.textContent = tampak ? '••••••••••' : it.sandi;
+                const b = spanSandi.parentElement.querySelector('button');
+                if (b) b.innerHTML = tampak ? IKON.mata : IKON.mataCoret;
+              },
+            },
+            { ikon: IKON.salin, judul: 'Salin', klik: () => salin(it.sandi) },
+          ]);
+        }
+        if (it.catatan) tambahBaris('Catatan', it.catatan, null);
+        tampil('layar-detail');
+      }
+
+      async function salin(teks) {
+        try {
+          await navigator.clipboard.writeText(teks);
+          const el = $('hitung');
+          const asal = el.textContent;
+          el.textContent = 'Tersalin';
+          setTimeout(() => (el.textContent = asal), 1200);
+        } catch (_) {}
+      }
+
+      function bukaForm(it) {
+        $('judul').textContent = it ? 'Ubah entri' : 'Entri baru';
+        $('judulForm').textContent = it ? 'Ubah entri' : 'Entri baru';
+        $('fNama').value = it ? it.nama : '';
+        $('fJenis').value = it ? it.jenis : 'login';
+        $('fSitus').value = it ? it.situs : '';
+        $('fPengguna').value = it ? it.pengguna : '';
+        $('fSandi').value = it ? it.sandi : '';
+        $('fCatatan').value = it ? it.catatan : '';
+        $('galatForm').textContent = '';
+        $('tombolKembali').classList.remove('tersembunyi');
+        $('tombolKunci').classList.add('tersembunyi');
+        tampil('layar-form');
+      }
+
+      // ---------- kejadian
+      $('tombolBuat').onclick = async () => {
+        const a = $('frasaBaru').value;
+        const b = $('frasaUlang').value;
+        if (a.length < 8) return ($('galatBuat').textContent = 'Minimal 8 karakter.');
+        if (a !== b) return ($('galatBuat').textContent = 'Ulangi frasa dengan tepat sama.');
+        const d = await panggil('/init', { method: 'POST', body: { frasa: a } });
+        if (!d.ok) return ($('galatBuat').textContent = d.pesan || 'Gagal membuat brankas.');
+        tiket = d.tiket;
+        sessionStorage.setItem(KUNCI_SESI, tiket);
+        $('frasaBaru').value = $('frasaUlang').value = '';
+        await muatDaftar();
+      };
+
+      $('tombolBuka').onclick = async () => {
+        const d = await panggil('/unlock', { method: 'POST', body: { frasa: $('frasaBuka').value } });
+        if (!d.ok) return ($('galatBuka').textContent = d.pesan || 'Gagal membuka.');
+        tiket = d.tiket;
+        sessionStorage.setItem(KUNCI_SESI, tiket);
+        $('frasaBuka').value = '';
+        $('galatBuka').textContent = '';
+        await muatDaftar();
+      };
+
+      $('frasaBuka').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') $('tombolBuka').click();
+      });
+
+      $('tombolKunci').onclick = async () => {
+        await panggil('/lock', { method: 'POST', body: {} });
+        tiket = '';
+        sessionStorage.removeItem(KUNCI_SESI);
+        semua = [];
+        tampilKunci();
+      };
+
+      $('tombolKembali').onclick = () => {
+        if (!$('layar-form').classList.contains('tersembunyi') && idAktif && !$('layar-detail').classList.contains('tersembunyi')) {
+          return bukaDetail(idAktif);
+        }
+        idAktif = null;
+        muatDaftar();
+      };
+
+      $('tombolTambah').onclick = () => {
+        idAktif = null;
+        bukaForm(null);
+      };
+      $('tombolUbah').onclick = async () => {
+        const d = await panggil('/items/' + idAktif);
+        if (d.ok) bukaForm(d.item);
+      };
+      $('tombolHapus').onclick = async () => {
+        if (!confirm('Hapus entri ini dari brankas?')) return;
+        await panggil('/items/delete', { method: 'POST', body: { id: idAktif } });
+        idAktif = null;
+        await muatDaftar();
+      };
+
+      $('tombolSimpan').onclick = async () => {
+        const data = {
+          id: idAktif || undefined,
+          nama: $('fNama').value,
+          jenis: $('fJenis').value,
+          situs: $('fSitus').value,
+          pengguna: $('fPengguna').value,
+          sandi: $('fSandi').value,
+          catatan: $('fCatatan').value,
+        };
+        if (!data.nama.trim() && !data.situs.trim()) return ($('galatForm').textContent = 'Isi nama atau situs.');
+        const d = await panggil('/items', { method: 'POST', body: data });
+        if (!d.ok) return ($('galatForm').textContent = d.pesan || 'Gagal menyimpan.');
+        idAktif = null;
+        await muatDaftar();
+      };
+
+      $('lihatSandi').onclick = () => {
+        const f = $('fSandi');
+        const terbuka = f.type === 'text';
+        f.type = terbuka ? 'password' : 'text';
+        $('lihatSandi').innerHTML = terbuka ? IKON.mata : IKON.mataCoret;
+      };
+
+      $('kataKunci').addEventListener('input', (e) => {
+        kataKunci = e.target.value;
+        gambarDaftar();
+      });
+
+      for (const b of document.querySelectorAll('#tabJenis button')) {
+        b.onclick = () => {
+          jenisAktif = b.dataset.jenis;
+          for (const x of document.querySelectorAll('#tabJenis button')) x.classList.toggle('aktif', x === b);
+          gambarDaftar();
+        };
+      }
+
+      $('tombolGabung').onclick = async () => {
+        const d = await panggil('/pending/merge', { method: 'POST', body: {} });
+        if (d.ok) await muatDaftar();
+      };
+
+      // pesan inisialisasi dari host Sorbit
+      window.addEventListener('message', (e) => {
+        const d = e.data;
+        if (d && d.type === 'aion:init' && d.locale) document.documentElement.lang = String(d.locale).slice(0, 2);
+      });
+
+      pasangIkon();
+      mulai().catch(() => tampilKunci());
+    </script>
+  </body>
+</html>

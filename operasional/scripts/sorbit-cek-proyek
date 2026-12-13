@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Memeriksa bid dan balasan klien di Projects.co.id memakai sesi browser Bos.
+
+Membaca (read-only) daftar My Bids dan setiap percakapan, lalu melaporkan apa
+yang berubah sejak pemeriksaan terakhir.
+
+Contoh:
+    sorbit-cek-proyek                # laporkan perubahan sejak pemeriksaan lalu
+    sorbit-cek-proyek --semua        # tampilkan semua bid, abaikan snapshot
+    sorbit-cek-proyek --tanpa-simpan # jangan perbarui snapshot (untuk uji)
+
+Keadaan terakhir disimpan di ~/.sorbit/cek-proyek.json.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+
+BACA = os.path.expanduser('~/.hermes/scripts/sorbit-baca')
+SIMPAN = os.path.expanduser('~/.sorbit/cek-proyek.json')
+DASAR = 'https://projects.co.id'
+DAFTAR = DASAR + '/user/my_bids/listing'
+
+# Tunggu sampai isi dinamis (DataTables) selesai dimuat, lalu kembalikan teks + tautan.
+JS_DAFTAR = """(async () => {
+  const batas = Date.now() + 15000;
+  while (Date.now() < batas) {
+    if (document.querySelector('a[href*="show_conversation"]')) break;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  const peta = {};
+  document.querySelectorAll('a[href*="show_conversation"]').forEach((a) => {
+    const bagian = a.getAttribute('href').split('/');
+    peta[bagian[bagian.length - 1]] = a.getAttribute('href');
+  });
+  return JSON.stringify({ teks: document.body.innerText, peta });
+})()"""
+
+JS_PERCAKAPAN = """(async () => {
+  const batas = Date.now() + 15000;
+  while (Date.now() < batas) {
+    if (/Total Rows/.test(document.body.innerText)) break;
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  return document.body.innerText;
+})()"""
+
+
+def panggil(url, ekspresi):
+    hasil = subprocess.run(
+        [BACA, url, '--tunggu', '1', '--js', ekspresi],
+        capture_output=True, text=True, timeout=180,
+    )
+    if hasil.returncode != 0:
+        raise RuntimeError(hasil.stderr.strip() or 'gagal membaca halaman')
+    keluaran = hasil.stdout
+    if '---\n' in keluaran:
+        keluaran = keluaran.split('---\n', 1)[1]
+    return keluaran.strip()
+
+
+def rapikan(nilai):
+    return re.sub(r'\s+', ' ', nilai or '').strip()
+
+
+def parse_bid(teks):
+    label = ['Project', 'Project Status', 'Worker', 'Status', 'Shortlisted', 'Date', 'Amount', 'Message']
+    pola = re.compile(r'^(%s):\s*$' % '|'.join(re.escape(x) for x in label), re.M)
+    posisi = [(m.start(), m.group(1)) for m in pola.finditer(teks)]
+    hasil = []
+    for i, (awal, nama) in enumerate(posisi):
+        akhir = posisi[i + 1][0] if i + 1 < len(posisi) else len(teks)
+        if nama == 'Project':
+            hasil.append({})
+        if hasil and nama in ('Project', 'Project Status', 'Status', 'Shortlisted', 'Date', 'Amount'):
+            hasil[-1][nama] = rapikan(teks[awal:akhir].split(':', 1)[1])
+    return hasil
+
+
+def muat_snapshot():
+    try:
+        with open(SIMPAN) as berkas:
+            return json.load(berkas)
+    except (OSError, ValueError):
+        return {}
+
+
+def main():
+    pengurai = argparse.ArgumentParser(description='Periksa bid dan balasan klien (read-only).')
+    pengurai.add_argument('--semua', action='store_true', help='tampilkan semua bid')
+    pengurai.add_argument('--tanpa-simpan', action='store_true', help='jangan perbarui snapshot')
+    args = pengurai.parse_args()
+
+    try:
+        mentah = panggil(DAFTAR, JS_DAFTAR)
+    except Exception as galat:
+        print('GAGAL membaca daftar bid: %s' % galat, file=sys.stderr)
+        return 2
+
+    try:
+        data = json.loads(mentah)
+    except ValueError:
+        print('Halaman tidak mengembalikan data yang diharapkan.', file=sys.stderr)
+        return 2
+
+    teks, peta = data.get('teks', ''), data.get('peta', {})
+    if 'Logged in as' not in teks:
+        print('Sesi belum login. Buka Sorbit → Pengaturan → Peramban Bos, lalu masuk sekali.', file=sys.stderr)
+        return 2
+
+    bid = parse_bid(teks)
+    if not bid:
+        print('Tidak ada bid pada halaman My Bids.')
+        return 0
+
+    lama = muat_snapshot()
+    baru = {}
+    ada_perubahan = False
+
+    print('Bid: %d' % len(bid))
+    for urut, satu in enumerate(bid, 1):
+        judul = satu.get('Project', '(tanpa nama)')
+        status = satu.get('Status', '?')
+        nominal = satu.get('Amount', '?')
+        tanggal = satu.get('Date', '?')
+        print('  %d. %s — %s, %s (%s)' % (urut, judul, status, nominal, tanggal))
+
+        angka = re.sub(r'[^0-9]', '', nominal)
+        kunci = peta.get(angka)
+        if not kunci:
+            print('     (percakapan tidak ditemukan untuk bid ini)')
+            continue
+
+        try:
+            isi = panggil(kunci, JS_PERCAKAPAN)
+        except Exception as galat:
+            print('     (percakapan gagal dibaca: %s)' % galat)
+            continue
+
+        sidik = hashlib.sha256(rapikan(isi).encode()).hexdigest()[:16]
+        jumlah = re.search(r'Total Rows:\s*(\d+)', isi)
+        baru[kunci] = {'sidik': sidik, 'judul': judul, 'baris': int(jumlah.group(1)) if jumlah else None}
+        sebelum = lama.get(kunci)
+        if not sebelum:
+            print('     percakapan: %s pesan' % (baru[kunci]['baris'] or '?'))
+        elif sebelum.get('sidik') != sidik:
+            ada_perubahan = True
+            print('     >>> ADA PERUBAHAN (sebelumnya %s pesan, kini %s)' % (sebelum.get('baris'), baru[kunci]['baris']))
+            # Ambil isi percakapan saja (sebelum "Total Rows"), lalu 400 karakter terakhir.
+            badan = isi.split('Total Rows')[0]
+            if 'Show Conversation' in badan:
+                badan = badan.split('Show Conversation', 1)[1]
+            ekor = rapikan(badan)[-400:]
+            if ekor:
+                print('     isi terakhir: …%s' % ekor)
+        else:
+            print('     percakapan: tidak ada perubahan')
+
+    if not ada_perubahan:
+        print('Tidak ada balasan baru.')
+
+    if not args.tanpa_simpan:
+        os.makedirs(os.path.dirname(SIMPAN), exist_ok=True)
+        with open(SIMPAN, 'w') as berkas:
+            json.dump(baru, berkas, ensure_ascii=False, indent=2)
+        os.chmod(SIMPAN, 0o600)
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

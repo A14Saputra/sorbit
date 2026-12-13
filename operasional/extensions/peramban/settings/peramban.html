@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peramban Bos</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b0d12; color: #e6e8ee;
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { display: flex; flex-direction: column; height: 100%; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,.08);
+    background: rgba(255,255,255,.03); }
+  .bar h1 { margin: 0; font-size: 14px; font-weight: 600; }
+  .bar p { margin: 0; flex: 1 1 280px; min-width: 0; color: #9aa3b2; font-size: 12.5px; }
+  .btn { appearance: none; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06);
+    color: #e6e8ee; border-radius: 9px; padding: 6px 11px; font-size: 12.5px; cursor: pointer;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { background: rgba(255,255,255,.11); }
+
+  /* Panggung: layar ponsel 9:16 di tengah, sehingga tidak ada ruang kosong aneh. */
+  .stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+    padding: 12px; background: radial-gradient(90% 70% at 50% 20%, #141824 0%, #08090d 100%); }
+  .frame { position: relative; height: 100%; aspect-ratio: 900 / 1600; max-width: 100%;
+    border-radius: 14px; overflow: hidden; background: #000;
+    box-shadow: 0 18px 48px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.09); }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+  .hint { padding: 8px 16px; font-size: 12px; color: #7f8798;
+    border-top: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.02); }
+  kbd { font: inherit; border: 1px solid rgba(255,255,255,.16); border-radius: 5px;
+    padding: 0 5px; background: rgba(255,255,255,.07); }
+
+  /* Ponsel: layar penuh tanpa bingkai. */
+  @media (max-width: 640px) {
+    .bar p { display: none; }
+    .stage { padding: 0; }
+    .frame { border-radius: 0; box-shadow: none; width: 100%; height: 100%; aspect-ratio: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <h1>Peramban Bos</h1>
+    <p>Masuk sendiri di layar ini. Agen hanya <b>membaca</b> halaman, tidak menekan tombol kirim.</p>
+    <a class="btn" id="buka-tab" href="/peramban/vnc.html?autoconnect=true&resize=scale&path=peramban/websockify" target="_blank" rel="noopener">Layar penuh</a>
+    <button class="btn" id="muat-ulang">Muat ulang</button>
+  </div>
+  <div class="stage">
+    <div class="frame">
+      <iframe id="layar" src="/peramban/vnc.html?autoconnect=true&resize=scale&path=peramban/websockify" allow="clipboard-read; clipboard-write"></iframe>
+    </div>
+  </div>
+  <div class="hint">
+    Ketuk untuk mengklik. Untuk mengetik, buka panel noVNC di tepi kiri lalu pilih ikon keyboard.
+  </div>
+</div>
+<script>
+  document.getElementById('muat-ulang').addEventListener('click', function () {
+    document.getElementById('layar').src =
+      '/peramban/vnc.html?autoconnect=true&resize=scale&path=peramban/websockify&v=' + Date.now();
+  });
+</script>
+</body>
+</html>

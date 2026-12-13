@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Brankas">
+  <defs>
+    <linearGradient id="brankasEmas3" x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE0A3"/>
+      <stop offset="0.45" stop-color="#F2B44C"/>
+      <stop offset="1" stop-color="#C4801A"/>
+    </linearGradient>
+  </defs>
+  <path d="M12 2.6l7.6 2.7v6.1c0 4.6-3.1 7.8-7.6 9.5-4.5-1.7-7.6-4.9-7.6-9.5V5.3z"
+        fill="none" stroke="url(#brankasEmas3)" stroke-width="2.2" stroke-linejoin="round"/>
+  <circle cx="12" cy="10.4" r="2" fill="url(#brankasEmas3)"/>
+  <path d="M11.1 11.7h1.8l0.6 4.1h-3z" fill="url(#brankasEmas3)"/>
+</svg>

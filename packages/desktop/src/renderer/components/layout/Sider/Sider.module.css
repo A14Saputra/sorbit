@@ -1,0 +1,86 @@
+/* GPU-friendly: transform applies to the + SVG only (see Sider.tsx), not the padded row or icon frame */
+
+.newChatTrigger {
+  position: relative;
+}
+
+.newChatIcon {
+  transform: translateZ(0);
+  transition: transform 0.14s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+.newChatTrigger:hover .newChatIcon {
+  transform: scale(0.92) translateZ(0);
+}
+
+.newChatTrigger:active .newChatIcon {
+  transform: scale(0.84) translateZ(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .newChatIcon {
+    transition: none;
+  }
+
+  .newChatTrigger:hover .newChatIcon,
+  .newChatTrigger:active .newChatIcon {
+    transform: translateZ(0);
+  }
+}
+
+/* Overlay-style scroll area: scrollbar takes zero layout width so icons in the
+   fixed top nav and the scrollable list stay on the same vertical center line.
+   Mimics macOS native overlay scrollbars. */
+.scrollArea {
+  scrollbar-width: none; /* Firefox */
+}
+
+.scrollArea::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+/* Pinned sidebar row — reserve a dedicated 28px slot on the right for the
+   pushpin indicator so it never overlaps the row title. When the row is
+   hovered, the three-dot menu takes over that slot and the text reclaims
+   the gap (18px), matching non-pinned rows. */
+.pinnedTextSlot {
+  padding-inline-end: 28px;
+}
+
+:global(.group):hover .pinnedTextSlot {
+  padding-inline-end: 18px;
+}
+
+/* Item percakapan: baris sedikit lebih tinggi dan sudut lebih lembut supaya
+   daftar terasa lega dan mudah disentuh di ponsel. */
+:global(.sider-row) {
+  height: 36px;
+  border-radius: 10px;
+}
+
+:global(.sider-row__name) {
+  color: var(--color-text-1, #f0f0f0);
+  letter-spacing: -0.005em;
+}
+
+/* Label bagian (Disematkan, Tim, Percakapan): huruf kecil renggang, bukan
+   judul yang bersaing dengan nama percakapan. */
+:global(.sider-section-label) {
+  height: 30px;
+}
+
+:global(.sider-section-title) {
+  letter-spacing: 0.08em;
+  opacity: 0.9;
+}
+
+/* Label bagian sedikit lebih terang agar terbaca di atas wallpaper gelap,
+   tanpa menyaingi nama percakapan. */
+:global(.sider-section-label) :global(.sider-section-title) {
+  color: color-mix(in srgb, var(--color-text-1, #e5e6eb) 62%, transparent);
+}
+
+:global(.sider-row__name) {
+  color: color-mix(in srgb, var(--color-text-1, #e5e6eb) 92%, transparent);
+}

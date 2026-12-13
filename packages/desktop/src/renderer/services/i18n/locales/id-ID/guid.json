@@ -1,0 +1,23 @@
+{
+  "promptExamplesHint": "Coba instruksi ini",
+  "defaultPrompts": {
+    "understand": "Kenali proyek ini dan jelaskan dengan kata-kata sederhana apa yang dilakukannya dan di mana harus memulai",
+    "cleanup": "Temukan file duplikat dan tidak berguna di folder ini, lalu daftarkan untuk konfirmasi saya",
+    "create": "Buatkan saya beranda pribadi yang indah dan buka untuk saya setelah selesai"
+  },
+  "selectAssistantHint": "Pilih seorang asisten untuk memulai tugas",
+  "workspace": {
+    "workInProject": "Bekerja dalam sebuah proyek",
+    "optional": "Opsional",
+    "clearWorkspace": "Bersihkan",
+    "specifyWorkspace": "Pilih folder proyek",
+    "searchPlaceholder": "Cari proyek…",
+    "noProject": "Tidak Ada Proyek"
+  },
+  "greeting": {
+    "morning": "Selamat pagi",
+    "afternoon": "Selamat siang",
+    "evening": "Selamat sore",
+    "night": "Selamat malam"
+  }
+}

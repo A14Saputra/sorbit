@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Membaca halaman memakai sesi browser milik Bos (read-only).
+
+Contoh:
+    sorbit-baca                                     # teks halaman yang sedang terbuka
+    sorbit-baca https://projects.co.id/user/my_bids/listing
+    sorbit-baca --pilih ".chat-body" --tunggu 5     # hanya bagian tertentu
+
+Aman: skrip ini hanya membuka URL dan membaca DOM. Tidak mengklik, tidak mengetik,
+tidak mengirim formulir.
+"""
+import argparse
+import asyncio
+import json
+import sys
+import urllib.request
+
+CDP_BASE = 'http://127.0.0.1:9223'
+
+
+def target_halaman():
+    daftar = json.load(urllib.request.urlopen(CDP_BASE + '/json/list', timeout=10))
+    for t in daftar:
+        if t.get('type') == 'page' and t.get('webSocketDebuggerUrl'):
+            return t
+    return None
+
+
+class Cdp:
+    def __init__(self, ws):
+        self.ws = ws
+        self.n = 0
+
+    async def kirim(self, method, **params):
+        self.n += 1
+        mid = self.n
+        await self.ws.send(json.dumps({'id': mid, 'method': method, 'params': params}))
+        while True:
+            pesan = json.loads(await self.ws.recv())
+            if pesan.get('id') == mid:
+                if 'error' in pesan:
+                    raise RuntimeError(pesan['error'])
+                return pesan.get('result', {})
+
+
+async def jalankan(args):
+    t = target_halaman()
+    if not t:
+        print('tidak ada tab aktif di browser Bos', file=sys.stderr)
+        return 2
+    import websockets
+
+    async with websockets.connect(t['webSocketDebuggerUrl'], max_size=32 * 1024 * 1024) as ws:
+        cdp = Cdp(ws)
+        await cdp.kirim('Page.enable')
+        if args.url:
+            await cdp.kirim('Page.navigate', url=args.url)
+        await asyncio.sleep(args.tunggu)
+        if args.js:
+            ekspresi = args.js
+        elif args.tautan:
+            ekspresi = (
+                '(function(){var out=[];document.querySelectorAll("a[href]").forEach(function(a){'
+                'out.push((a.textContent||"").trim().replace(/\\s+/g," ").slice(0,60)+" -> "+a.getAttribute("href"));});'
+                'return out.join("\\n");})()'
+            )
+        else:
+            ekspresi = 'document.body ? document.body.innerText : ""'
+        if args.pilih and not args.tautan:
+            ekspresi = (
+                '(function(){var e=document.querySelector(%s);return e?e.innerText:"(tidak ada elemen %s)";})()'
+                % (json.dumps(args.pilih), args.pilih)
+            )
+        hasil = await cdp.kirim('Runtime.evaluate', expression=ekspresi, returnByValue=True, awaitPromise=True)
+        mentah_nilai = hasil.get('result', {}).get('value')
+        nilai = '' if mentah_nilai is None else str(mentah_nilai)
+        judul = await cdp.kirim('Runtime.evaluate', expression='document.title', returnByValue=True)
+        alamat = await cdp.kirim('Runtime.evaluate', expression='location.href', returnByValue=True)
+        print('judul: %s' % (judul.get('result', {}).get('value') or ''))
+        print('url  : %s' % (alamat.get('result', {}).get('value') or ''))
+        print('---')
+        teks = nilai if args.potong <= 0 else nilai[: args.potong]
+        print(teks)
+    return 0
+
+
+def main():
+    p = argparse.ArgumentParser(description='Baca halaman lewat browser Bos (read-only).')
+    p.add_argument('url', nargs='?', help='URL yang dibuka sebelum membaca')
+    p.add_argument('--pilih', help='pemilih CSS yang isinya dibaca')
+    p.add_argument('--tunggu', type=float, default=3.0, help='jeda tunggu setelah membuka (detik)')
+    p.add_argument('--potong', type=int, default=6000, help='potong teks sebanyak N karakter (0 = utuh)')
+    p.add_argument('--tautan', action='store_true', help='cetak daftar tautan (teks -> href)')
+    p.add_argument('--js', help='ekspresi JavaScript yang dievaluasi di halaman (mode lanjut)')
+    args = p.parse_args()
+    raise SystemExit(asyncio.run(jalankan(args)))
+
+
+if __name__ == '__main__':
+    main()
