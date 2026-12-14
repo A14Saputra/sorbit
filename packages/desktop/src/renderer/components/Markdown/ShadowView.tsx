@@ -29,11 +29,9 @@ export const createInitStyle = (
         .join('\n    ')
     : '';
 
-  const lineHeight = isMobile ? '19.6px' : '24px';
-  const fontSize = isMobile ? 'var(--chat-font-size, 14px)' : 'var(--chat-font-size, 16px)';
-  // Desktop paragraph spacing trimmed from 16px to 12px (~0.85em) for a more
-  // compact reply; mobile spacing is left untouched (tuned separately).
-  const paragraphMargin = isMobile ? '16px' : '12px';
+  const lineHeight = isMobile ? '24px' : '25px';
+  const fontSize = isMobile ? 'var(--chat-font-size, 15px)' : 'var(--chat-font-size, 16px)';
+  const paragraphMargin = isMobile ? '14px' : '12px';
 
   style.innerHTML = `
   /* Shadow DOM CSS variable definitions */
@@ -51,6 +49,7 @@ export const createInitStyle = (
     word-break: break-word;
     overflow-wrap: anywhere;
     color: var(--text-primary);
+    letter-spacing: 0.005em;
     max-width: 100%;
   }
   .markdown-shadow-body>p:first-child
@@ -183,8 +182,9 @@ export const createInitStyle = (
   .markdown-shadow-body code:not(pre code) {
     background: var(--bg-3);
     color: var(--text-primary);
-    padding: 2px 6px;
-    border-radius: 4px;
+    border: 1px solid ${currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)'};
+    padding: 1px 6px;
+    border-radius: 5px;
     font-size: 0.875em;
     font-family: var(--font-mono);
     font-weight: var(--font-mono-weight);
@@ -206,10 +206,12 @@ export const createInitStyle = (
     white-space: nowrap;
   }
   blockquote {
-    border-left: 3px solid var(--bg-3);
-    padding-left: 12px;
+    border-left: 3px solid var(--primary, var(--bg-3));
+    padding: 6px 12px;
+    background: ${currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.035)' : 'rgba(0, 0, 0, 0.025)'};
+    border-radius: 0 8px 8px 0;
     color: var(--text-primary);
-    margin: 16px 0;
+    margin: 14px 0;
   }
   pre {
     max-width: 100%;

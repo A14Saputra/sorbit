@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Menyalin hasil kerja Sorbit ke repo arsip lalu mendorongnya ke GitHub privat.
+# Pakai: sorbit-dorong ["pesan commit"]
+set -euo pipefail
+
+ARSIP="$HOME/proyek/sorbit-arsip"
+
+rsync -a --delete \
+  --exclude='node_modules/' --exclude='out/' --exclude='dist/' --exclude='release/' \
+  --exclude='.git/' --exclude='*.log' --exclude='.cache/' \
+  --exclude='resources/bundled-aioncore/' --exclude='resources/browser-profile/' \
+  --exclude='*.gif' \
+  "$HOME/proyek/sorbit/" "$ARSIP"/
+
+mkdir -p "$ARSIP/operasional/scripts" "$ARSIP/operasional/extensions"
+cp "$HOME"/.hermes/scripts/{sorbit-baca,sorbit-cek-proyek,sorbit-kirim,sorbit-browser.sh,sorbit-restart-aman.sh,sorbit-dorong,aion-helper} "$ARSIP/operasional/scripts/"
+cp "$HOME"/.sorbit/unduh-server.py "$ARSIP/operasional/scripts/" 2>/dev/null || true
+rsync -a "$HOME/.sorbit/extensions/" "$ARSIP/operasional/extensions/"
+
+cd "$ARSIP"
+git add -A
+if git diff --cached --quiet; then
+  echo "Tidak ada perubahan. Repo sudah sama dengan kode sekarang."
+  exit 0
+fi
+
+git -c user.name=Sorbit -c user.email=sorbit@localhost commit -qm "${1:-Sorbit: sinkron $(date '+%d %b %Y %H:%M')}"
+git push -q origin main
+echo "Terkirim ke GitHub: $(git log -1 --format='%h %s')"
+echo "Berkas berubah: $(git show --stat --oneline HEAD | tail -1)"

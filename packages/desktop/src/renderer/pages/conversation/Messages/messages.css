@@ -23,15 +23,15 @@
 @media (max-width: 767px) {
   /* Message body — keep body type compact so messages don't dominate the screen */
   .message-item .markdown-shadow {
-    font-size: 14px !important;
-    line-height: 1.4 !important;
+    font-size: 15px !important;
+    line-height: 1.6 !important;
   }
 
   .message-item .markdown-shadow p,
   .message-item .markdown-shadow li,
   .message-item .markdown-shadow blockquote {
-    font-size: 14px !important;
-    line-height: 1.4 !important;
+    font-size: 15px !important;
+    line-height: 1.6 !important;
   }
 
   /* Vertical rhythm between consecutive messages on mobile.
@@ -44,7 +44,7 @@
 
   /* Apply consistent line-height to user message text */
   .message-item .whitespace-pre-wrap {
-    line-height: 1.4 !important;
+    line-height: 1.55 !important;
   }
 }
 
@@ -79,4 +79,11 @@
 
 .tool-group-summary__body {
   border: 1px solid var(--color-border-2, rgba(255, 255, 255, 0.08)) !important;
+}
+
+/* Gelembung pesan Bos: lebar maksimum agar tidak memenuhi layar, bayangan tipis. */
+.sorbit-user-bubble {
+  max-width: min(85%, 640px);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  border: 1px solid color-mix(in srgb, var(--color-border-2, rgba(255, 255, 255, 0.1)) 70%, transparent);
 }

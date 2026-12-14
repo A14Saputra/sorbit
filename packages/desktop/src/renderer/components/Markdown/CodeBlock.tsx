@@ -21,7 +21,7 @@ const PREVIEW_LINES = 3;
 // code span: font-size 13px, line-height 20px (per ShadowView injection)
 const CODE_LINE_HEIGHT = 20;
 // SyntaxHighlighter pre padding: 0.5em top + 0.5em bottom ≈ 13px each side
-const CODE_PADDING_VERTICAL = 13;
+const CODE_PADDING_VERTICAL = 20;
 const COLLAPSED_HEIGHT = PREVIEW_LINES * CODE_LINE_HEIGHT + CODE_PADDING_VERTICAL;
 
 type CodeBlockProps = {
@@ -40,6 +40,7 @@ type CodeBlockProps = {
 function CodeBlock(props: CodeBlockProps) {
   const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
+  const [copied, setCopied] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const [currentTheme, setCurrentTheme] = useState<'light' | 'dark'>(
     () => (document.documentElement.getAttribute('data-theme') as 'light' | 'dark') || 'light'
@@ -123,6 +124,8 @@ function CodeBlock(props: CodeBlockProps) {
   const handleCopy = () => {
     void copyText(formattedContent)
       .then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
         try {
           Message.success(t('common.copySuccess'));
         } catch {
@@ -138,10 +141,11 @@ function CodeBlock(props: CodeBlockProps) {
       });
   };
 
-  const iconFill = isDark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)';
-  const footerTextColor = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.35)';
-  const borderColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
-  const bgColor = isDark ? 'rgba(255,255,255,0.04)' : 'var(--bg-2)';
+  const iconFill = isDark ? 'rgba(255,255,255,0.68)' : 'rgba(0,0,0,0.55)';
+  const footerTextColor = isDark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)';
+  const borderColor = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.09)';
+  const bgColor = isDark ? 'rgba(15,18,26,0.82)' : 'var(--bg-2)';
+  const headerBg = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.035)';
 
   return (
     <div
@@ -151,23 +155,38 @@ function CodeBlock(props: CodeBlockProps) {
       style={{ width: '100%', minWidth: 0, maxWidth: '100%', ...props.codeStyle }}
       className='group'
     >
-      <div style={{ backgroundColor: bgColor, borderRadius: '8px', overflow: 'hidden' }}>
+      <div
+        style={{
+          backgroundColor: bgColor,
+          border: `1px solid ${borderColor}`,
+          borderRadius: '10px',
+          overflow: 'hidden',
+        }}
+      >
         {/* Header */}
         <div
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            padding: '8px 12px',
+            padding: '6px 12px',
+            backgroundColor: headerBg,
+            borderBottom: `1px solid ${borderColor}`,
           }}
         >
-          <span style={{ color: footerTextColor, fontSize: '12px', lineHeight: '16px' }}>
+          <span
+            style={{
+              color: footerTextColor,
+              fontSize: '12px',
+              lineHeight: '16px',
+              fontFamily: 'var(--font-mono)',
+            }}
+          >
             {language.toLocaleLowerCase()}
           </span>
-          {/* Buttons: always visible on touch devices, hover-only on pointer devices */}
           <div
-            className='opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity'
-            style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+            className='opacity-85 hover:opacity-100 transition-opacity'
+            style={{ display: 'flex', alignItems: 'center', gap: '10px' }}
           >
             {canCollapse && (
               <span title={expanded ? t('common.collapse') : t('common.expand')} style={{ display: 'flex' }}>
@@ -190,15 +209,26 @@ function CodeBlock(props: CodeBlockProps) {
                 )}
               </span>
             )}
-            <span title={t('common.copy')} style={{ display: 'flex' }}>
-              <Copy
-                theme='outline'
-                size='14'
-                style={{ cursor: 'pointer', display: 'block' }}
-                fill={iconFill}
-                onClick={handleCopy}
-              />
-            </span>
+            <button
+              type='button'
+              title={t('common.copy')}
+              onClick={handleCopy}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '2px 4px',
+                border: 'none',
+                background: 'transparent',
+                color: iconFill,
+                fontSize: '12px',
+                lineHeight: '16px',
+                cursor: 'pointer',
+              }}
+            >
+              <Copy theme='outline' size='13' style={{ display: 'block' }} fill={iconFill} />
+              <span>{copied ? t('common.copySuccess') : t('common.copy')}</span>
+            </button>
           </div>
         </div>
 
@@ -228,7 +258,7 @@ function CodeBlock(props: CodeBlockProps) {
             }
             customStyle={{
               margin: 0,
-              padding: '0 12px 8px',
+              padding: '10px 12px',
               borderRadius: 0,
               border: 'none',
               background: 'transparent',
