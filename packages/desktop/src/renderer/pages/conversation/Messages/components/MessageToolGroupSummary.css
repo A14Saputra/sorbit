@@ -13,22 +13,35 @@
 }
 
 .tool-group-summary {
-  margin: 4px 0;
+  margin: 6px 0;
+  max-width: 100%;
 }
 
+/* Kepala kartu: pil berbingkai yang jelas bisa dibuka-tutup. */
 .tool-group-summary__header {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  max-width: 100%;
+  padding: 7px 11px;
   font-size: 13px;
-  color: var(--aou-6);
+  line-height: 18px;
+  color: var(--color-text-2, #86909c);
   cursor: pointer;
   user-select: none;
-  line-height: 1;
+  border: 1px solid var(--color-border-2, rgba(255, 255, 255, 0.12));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-1, #14161c) 78%, transparent);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .tool-group-summary__header:hover {
-  color: var(--aou-7);
+  background: color-mix(in srgb, var(--bg-2, #1b1e26) 88%, transparent);
+  border-color: var(--color-border-3, rgba(255, 255, 255, 0.2));
+  color: var(--color-text-1, #e5e6eb);
 }
 
 .tool-group-summary__icon {
@@ -38,22 +51,54 @@
   flex-shrink: 0;
   width: 14px;
   height: 14px;
-  color: var(--aou-5);
+  color: var(--aou-5, var(--color-text-3, #86909c));
 }
 
 .tool-group-summary__header:hover .tool-group-summary__icon {
-  color: var(--aou-6);
+  color: var(--aou-6, var(--color-text-2, #86909c));
 }
 
 .tool-group-summary__label {
   white-space: nowrap;
+  font-weight: 500;
+}
+
+/* Jumlah langkah sebagai lencana kecil. */
+.tool-group-summary__count {
+  flex-shrink: 0;
+  min-width: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--color-text-2, #86909c);
+  background: color-mix(in srgb, var(--color-fill-2, rgba(255, 255, 255, 0.1)) 70%, transparent);
+}
+
+.tool-group-summary__state {
+  flex-shrink: 0;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--primary, #4e8cff);
+}
+
+/* Cuplikan nama alat saat kartu tertutup. */
+.tool-group-summary__preview {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  opacity: 0.75;
 }
 
 .tool-group-summary__arrow {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
-  color: var(--aou-4);
+  color: var(--aou-4, var(--color-text-3, #86909c));
   transition: transform 0.2s ease;
 }
 
@@ -65,15 +110,12 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 14px;
+  padding: 10px 12px;
   margin-top: 6px;
-  margin-inline-start: 20px;
-  background: color-mix(in srgb, var(--aou-1) 50%, #fff);
-  border-radius: 8px;
-}
-
-[data-theme='dark'] .tool-group-summary__body {
-  background: var(--aou-1);
+  margin-inline-start: 0;
+  border: 1px solid var(--color-border-2, rgba(255, 255, 255, 0.1));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-1, #14161c) 82%, transparent);
 }
 
 .tool-detail-panel {
@@ -105,4 +147,15 @@
   word-break: break-all;
   max-height: 200px;
   overflow-y: auto;
+}
+
+@media (max-width: 767px) {
+  .tool-group-summary__header {
+    padding: 7px 10px;
+  }
+
+  /* Di HP, cuplikan nama alat cukup satu baris; sisanya elipsis. */
+  .tool-group-summary__preview {
+    max-width: 120px;
+  }
 }

@@ -576,7 +576,8 @@
     "summary": "Thinking & steps"
   },
   "tools": {
-    "steps": "Steps"
+    "steps": "Steps",
+    "running": "Running"
   },
   "skills": {
     "loaded": "Loaded Skills",

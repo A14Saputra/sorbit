@@ -57,29 +57,8 @@
   }
 }
 
-/* Kartu pemikiran & langkah: keterbacaan dan kesan dapat diklik. */
-.tool-group-summary__header {
-  padding: 6px 12px !important;
-  border: 1px solid var(--color-border-2, rgba(255, 255, 255, 0.10)) !important;
-  border-radius: 12px !important;
-  background: color-mix(in srgb, var(--bg-1, rgba(255, 255, 255, 0.04)) 80%, transparent) !important;
-  color: var(--color-text-2, #86909c) !important;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-
-.tool-group-summary__header:hover {
-  background: color-mix(in srgb, var(--bg-2, rgba(255, 255, 255, 0.07)) 85%, transparent) !important;
-  border-color: var(--color-border-3, rgba(255, 255, 255, 0.18)) !important;
-  color: var(--color-text-1, #e5e6eb) !important;
-}
-
-.tool-group-summary__label {
-  font-weight: 500;
-}
-
-.tool-group-summary__body {
-  border: 1px solid var(--color-border-2, rgba(255, 255, 255, 0.08)) !important;
-}
+/* Kartu langkah: gayanya ada di components/MessageToolGroupSummary.css supaya
+   tidak ada dua sumber yang saling menimpa. */
 
 /* Gelembung pesan Bos: lebar maksimum agar tidak memenuhi layar, bayangan tipis. */
 .sorbit-user-bubble {

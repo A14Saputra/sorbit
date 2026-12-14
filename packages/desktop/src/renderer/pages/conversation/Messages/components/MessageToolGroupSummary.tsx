@@ -150,19 +150,27 @@ const MessageToolGroupSummary: React.FC<{ messages: ToolMessage[] }> = ({ messag
   }, [hasRunning]);
 
   const tools = useMemo(() => normalizeToolMessages(messages), [messages]);
+  // Saat kartu tertutup, tunjukkan nama alat sebagai cuplikan isi.
+  const preview = useMemo(() => tools.map((item) => item.name).filter(Boolean).slice(0, 3).join(' · '), [tools]);
 
   return (
     <div className='tool-group-summary'>
       <div className='tool-group-summary__header' onClick={() => setShowMore(!showMore)}>
         <span className='tool-group-summary__icon'>
-          {hasRunning ? <Spin size={12} /> : <Checklist theme='outline' size='14' />}
+          {hasRunning ? <Spin size={12} /> : <Checklist theme='outline' size={14} />}
         </span>
         <span className='tool-group-summary__label'>
           {t('conversation.tools.steps', { defaultValue: 'Langkah' })}
           {tools.length > 0 ? ` · ${tools.length}` : ''}
         </span>
+        {hasRunning && (
+          <span className='tool-group-summary__state'>
+            {t('conversation.tools.running', { defaultValue: 'Berjalan' })}
+          </span>
+        )}
+        {!showMore && preview && <span className='tool-group-summary__preview'>{preview}</span>}
         <span className={`tool-group-summary__arrow${showMore ? ' tool-group-summary__arrow--open' : ''}`}>
-          <Right theme='outline' size='12' />
+          <Right theme='outline' size={12} />
         </span>
       </div>
       {showMore && (

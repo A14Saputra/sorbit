@@ -6,16 +6,26 @@
 .header {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  padding: 7px 11px;
   font-size: 13px;
-  color: var(--aou-6);
+  line-height: 18px;
+  color: var(--color-text-2, var(--aou-6));
   cursor: pointer;
   user-select: none;
-  line-height: 1;
+  border: 1px solid var(--color-border-2, rgba(255, 255, 255, 0.12));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-1, #14161c) 78%, transparent);
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .header:hover {
-  color: var(--aou-7);
+  border-color: var(--color-border-3, rgba(255, 255, 255, 0.2));
+  background: color-mix(in srgb, var(--bg-2, #1b1e26) 88%, transparent);
+  color: var(--color-text-1, var(--aou-7));
 }
 
 .headerIcon {
@@ -45,14 +55,15 @@
 }
 
 .body {
-  color: #86909c;
+  color: var(--color-text-3, #86909c);
   font-size: 13px;
   line-height: 1.7;
-  padding: 10px 14px;
+  padding: 10px 12px;
   margin-top: 6px;
-  margin-inline-start: 20px;
-  background: color-mix(in srgb, var(--aou-1) 50%, #fff);
-  border-radius: 8px;
+  margin-inline-start: 0;
+  border: 1px solid var(--color-border-2, rgba(255, 255, 255, 0.1));
+  background: color-mix(in srgb, var(--bg-1, #14161c) 82%, transparent);
+  border-radius: 12px;
   white-space: pre-wrap;
   word-break: break-word;
   overflow: hidden;

@@ -152,3 +152,11 @@ When opening a PR, fill in the PR body using [.github/pull_request_template.md](
 | **bump-version** | Version bump workflow: update package.json, checks, branch, PR, tag release | Bumping version, `/bump-version`                                                                                            |
 
 > Skills are located in `.claude/skills/` and contain project conventions that apply to **all** agents and contributors.
+
+## Aturan kerja untuk Bos (Sakuma)
+
+- Fokus utama selalu **pengembangan Sorbit sendiri** (kode di repositori ini). Jangan mengalihkan pekerjaan ke alat sampingan, otomatisasi tim, atau tugas lain kecuali Bos memintanya secara eksplisit.
+- Bahasa: Indonesia baku. Panggil "Bos".
+- Build mahal (±12 menit, RAM VPS 3,6 GB): kumpulkan perubahan sekampung dalam satu build, dan uji unit dulu sebelum build.
+- Jangan pernah menampilkan atau meminta kata sandi, token, atau kunci API, termasuk dari `~/.sorbit/kredensial.txt`.
+- Setelah perubahan terverifikasi, dorong arsip dengan `sorbit-dorong "pesan"`.

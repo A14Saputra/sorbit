@@ -576,7 +576,8 @@
     "summary": "Pemikiran & langkah"
   },
   "tools": {
-    "steps": "Langkah"
+    "steps": "Langkah",
+    "running": "Berjalan"
   },
   "skills": {
     "loaded": "Skill dimuat",
