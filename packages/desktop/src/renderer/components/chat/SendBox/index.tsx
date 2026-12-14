@@ -1768,6 +1768,8 @@ const SendBox: React.FC<{
       className='bg-animate sendbox-stop-button'
       icon={<div className='mx-auto size-12px bg-6'></div>}
       onClick={stopHandler}
+      aria-label={t('conversation.sendbox.stop', { defaultValue: 'Hentikan agen' })}
+      data-testid='sendbox-stop-btn'
     ></Button>
   );
 
@@ -2157,7 +2159,7 @@ const SendBox: React.FC<{
                 isMobileCompact
                   ? (placeholder ?? (bottomHint as string | undefined) ?? sendboxHint)
                   : placeholder
-                    ? `${placeholder}  ${bottomHint ?? sendboxHint}`
+                    ? `${placeholder} · ${bottomHint ?? sendboxHint}`
                     : ((bottomHint as string | undefined) ?? sendboxHint)
               }
               className={`${shouldUseHighlightOverlay ? 'sendbox-highlight-textarea ' : ''}ps-0 pe-0 !b-none focus:shadow-none m-0 !bg-transparent !focus:bg-transparent !hover:bg-transparent lh-[20px] !resize-none text-14px ${isMobile ? 'sendbox-input--mobile' : ''}`}

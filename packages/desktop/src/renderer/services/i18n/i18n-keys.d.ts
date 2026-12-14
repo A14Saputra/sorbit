@@ -789,6 +789,7 @@ export type I18nKey =
   | 'conversation.sendbox.hint'
   | 'conversation.sendbox.hintWithSessions'
   | 'conversation.sendbox.mediaPathFallback'
+  | 'conversation.sendbox.stop'
   | 'conversation.sideQuestion.alreadyRunning'
   | 'conversation.sideQuestion.answered'
   | 'conversation.sideQuestion.attachmentsNotAllowed'

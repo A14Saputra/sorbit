@@ -601,7 +601,8 @@
     "hint": "Ketik / perintah · @ berkas",
     "mediaPathFallback": "Agen ini tidak memiliki dukungan bawaan untuk jenis berkas ini; berkas akan dikirim sebagai jalur berkas.",
     "hintWithSessions": "Ketik / perintah · @ berkas · @@ obrolan",
-    "placeholder": "Tulis pesan atau tugas…"
+    "placeholder": "Tulis pesan atau tugas…",
+    "stop": "Hentikan agen"
   },
   "agentTip": {
     "codes": {

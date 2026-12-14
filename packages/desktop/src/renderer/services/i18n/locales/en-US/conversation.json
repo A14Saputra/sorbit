@@ -600,7 +600,8 @@
   "sendbox": {
     "hint": "Type / for commands, @ to reference files, ↑/↓ for message history",
     "mediaPathFallback": "This agent has no native support for this file type; it will be sent as a file path.",
-    "hintWithSessions": "Type / for commands, @ for files, @@ for conversations, ↑/↓ for history"
+    "hintWithSessions": "Type / for commands, @ for files, @@ for conversations, ↑/↓ for history",
+    "stop": "Stop the agent"
   },
   "agentTip": {
     "codes": {
