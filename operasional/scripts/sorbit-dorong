@@ -7,9 +7,10 @@ ARSIP="$HOME/proyek/sorbit-arsip"
 
 rsync -a --delete \
   --exclude='node_modules/' --exclude='out/' --exclude='dist/' --exclude='release/' \
-  --exclude='.git/' --exclude='*.log' --exclude='.cache/' \
+  --exclude='*.log' --exclude='.cache/' \
+  --exclude='.git/' --exclude='.gitignore' --exclude='README.md' \
   --exclude='resources/bundled-aioncore/' --exclude='resources/browser-profile/' \
-  --exclude='*.gif' \
+  --exclude='*.gif' --exclude='*.mp4' --exclude='resources/*.png' \
   "$HOME/proyek/sorbit/" "$ARSIP"/
 
 mkdir -p "$ARSIP/operasional/scripts" "$ARSIP/operasional/extensions"
