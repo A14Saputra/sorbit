@@ -1414,5 +1414,21 @@
   "crossSessionMessageDesc": "Biarkan agen mengirim pesan ke percakapan Anda yang lain. Mematikan opsi ini juga menonaktifkan penyebutan @@ percakapan di kotak input.",
   "crossSessionMessageDisabledBanner": "Pesan lintas percakapan dinonaktifkan, sehingga sebutan @@ percakapan tidak tersedia.",
   "crossSessionMessageResume": "Aktifkan kembali",
-  "crossSessionMessageUpdateFailed": "Gagal memperbarui pengaturan pesan lintas percakapan"
+  "crossSessionMessageUpdateFailed": "Gagal memperbarui pengaturan pesan lintas percakapan",
+  "vpsStatus": {
+      "title": "Status VPS",
+      "refresh": "Periksa ulang",
+      "loading": "Memuat…",
+      "unavailable": "Data status belum tersedia. Timer status mungkin belum berjalan.",
+      "running": "Berjalan",
+      "stopped": "Mati",
+      "memory": "Memori",
+      "memoryDetail": "{{free}} MB bebas dari {{total}} MB",
+      "uptime": "VPS hidup",
+      "serviceWeb": "Sorbit",
+      "serviceBrankas": "Brankas",
+      "serviceRouter": "9Router",
+      "servicePeramban": "Peramban Bos",
+      "serviceGateway": "Gateway Hermes"
+  }
 }

@@ -1414,5 +1414,21 @@
   "crossSessionMessageDesc": "Let agents send messages to your other conversations. Turning this off also disables the @@ conversation mention in the input box.",
   "crossSessionMessageDisabledBanner": "Cross-conversation messages are off, so the @@ conversation mention is unavailable.",
   "crossSessionMessageResume": "Turn back on",
-  "crossSessionMessageUpdateFailed": "Failed to update the cross-conversation message setting"
+  "crossSessionMessageUpdateFailed": "Failed to update the cross-conversation message setting",
+  "vpsStatus": {
+      "title": "VPS status",
+      "refresh": "Check again",
+      "loading": "Loading…",
+      "unavailable": "Status data not available yet. The status timer may not be running.",
+      "running": "Running",
+      "stopped": "Stopped",
+      "memory": "Memory",
+      "memoryDetail": "{{free}} MB free of {{total}} MB",
+      "uptime": "VPS uptime",
+      "serviceWeb": "Sorbit",
+      "serviceBrankas": "Brankas",
+      "serviceRouter": "9Router",
+      "servicePeramban": "Bos browser",
+      "serviceGateway": "Hermes gateway"
+  }
 }

@@ -28,6 +28,7 @@ import { useSettingsViewMode } from '../../settingsViewContext';
 import BrowserNotificationGrant from './BrowserNotificationGrant';
 import DevSettings from './DevSettings';
 import BrowserDataSection from './BrowserDataSection';
+import VpsStatusCard from './VpsStatusCard';
 import DirInputItem from './DirInputItem';
 import PreferenceRow from './PreferenceRow';
 import VoiceInputSection from './VoiceInputSection';
@@ -568,6 +569,9 @@ const SystemModalContent: React.FC = () => {
               )}
             </Form>
           </div>
+
+          {/* Status VPS (khusus WebUI peramban) */}
+          <VpsStatusCard />
 
           {/* Voice input (speech-to-text) settings */}
           <VoiceInputSection />
