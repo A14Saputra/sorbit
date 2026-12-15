@@ -1,0 +1,50 @@
+/* Sorbit - glow halus: halaman awal & login (tema gelap).
+   Class CSS-module memakai atribut [class*=...] karena namanya di-hash. */
+
+/* Halaman awal */
+[data-theme='dark'] [class*='guidInputInner'] {
+  border-color: rgba(var(--glow-color), 0.28) !important;
+  box-shadow: 0 0 22px rgba(var(--glow-color), 0.1);
+  transition:
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+[data-theme='dark'] [class*='guidInputInner']:focus-within {
+  border-color: rgba(var(--glow-color), 0.5) !important;
+  box-shadow: var(--glow-focus);
+}
+
+[data-theme='dark'] [class*='heroHeader'] {
+  text-shadow: 0 0 24px rgba(var(--glow-color), 0.3);
+}
+
+[data-theme='dark'] [class*='assistantCard']:not([class*='Avatar']):not([class*='Emoji']):not([class*='Meta']):not([class*='Grid']):not([class*='Scroll']) {
+  border: 1px solid rgba(var(--glow-color), 0.14);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+[data-theme='dark'] [class*='assistantCard']:not([class*='Avatar']):not([class*='Emoji']):not([class*='Meta']):not([class*='Grid']):not([class*='Scroll']):hover {
+  border-color: rgba(var(--glow-color), 0.4);
+  box-shadow: var(--glow-focus);
+}
+
+/* Login */
+[data-theme='dark'] .login-page__card {
+  border: 1px solid rgba(var(--glow-color), 0.22);
+  box-shadow:
+    0 0 32px rgba(var(--glow-color), 0.12),
+    0 12px 40px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme='dark'] .login-page__input:focus,
+[data-theme='dark'] .login-page__input:focus-within {
+  border-color: rgba(var(--glow-color), 0.55) !important;
+  box-shadow: var(--glow-focus) !important;
+}
+
+[data-theme='dark'] .login-page__submit {
+  box-shadow: 0 0 16px rgba(var(--glow-color), 0.3);
+}

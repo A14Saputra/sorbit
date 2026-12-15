@@ -1,0 +1,32 @@
+/* Sorbit - glow halus: penyesuaian HP (tema gelap).
+   Glow dikurangi dan animasi dimatikan supaya hemat baterai dan tidak ramai. */
+
+@media (max-width: 767px) {
+  [data-theme='dark'] {
+    --glow-soft: 0 0 8px rgba(var(--glow-color), 0.08);
+    --glow-focus: 0 0 0 1px rgba(var(--glow-color), 0.35), 0 0 10px rgba(var(--glow-color), 0.1);
+  }
+
+  /* Garis neon bergerak dimatikan di HP */
+  [data-theme='dark'] .layout-sider-header::after {
+    animation: none;
+    opacity: 0.8;
+  }
+
+  /* Sidebar HP: latar navy solid + tepi bercahaya */
+  [data-theme='dark'] .layout-sider {
+    background-color: var(--bg-base);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5) !important;
+  }
+
+  /* Target sentuh baris sidebar min. 44px */
+  [data-theme='dark'] .sider-row {
+    min-height: 44px;
+  }
+
+  /* Glow hover tidak relevan di layar sentuh */
+  [data-theme='dark'] .chat-history__item:hover,
+  [data-theme='dark'] .settings-sider__item:hover {
+    box-shadow: none;
+  }
+}

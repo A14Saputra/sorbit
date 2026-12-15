@@ -1,0 +1,26 @@
+/* Sorbit - glow halus: area chat (tema gelap) */
+
+/* Header percakapan: garis bawah bercahaya tipis */
+[data-theme='dark'] .chat-layout-header--glass {
+  box-shadow: 0 1px 0 rgba(var(--glow-color), 0.16);
+}
+
+/* Kartu langkah agent */
+[data-theme='dark'] .tool-group-summary {
+  border-color: rgba(var(--glow-color), 0.2);
+  box-shadow: var(--glow-soft);
+  transition:
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+[data-theme='dark'] .tool-group-summary:hover {
+  border-color: rgba(var(--glow-color), 0.4);
+  box-shadow: var(--glow-focus);
+}
+
+/* Blok kode */
+[data-theme='dark'] .aionui-markdown pre {
+  border: 1px solid rgba(var(--glow-color), 0.18);
+  box-shadow: var(--glow-soft);
+}

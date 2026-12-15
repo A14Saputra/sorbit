@@ -8,3 +8,11 @@
 
 /* Efek futuristik halus (tema gelap) */
 @import './futuristic-glow.css';
+
+@import './glow-sidebar.css';
+
+@import './glow-chat.css';
+
+@import './glow-guid.css';
+
+@import './glow-mobile.css';
