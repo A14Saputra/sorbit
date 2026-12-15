@@ -1,6 +1,9 @@
 /* Settings mobile top nav */
 @media (max-width: 767px) {
   .settings-mobile-top-nav {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     display: flex;
     gap: 8px;
     overflow-x: auto;
@@ -10,6 +13,9 @@
     padding-top: 14px;
     padding-bottom: 10px;
     margin-bottom: 12px;
+    background: var(--bg-base);
+    /* Petunjuk halus bahwa daftar bisa digeser ke samping. */
+    mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
   }
 
   .settings-mobile-top-nav::-webkit-scrollbar {
@@ -22,19 +28,27 @@
     align-items: center;
     gap: 6px;
     height: 36px;
-    padding: 0 12px;
+    padding: 0 13px;
     border-radius: 999px;
     border: 1px solid var(--border-base);
     background: var(--bg-1);
     color: var(--text-secondary);
     font-size: 14px;
     line-height: 20px;
+    transition:
+      background 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .settings-mobile-top-nav__item:active {
+    background: var(--bg-2);
   }
 
   .settings-mobile-top-nav__item--active {
     background: var(--bg-active);
     color: var(--text-primary);
     border-color: var(--border-base);
+    font-weight: 600;
   }
 
   .settings-mobile-top-nav__icon {

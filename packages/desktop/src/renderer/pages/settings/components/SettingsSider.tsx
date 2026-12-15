@@ -24,19 +24,28 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Tooltip } from '@arco-design/web-react';
 import { getSiderTooltipProps } from '@/renderer/utils/ui/siderTooltip';
 
+/** Builtin settings tabs in display order (id must match the router path). */
+export type SettingsTabMeta = {
+  id: string;
+  labelKey: string;
+  Icon: React.ComponentType<{ theme?: string; size?: string | number; className?: string; strokeWidth?: number }>;
+};
+
+export const SETTINGS_TAB_META: SettingsTabMeta[] = [
+  { id: 'agent', labelKey: 'settings.agents', Icon: Speed },
+  { id: 'model', labelKey: 'settings.model', Icon: LinkCloud },
+  { id: 'skills', labelKey: 'settings.skills', Icon: Lightning },
+  { id: 'tools', labelKey: 'settings.tools', Icon: Toolkit },
+  { id: 'appearance', labelKey: 'settings.appearancePanel', Icon: Computer },
+  { id: 'webui', labelKey: 'settings.webui', Icon: Earth },
+  { id: 'pet', labelKey: 'pet.desktopPet', Icon: Cat },
+  { id: 'system', labelKey: 'settings.system', Icon: System },
+  { id: 'archived', labelKey: 'settings.archived.navLabel', Icon: Inbox },
+  { id: 'about', labelKey: 'settings.about', Icon: Info },
+];
+
 /** Builtin settings tab IDs in display order (must match router paths). */
-export const BUILTIN_TAB_IDS = [
-  'agent',
-  'model',
-  'skills',
-  'tools',
-  'appearance',
-  'webui',
-  'pet',
-  'system',
-  'archived',
-  'about',
-] as const;
+export const BUILTIN_TAB_IDS = SETTINGS_TAB_META.map((tab) => tab.id);
 
 /**
  * Legacy anchor IDs that have been merged into other tabs.
@@ -83,47 +92,11 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
   const { resolveExtTabName } = useExtI18n();
 
   const { menus, groupHeaderAt } = useMemo(() => {
-    // Build builtin items
-    const builtinMap: Record<string, SiderItem> = {
-      model: { id: 'model', label: t('settings.model'), icon: <LinkCloud />, path: 'model' },
-      agent: {
-        id: 'agent',
-        label: t('settings.agents', { defaultValue: 'Agents' }),
-        icon: <Speed />,
-        path: 'agent',
-      },
-      skills: {
-        id: 'skills',
-        label: t('settings.skills', { defaultValue: 'Skills' }),
-        icon: <Lightning />,
-        path: 'skills',
-      },
-      tools: {
-        id: 'tools',
-        label: t('settings.tools', { defaultValue: 'Tools' }),
-        icon: <Toolkit />,
-        path: 'tools',
-      },
-      appearance: { id: 'appearance', label: t('settings.appearancePanel'), icon: <Computer />, path: 'appearance' },
-      webui: {
-        id: 'webui',
-        label: t('settings.webui'),
-        icon: isDesktop ? <Earth /> : <Communication />,
-        path: 'webui',
-      },
-      pet: { id: 'pet', label: t('pet.desktopPet'), icon: <Cat />, path: 'pet' },
-      system: { id: 'system', label: t('settings.system'), icon: <System />, path: 'system' },
-      archived: {
-        id: 'archived',
-        label: t('settings.archived.navLabel'),
-        icon: <Inbox />,
-        path: 'archived',
-      },
-      about: { id: 'about', label: t('settings.about'), icon: <Info />, path: 'about' },
-    };
-
-    // Start with ordered builtin IDs, hiding desktop-only tabs in browser mode
-    const result: SiderItem[] = BUILTIN_TAB_IDS.filter((id) => isDesktop || id !== 'pet').map((id) => builtinMap[id]);
+    // Start from the shared tab list, hiding desktop-only tabs in browser mode.
+    const result: SiderItem[] = SETTINGS_TAB_META.filter((tab) => isDesktop || tab.id !== 'pet').map((tab) => {
+      const Icon = tab.id === 'webui' && !isDesktop ? Communication : tab.Icon;
+      return { id: tab.id, label: t(tab.labelKey), icon: <Icon />, path: tab.id };
+    });
 
     // Extension tabs with position anchoring
     const beforeMap = new Map<string, IExtensionSettingsTab[]>();

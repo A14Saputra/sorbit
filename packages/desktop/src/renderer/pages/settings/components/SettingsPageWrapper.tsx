@@ -8,24 +8,11 @@ import {
 import { isElectronDesktop, resolveExtensionAssetUrl } from '@/renderer/utils/platform';
 import { type IExtensionSettingsTab } from '@/common/adapter/ipcBridge';
 import { useExtensionSettingsTabs } from '@/renderer/hooks/system/useExtensionSettingsTabs';
-import {
-  Cat,
-  Communication,
-  Computer,
-  Earth,
-  Inbox,
-  Info,
-  Lightning,
-  LinkCloud,
-  Puzzle,
-  Robot,
-  System,
-  Toolkit,
-} from '@icon-park/react';
+import { Communication, Puzzle } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useExtI18n } from '@/renderer/hooks/system/useExtI18n';
-import { BUILTIN_TAB_IDS, LEGACY_ANCHOR_REMAP } from './SettingsSider';
+import { LEGACY_ANCHOR_REMAP, SETTINGS_TAB_META } from './SettingsSider';
 import './settings.css';
 
 interface SettingsPageWrapperProps {
@@ -38,57 +25,17 @@ type NavItem = { label: string; icon: React.ReactElement; path: string; id: stri
 
 type TranslateFn = (key: string, options?: { defaultValue?: string }) => string;
 
+/** Nav items for the mobile top bar — drawn from the same list as the desktop sider. */
 export function getBuiltinSettingsNavItems(isDesktop: boolean, t: TranslateFn): NavItem[] {
-  const builtinMap: Record<string, NavItem> = {
-    model: { id: 'model', label: t('settings.model'), icon: <LinkCloud theme='outline' size='16' />, path: 'model' },
-    assistants: {
-      id: 'assistants',
-      label: t('settings.assistants', { defaultValue: 'Assistants' }),
-      icon: <Robot theme='outline' size='16' />,
-      path: 'assistants',
-    },
-    agent: {
-      id: 'agent',
-      label: t('settings.agents', { defaultValue: 'Agents' }),
-      icon: <Robot theme='outline' size='16' />,
-      path: 'agent',
-    },
-    skills: {
-      id: 'skills',
-      label: t('settings.skills', { defaultValue: 'Skills' }),
-      icon: <Lightning theme='outline' size='16' />,
-      path: 'skills',
-    },
-    tools: {
-      id: 'tools',
-      label: t('settings.tools', { defaultValue: 'Tools' }),
-      icon: <Toolkit theme='outline' size='16' />,
-      path: 'tools',
-    },
-    appearance: {
-      id: 'appearance',
-      label: t('settings.appearancePanel'),
-      icon: <Computer theme='outline' size='16' />,
-      path: 'appearance',
-    },
-    webui: {
-      id: 'webui',
-      label: t('settings.webui'),
-      icon: isDesktop ? <Earth theme='outline' size='16' /> : <Communication theme='outline' size='16' />,
-      path: 'webui',
-    },
-    pet: { id: 'pet', label: t('pet.desktopPet'), icon: <Cat theme='outline' size='16' />, path: 'pet' },
-    system: { id: 'system', label: t('settings.system'), icon: <System theme='outline' size='16' />, path: 'system' },
-    archived: {
-      id: 'archived',
-      label: t('settings.archived.navLabel'),
-      icon: <Inbox theme='outline' size='16' />,
-      path: 'archived',
-    },
-    about: { id: 'about', label: t('settings.about'), icon: <Info theme='outline' size='16' />, path: 'about' },
-  };
-
-  return BUILTIN_TAB_IDS.map((id) => builtinMap[id]);
+  return SETTINGS_TAB_META.filter((tab) => isDesktop || tab.id !== 'pet').map((tab) => {
+    const Icon = tab.id === 'webui' && !isDesktop ? Communication : tab.Icon;
+    return {
+      id: tab.id,
+      label: t(tab.labelKey),
+      icon: <Icon theme='outline' size='16' />,
+      path: tab.id,
+    };
+  });
 }
 
 const SettingsPageWrapper: React.FC<SettingsPageWrapperProps> = ({ children, className, contentClassName }) => {
@@ -100,6 +47,19 @@ const SettingsPageWrapper: React.FC<SettingsPageWrapperProps> = ({ children, cla
   const isDesktop = isElectronDesktop();
 
   const extensionTabs = useExtensionSettingsTabs();
+
+  const mobileNavRef = React.useRef<HTMLDivElement>(null);
+
+  // Di HP daftar tab lebih lebar dari layar: geser pil yang sedang aktif ke
+  // tengah supaya Bos tahu sedang di tab mana setelah pindah halaman.
+  React.useEffect(() => {
+    const nav = mobileNavRef.current;
+    if (!isMobile || !nav) return;
+    const activeItem = nav.querySelector<HTMLElement>('.settings-mobile-top-nav__item--active');
+    if (!activeItem) return;
+    const target = activeItem.offsetLeft - (nav.clientWidth - activeItem.offsetWidth) / 2;
+    nav.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
+  }, [isMobile, pathname]);
 
   const { resolveExtTabName } = useExtI18n();
 
@@ -190,13 +150,14 @@ const SettingsPageWrapper: React.FC<SettingsPageWrapperProps> = ({ children, cla
       <SettingsTabNavigateProvider value={navigateToTab}>
         <div className={containerClass}>
           {isMobile && (
-            <div className='settings-mobile-top-nav'>
+            <div ref={mobileNavRef} className='settings-mobile-top-nav'>
               {menuItems.map((item) => {
                 const active = pathname.includes(`/settings/${item.path}`);
                 return (
                   <button
                     key={item.path}
                     type='button'
+                    aria-current={active ? 'page' : undefined}
                     className={classNames('settings-mobile-top-nav__item', {
                       'settings-mobile-top-nav__item--active': active,
                     })}
