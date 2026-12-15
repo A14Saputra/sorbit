@@ -4,7 +4,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import MarkdownView from '@/renderer/components/Markdown';
+// Markdown (dan blok kode di dalamnya) berat: katex, highlight.js, monaco.
+// Kartu ini ikut dimuat di kerangka aplikasi, jadi Markdown-nya ditunda supaya
+// tidak menyeret perpustakaan itu ke pemuatan awal.
+const MarkdownView = React.lazy(() => import('@/renderer/components/Markdown'));
 import { useFeedback } from '@/renderer/hooks/context/FeedbackContext';
 import { Button, Modal, Progress } from '@arco-design/web-react';
 import { CheckOne, Close, Download, Minus } from '@icon-park/react';
@@ -330,7 +333,9 @@ const UpdateNotificationCard: React.FC = () => {
               )}
             </div>
           ) : releaseNotes ? (
-            <MarkdownView allowHtml>{releaseNotes}</MarkdownView>
+            <React.Suspense fallback={<div className='whitespace-pre-wrap'>{releaseNotes}</div>}>
+              <MarkdownView allowHtml>{releaseNotes}</MarkdownView>
+            </React.Suspense>
           ) : (
             <span>{t('update.releaseNotesLoading')}</span>
           )}

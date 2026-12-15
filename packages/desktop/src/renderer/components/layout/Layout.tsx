@@ -14,7 +14,10 @@ import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { setGlobalNavigate } from '@/renderer/utils/navigation';
-import { usePreviewContext } from '@renderer/pages/conversation/Preview';
+// Context diambil langsung dari berkasnya, bukan dari indeks modul Preview:
+// indeks itu mengekspor ulang PreviewPanel beserta seluruh penampil berat
+// (Markdown, CodeMirror, Monaco), dan Layout dimuat sejak aplikasi dibuka.
+import { usePreviewContext } from '@renderer/pages/conversation/Preview/context/PreviewContext';
 import { ProjectPanelHost } from '@renderer/components/layout/ProjectPanelHost';
 import { ProjectPanelMobileOverlay } from '@renderer/components/layout/ProjectPanelMobileOverlay';
 import { setCurrentProject, useCurrentProject } from '@renderer/pages/conversation/explorer/currentProjectStore';
@@ -26,7 +29,9 @@ import { useProjectPreviewRegionWidth } from '@renderer/hooks/ui/useProjectPrevi
 import { useProjectPanelCollapse } from '@renderer/hooks/ui/useProjectPanelCollapse';
 import { dispatchWorkspaceToggleEvent } from '@renderer/utils/workspace/workspaceEvents';
 import { MIN_PREVIEW_PANEL_PX } from '@renderer/pages/conversation/utils/layoutCalc';
-import { PreviewPanel } from '@renderer/pages/conversation/Preview';
+// Panel pratinjau memuat Markdown, CodeMirror, dan Monaco. Ditunda sampai
+// benar-benar dibuka supaya tidak ikut pemuatan awal aplikasi.
+const PreviewPanel = React.lazy(() => import('@renderer/pages/conversation/Preview/components/PreviewPanel/PreviewPanel'));
 import { LayoutContext } from '@renderer/hooks/context/LayoutContext';
 import { NavigationHistoryProvider } from '@renderer/hooks/context/NavigationHistoryContext';
 import { useDeepLink } from '@renderer/hooks/system/useDeepLink';
@@ -549,7 +554,9 @@ const Layout: React.FC<{
                       lineStyle: { width: '2px' },
                     })}
                   <div className='h-full w-full overflow-hidden'>
-                    <PreviewPanel />
+                    <Suspense fallback={null}>
+                      <PreviewPanel />
+                    </Suspense>
                   </div>
                 </div>
               )}

@@ -160,3 +160,5 @@ When opening a PR, fill in the PR body using [.github/pull_request_template.md](
 - Build mahal (±12 menit, RAM VPS 3,6 GB): kumpulkan perubahan sekampung dalam satu build, dan uji unit dulu sebelum build.
 - Jangan pernah menampilkan atau meminta kata sandi, token, atau kunci API, termasuk dari `~/.sorbit/kredensial.txt`.
 - Setelah perubahan terverifikasi, dorong arsip dengan `sorbit-dorong "pesan"`.
+- Tampilan **HP dan desktop sama penting**. Jangan menyetel hanya untuk layar sempit; setiap perubahan tata letak diperiksa pada dua ukuran (390×844 dan 1280×800).
+- Bos mengizinkan pemasangan alat bantu (npm/apt) asalkan **selalu minta konfirmasi lebih dulu** dan menjelaskan kegunaannya. Jangan memasang apa pun tanpa persetujuan pada giliran itu.

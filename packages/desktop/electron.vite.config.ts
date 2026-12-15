@@ -262,48 +262,14 @@ export default defineConfig(({ mode }) => {
             warn(warning);
           },
           output: {
+            // Pemecahan chunk diserahkan ke Rollup (pemisahan alami mengikuti
+            // graf impor). Aturan manual 'vendor' + 'vendor-syntax' sempat
+            // menghasilkan siklus vendor <-> vendor-syntax yang membuat React
+            // gagal terinisialisasi (layar putih), karena plugin remark/rehype
+            // mengimpor katex/highlight.js saat runtime. Hanya dua pustaka
+            // kecil ini yang tetap dikelompokkan.
             manualChunks(id: string) {
               if (!id.includes('node_modules')) return undefined;
-              // Keep React and every vendor tightly coupled to it in ONE chunk.
-              //
-              // Splitting these into separate manual chunks (vendor-react,
-              // vendor-arco, vendor-highlight, vendor-markdown, vendor-editor)
-              // produced circular ESM imports between the emitted chunks:
-              //   vendor-react -> vendor-editor -> vendor-highlight
-              //     -> vendor-arco -> vendor-react
-              // (the loose `/react/` match also pulled React wrappers such as
-              // @monaco-editor/react into vendor-react, wiring it to the editor
-              // chunk). With a chunk cycle, ESM evaluation order left React's
-              // exports uninitialized when vendor-arco's top level ran
-              // `React.createContext`, throwing
-              // "Cannot read properties of undefined (reading 'createContext')"
-              // and leaving #root empty — a full white screen in the packaged
-              // build (dmg + electron-vite preview). Co-locating them removes the
-              // cross-chunk edges entirely; a single vendor chunk is loaded from
-              // disk (file://) so the extra granularity bought nothing.
-              if (
-                id.includes('/react-dom/') ||
-                id.includes('/react/') ||
-                id.includes('/@arco-design/') ||
-                id.includes('/react-markdown/') ||
-                id.includes('/remark-') ||
-                id.includes('/rehype-') ||
-                id.includes('/unified/') ||
-                id.includes('/mdast-') ||
-                id.includes('/hast-') ||
-                id.includes('/micromark') ||
-                id.includes('/react-syntax-highlighter/') ||
-                id.includes('/refractor/') ||
-                id.includes('/highlight.js/') ||
-                id.includes('/monaco-editor/') ||
-                id.includes('/@monaco-editor/') ||
-                id.includes('/codemirror/') ||
-                id.includes('/@codemirror/') ||
-                id.includes('/katex/') ||
-                // WaveDrom timing diagrams (markdown code blocks, CJS)
-                id.includes('/wavedrom/')
-              )
-                return 'vendor';
               if (id.includes('/@icon-park/')) return 'vendor-icons';
               if (id.includes('/diff2html/')) return 'vendor-diff';
               return undefined;
