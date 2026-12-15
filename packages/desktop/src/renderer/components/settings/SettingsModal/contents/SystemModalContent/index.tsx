@@ -28,6 +28,7 @@ import { useSettingsViewMode } from '../../settingsViewContext';
 import BrowserNotificationGrant from './BrowserNotificationGrant';
 import DevSettings from './DevSettings';
 import BrowserDataSection from './BrowserDataSection';
+import CadanganCard from './CadanganCard';
 import VpsStatusCard from './VpsStatusCard';
 import DirInputItem from './DirInputItem';
 import PreferenceRow from './PreferenceRow';
@@ -572,6 +573,9 @@ const SystemModalContent: React.FC = () => {
 
           {/* Status VPS (khusus WebUI peramban) */}
           <VpsStatusCard />
+
+          {/* Cadangan & pemulihan data Sorbit (khusus WebUI peramban) */}
+          <CadanganCard />
 
           {/* Voice input (speech-to-text) settings */}
           <VoiceInputSection />

@@ -1430,5 +1430,23 @@
       "serviceRouter": "9Router",
       "servicePeramban": "Bos browser",
       "serviceGateway": "Hermes gateway"
+  },
+  "backup": {
+      "title": "Backup & Restore",
+      "downloadLabel": "Download data backup",
+      "downloadDesc": "Conversations, assistants, themes, and settings in one .tar.gz archive",
+      "downloadButton": "Download",
+      "downloadSuccess": "Backup downloaded",
+      "downloadFailed": "Failed to create backup",
+      "restoreLabel": "Restore from backup",
+      "restoreDesc": "Upload a Sorbit .tar.gz backup; current data is preserved as an emergency copy",
+      "restoreButton": "Choose file…",
+      "restoreConfirmTitle": "Restore Sorbit data?",
+      "restoreConfirmContent": "Archive \"{{name}}\" will replace current data on the next service restart. An emergency copy will be kept.",
+      "restoreQueued": "Backup verified. Restart the Sorbit service to apply.",
+      "restoreFailed": "Failed to restore backup",
+      "pendingNotice": "Restore queued for next service restart (systemctl --user restart sorbit-web.service).",
+      "cancelSuccess": "Pending restore cancelled",
+      "cancelFailed": "Failed to cancel pending restore"
   }
 }

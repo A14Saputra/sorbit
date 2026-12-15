@@ -1430,5 +1430,23 @@
       "serviceRouter": "9Router",
       "servicePeramban": "Peramban Bos",
       "serviceGateway": "Gateway Hermes"
+  },
+  "backup": {
+      "title": "Cadangan & Pemulihan",
+      "downloadLabel": "Unduh cadangan data",
+      "downloadDesc": "Percakapan, asisten, tema, dan pengaturan dalam satu berkas .tar.gz",
+      "downloadButton": "Unduh",
+      "downloadSuccess": "Cadangan selesai diunduh",
+      "downloadFailed": "Gagal membuat cadangan",
+      "restoreLabel": "Pulihkan dari cadangan",
+      "restoreDesc": "Unggah berkas .tar.gz cadangan Sorbit; data lama tetap disimpan sebagai cadangan darurat",
+      "restoreButton": "Pilih berkas…",
+      "restoreConfirmTitle": "Pulihkan data Sorbit?",
+      "restoreConfirmContent": "Berkas \"{{name}}\" akan menggantikan data saat ini pada restart layanan berikutnya. Salinan darurat tetap disimpan.",
+      "restoreQueued": "Cadangan terverifikasi. Mulai ulang layanan Sorbit untuk menerapkan.",
+      "restoreFailed": "Gagal memulihkan cadangan",
+      "pendingNotice": "Pemulihan menunggu restart layanan (systemctl --user restart sorbit-web.service).",
+      "cancelSuccess": "Antrean pemulihan dibatalkan",
+      "cancelFailed": "Gagal membatalkan pemulihan"
   }
 }

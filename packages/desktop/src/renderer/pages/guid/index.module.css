@@ -40,8 +40,8 @@
 }
 
 :global([data-theme='dark']) .guidInputInner {
-  background: #262626;
-  border-color: #3a3a3a;
+  background: #16223f;
+  border-color: #2d3c5e;
 }
 
 .actionRow {
@@ -568,7 +568,7 @@
 }
 
 :global([data-theme='dark']) .assistantCard {
-  background: #262626;
+  background: #16223f;
 }
 
 :global([data-theme='dark']) .assistantCard:hover {

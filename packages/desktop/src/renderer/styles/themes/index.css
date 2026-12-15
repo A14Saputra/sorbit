@@ -5,3 +5,6 @@
 
 /* Color Schemes */
 @import './default-color-scheme.css';
+
+/* Efek futuristik halus (tema gelap) */
+@import './futuristic-glow.css';

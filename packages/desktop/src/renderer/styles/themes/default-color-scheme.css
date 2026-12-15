@@ -89,26 +89,26 @@
   --aou-10: #eff0f6;
 
   /* Background Colors - Dark Mode */
-  --bg-base: #0e0e0e; /* 主背景 */
-  --bg-1: #1a1a1a; /* 次级背景 */
-  --bg-2: #262626; /* 三级背景 */
-  --bg-3: #333333; /* 边框/分隔 */
-  --bg-4: #404040;
-  --bg-5: #4d4d4d;
-  --bg-6: #5a5a5a; /* 禁用/次要文字 */
-  --bg-8: #737373;
-  --bg-9: #a6a6a6;
-  --bg-10: #d9d9d9;
+  --bg-base: #0a1128; /* 主背景 */
+  --bg-1: #101a33; /* 次级背景 */
+  --bg-2: #16223f; /* 三级背景 */
+  --bg-3: #22304f; /* 边框/分隔 */
+  --bg-4: #2d3c5e;
+  --bg-5: #3a4a6d;
+  --bg-6: #5b6b8f; /* 禁用/次要文字 */
+  --bg-8: #7886a6;
+  --bg-9: #a3adc4;
+  --bg-10: #d6dbe8;
 
   /* Interactive State Colors - Dark Mode */
-  --bg-hover: #1f1f1f; /* 悬停背景 */
-  --bg-active: #2d2d2d; /* 激活/按下背景 */
+  --bg-hover: #131f3d; /* 悬停背景 */
+  --bg-active: #1c2b50; /* 激活/按下背景 */
 
   /* Text Colors - Dark Mode */
   --text-primary: #ffffff; /* 主要文字 */
   --color-text-1: #ffffff; /* Arco 主文字 — 与 --text-primary 对齐 */
-  --text-secondary: #ced3da; /* 次要文字 — 提亮至 ~11:1 对比度 */
-  --text-disabled: #737373; /* 禁用文字 */
+  --text-secondary: #c9d2e6; /* 次要文字 — 提亮至 ~11:1 对比度 */
+  --text-disabled: #6f7d9d; /* 禁用文字 */
 
   /* Semantic Colors - Dark Mode */
   --primary: #60a5fa;
@@ -118,8 +118,8 @@
   --info: #60a5fa;
 
   /* Border Colors - Dark Mode */
-  --border-base: #333333; /* 基础边框 */
-  --border-light: #262626; /* 浅色边框 */
+  --border-base: #22304f; /* 基础边框 */
+  --border-light: #16223f; /* 浅色边框 */
 
   /* Brand Colors - Dark Mode */
   --brand: #93c5fd; /* 品牌色 Sorbit */
@@ -129,18 +129,30 @@
   /* Message & UI Component Colors - Dark Mode */
   --message-user-bg: #1e3a8a; /* 用户消息背景（biru gelap） */
   --message-tips-bg: #172554; /* 提示信息背景（biru gelap） */
-  --workspace-btn-bg: #1f1f1f; /* 工作区按钮背景 */
-  --thought-gradient: linear-gradient(135deg, #1e3a8a 0%, #323232 100%); /* 思考面板背景渐变 */
+  --workspace-btn-bg: #131f3d; /* 工作区按钮背景 */
+  --thought-gradient: linear-gradient(135deg, #1e3a8a 0%, #16223f 100%); /* 思考面板背景渐变 */
+
+  /* Arco surface & border tokens - navy (override abu-abu bawaan Arco) */
+  --color-bg-1: #0a1128;
+  --color-bg-2: #101a33;
+  --color-bg-3: #16223f;
+  --color-bg-4: #1c2b50;
+  --color-bg-5: #243560;
+  --color-bg-popup: #131f3d;
+  --color-border-1: #1c2b50;
+  --color-border-2: #22304f;
+  --color-border-3: #2d3c5e;
+  --color-border-4: #3a4a6d;
 
   /* Special Colors - Dark Mode */
-  --fill: #1a1a1a; /* 填充色 */
+  --fill: #101a33; /* 填充色 */
   --inverse: #ffffff; /* 反色（黑白切换）*/
 
   /* Custom Colors - Dark Mode */
-  --dialog-fill-0: #333333; /* 对话框填充色 */
+  --dialog-fill-0: #1b2a4a; /* 对话框填充色 */
   --text-0: #ffffff; /* 纯黑文字色（暗色模式下为白色） */
   --text-white: #ffffff; /* 纯白文字色 */
   --fill-0: rgba(255, 255, 255, 0.08); /* 填充色 0 - 暗色模式下为半透明白色 */
   --fill-white-to-black: #000000; /* 白到黑填充色（暗色模式下为黑色） */
-  --border-special: #60677e; /* 特殊边框色 */
+  --border-special: #4a5b85; /* 特殊边框色 */
 }

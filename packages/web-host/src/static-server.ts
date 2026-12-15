@@ -22,12 +22,14 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import serveHandler from 'serve-handler';
+import { CADANGAN_API_PREFIX, layaniCadanganApi } from './cadangan.js';
 
 export type StaticServerOptions = {
   staticDir: string;
   backendPort: number;
   port?: number;
   allowRemote?: boolean;
+  dataDir?: string;
 };
 
 export type StaticServerHandle = {
@@ -322,6 +324,14 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       // /catatan-api/* — daftar, baca, dan simpan berkas .md di vault catatan.
       if (req.url.startsWith(CATATAN_API)) {
         await layaniCatatanApi(req, res, new URL(req.url, 'http://127.0.0.1'));
+        return;
+      }
+
+      // /cadangan-api/* — cadangkan dan pulihkan data Sorbit (wajib sudah masuk).
+      if (req.url.startsWith(CADANGAN_API_PREFIX)) {
+        const dataDir =
+          opts.dataDir || process.env.AIONUI_DATA_DIR || path.join(os.homedir(), '.aionui-web');
+        await layaniCadanganApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, dataDir);
         return;
       }
 

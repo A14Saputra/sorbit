@@ -75,9 +75,9 @@
 
 html[data-theme='dark'],
 body[arco-theme='dark'] {
-  --aion-overlay-bg: #0e0e0e;
+  --aion-overlay-bg: #0f1a38;
   --aion-overlay-text: #f2f3f5;
-  --aion-overlay-border: #333333;
+  --aion-overlay-border: #22304f;
   --aion-overlay-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
