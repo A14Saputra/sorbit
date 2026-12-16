@@ -15,6 +15,7 @@ import { useSettingsViewMode } from '../../settingsViewContext';
 import FontSizeStepper from './FontSizeStepper';
 import FontFamilySelect from './FontFamilySelect';
 import FontWeightSelect from './FontWeightSelect';
+import AuroraPaletteSelect from './AuroraPaletteSelect';
 
 /**
  * Map each appearance region to its row-label i18n key. Regions match
@@ -98,6 +99,15 @@ const AppearanceModalContent: React.FC = () => {
                   </div>
                 </PreferenceRow>
               ))}
+            </div>
+          </div>
+
+          {/* Palet warna aurora (tema gelap) */}
+          <div className='px-16px md:px-24px lg:px-28px py-14px md:py-16px bg-2 rd-16px'>
+            <div className='w-full flex flex-col divide-y divide-border-2'>
+              <PreferenceRow label={t('settings.auroraPalette', { defaultValue: 'Palet warna aurora (tema gelap)' })}>
+                <AuroraPaletteSelect />
+              </PreferenceRow>
             </div>
           </div>
 

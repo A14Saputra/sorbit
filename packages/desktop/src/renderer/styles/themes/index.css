@@ -16,3 +16,6 @@
 @import './glow-guid.css';
 
 @import './glow-mobile.css';
+
+/* Tema aurora: gradien berwarna + animasi lembut */
+@import './aurora.css';
