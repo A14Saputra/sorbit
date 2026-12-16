@@ -211,17 +211,28 @@ function hasMatchingEnabledSkills(candidateSkills: string[] | undefined, enabled
 /**
  * Build assistant info from a backend-provided Assistant record.
  */
-function buildPresetInfoFromAssistant(assistant: Assistant, locale: string): PresetAssistantInfo {
+function buildPresetInfoFromAssistant(
+  assistant: Assistant,
+  locale: string,
+  logos?: AgentLogoMap
+): PresetAssistantInfo {
   const localeKey = resolveLocaleKey(locale);
   const name = assistant.name_i18n?.[localeKey] || assistant.name_i18n?.[locale] || assistant.name || assistant.id;
   const avatar = typeof assistant.avatar === 'string' ? assistant.avatar : '';
-  const normalized = normalizeAvatar(avatar);
+  let normalized = normalizeAvatar(avatar);
+  const backendKey = assistantRuntimeKey(assistant) || undefined;
+  if (normalized.isFallback && logos) {
+    const agentLogo = resolveAgentLogo(logos, { backend: assistant.agent_id || backendKey });
+    if (agentLogo) {
+      normalized = { logo: agentLogo, isEmoji: false, isFallback: false };
+    }
+  }
   return {
     name,
     logo: normalized.logo,
     isEmoji: normalized.isEmoji,
     isFallback: normalized.isFallback,
-    backend: assistantRuntimeKey(assistant) || undefined,
+    backend: backendKey,
     assistantId: assistant.id,
   };
 }
@@ -373,7 +384,7 @@ export function usePresetAssistantInfo(conversation: TChatConversation | undefin
     };
 
     if (assistantMatch) {
-      return { info: buildPresetInfoFromAssistant(assistantMatch, locale), isLoading: false };
+      return { info: buildPresetInfoFromAssistant(assistantMatch, locale, logos), isLoading: false };
     }
 
     const inferredInfo = inferLegacyAssistantInfo(conversation, locale, assistantsList);
