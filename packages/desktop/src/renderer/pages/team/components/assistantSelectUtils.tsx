@@ -1,6 +1,6 @@
 import React from 'react';
 import { Robot } from '@icon-park/react';
-import { resolveAssistantAvatar } from '@renderer/utils/model/assistantAvatar';
+import { resolveAgentAvatar, useAgentLogos } from '@/renderer/utils/model/agentLogo';
 import ThemedLogo from '@/renderer/components/agent/ThemedLogo';
 import { resolveAssistantName } from '@renderer/utils/model/assistantDisplay';
 import { assistantRuntimeKey, type Assistant } from '@/common/types/agent/assistantTypes';
@@ -23,7 +23,7 @@ export function assistantToOption(assistant: Assistant, localeKey = 'en-US'): Te
   return {
     id: assistant.id,
     name: resolveAssistantName(assistant, localeKey, assistant.name),
-    backend: assistantRuntimeKey(assistant),
+    backend: assistant.agent_id || assistantRuntimeKey(assistant),
     icon: assistant.avatar,
     team_selectable: assistant.team_selectable,
     team_block_reason: assistant.team_block_reason,
@@ -57,7 +57,11 @@ export const AssistantOptionLabel: React.FC<AssistantOptionLabelProps> = ({
   size = 'compact',
   muted = false,
 }) => {
-  const avatar = resolveAssistantAvatar(assistant.icon);
+  const agentLogos = useAgentLogos();
+  const avatar = resolveAgentAvatar(agentLogos, {
+    icon: assistant.icon,
+    backend: assistant.backend,
+  });
   const isLarge = size === 'large';
   const iconSize = isLarge ? 18 : 16;
   const avatarToneClass = muted ? 'bg-fill-1 text-t-tertiary opacity-75' : 'bg-fill-2 text-t-primary';
