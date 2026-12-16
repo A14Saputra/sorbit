@@ -28,6 +28,7 @@ import { useResizableSplit } from '@renderer/hooks/ui/useResizableSplit';
 import { useProjectPreviewRegionWidth } from '@renderer/hooks/ui/useProjectPreviewRegionWidth';
 import { useProjectPanelCollapse } from '@renderer/hooks/ui/useProjectPanelCollapse';
 import { dispatchWorkspaceToggleEvent } from '@renderer/utils/workspace/workspaceEvents';
+import { useUsageRecorder } from '@renderer/hooks/system/usage/useUsageRecorder';
 import { MIN_PREVIEW_PANEL_PX } from '@renderer/pages/conversation/utils/layoutCalc';
 // Panel pratinjau memuat Markdown, CodeMirror, dan Monaco. Ditunda sampai
 // benar-benar dibuka supaya tidak ikut pemuatan awal aplikasi.
@@ -131,6 +132,7 @@ const Layout: React.FC<{
     typeof window === 'undefined' ? 390 : window.innerWidth
   );
   const { onClick } = useDebug();
+  useUsageRecorder();
   useDeepLink();
   useNotificationClick();
   useBrowserNotification();

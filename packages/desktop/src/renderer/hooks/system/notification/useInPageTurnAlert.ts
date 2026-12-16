@@ -29,8 +29,12 @@ export const useInPageTurnAlert = (): void => {
 
     let stopBlink: (() => void) | null = null;
 
+    // Chrome Android tidak mendukung `new Notification(...)` (wajib lewat service worker),
+    // jadi di sana notifikasi browser bawaan tidak muncul. Anggap tidak aktif agar
+    // pengingat dalam halaman tetap jalan.
+    const isAndroid = /Android/i.test(navigator.userAgent);
     const browserNotificationActive = (): boolean =>
-      'Notification' in window && window.isSecureContext && Notification.permission === 'granted';
+      !isAndroid && 'Notification' in window && window.isSecureContext && Notification.permission === 'granted';
 
     const controller = createBrowserNotificationController({
       shouldShow: () =>
