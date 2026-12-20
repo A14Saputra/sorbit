@@ -1,9 +1,9 @@
-// Bumped to v4:
+// Bumped to v5:
 // - Exclude all private/proxied/auth paths (/brankas-api/, /berkas-api/,
-//   /notifikasi-api/, /inbox-api/, /catatan-api/, /cadangan-api/, /tim-api/,
+//   /notifikasi-api/, /inbox-api/, /otomatisasi-api/, /catatan-api/, /cadangan-api/, /tim-api/,
 //   /peramban, /unduh/, /login, /logout, /qr-login) from SW caching.
 // - Support Android/PWA notificationclick & push events, plus graceful update prompt.
-const CACHE_NAME = 'sorbit-webui-v4';
+const CACHE_NAME = 'sorbit-webui-v5';
 const NON_CACHEABLE_PATHS = new Set(['/qr-login', '/login', '/logout', '/peramban']);
 const NON_CACHEABLE_PREFIXES = [
   '/api/',
@@ -11,6 +11,7 @@ const NON_CACHEABLE_PREFIXES = [
   '/berkas-api/',
   '/notifikasi-api/',
   '/inbox-api/',
+  '/otomatisasi-api/',
   '/catatan-api/',
   '/cadangan-api/',
   '/tim-api/',

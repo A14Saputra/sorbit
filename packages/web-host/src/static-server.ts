@@ -29,6 +29,7 @@ import { BERKAS_API_PREFIX, layaniBerkasApi } from './berkas.js';
 import { INBOX_API_PREFIX, layaniInboxApi } from './inbox.js';
 import { CATATAN_API, defaultCatatanVault, layaniCatatanApi } from './memori.js';
 import { layaniNotifikasiApi, NOTIFIKASI_API_PREFIX } from './notifikasi.js';
+import { layaniOtomatisasiApi, OTOMATISASI_API_PREFIX } from './otomatisasi.js';
 import { TIM_API_PREFIX, layaniTimApi } from './tim.js';
 
 const gzipAsync = promisify(gzip);
@@ -340,6 +341,15 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       if (req.url.startsWith(INBOX_API_PREFIX)) {
         const vaultDir = opts.catatanVault || defaultCatatanVault();
         await layaniInboxApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, vaultDir);
+        return;
+      }
+
+      // /otomatisasi-api/* — status & tombol jalankan sekarang untuk otomatisasi Sorbit (wajib sudah masuk).
+      if (req.url.startsWith(OTOMATISASI_API_PREFIX)) {
+        const vaultDir = opts.catatanVault || defaultCatatanVault();
+        await layaniOtomatisasiApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, {
+          vaultDir,
+        });
         return;
       }
 

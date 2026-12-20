@@ -5,7 +5,13 @@
  */
 
 import type { IConversationArtifact } from '@/common/adapter/ipcBridge';
-import type { IMessageAcpToolCall, IMessageToolCall, IMessageToolGroup, TMessage } from '@/common/chat/chatLib';
+import type {
+  IMessageAcpToolCall,
+  IMessageText,
+  IMessageToolCall,
+  IMessageToolGroup,
+  TMessage,
+} from '@/common/chat/chatLib';
 import { useConversationContextSafe } from '@/renderer/hooks/context/ConversationContext';
 import { useConversationRuntimeView } from '@/renderer/pages/conversation/runtime/useConversationRuntimeView';
 import { getChatSurfaceWidthClass } from '@/renderer/pages/conversation/utils/chatSurfaceWidth';
@@ -42,7 +48,7 @@ import MessageTips from './components/MessageTips';
 import MessageToolCall from './components/MessageToolCall';
 import MessageToolGroup from './components/MessageToolGroup';
 import MessageToolGroupSummary from './components/MessageToolGroupSummary';
-import MessageWorkSummary from './components/MessageWorkSummary';
+import MessageWorkSummary, { type WorkSummaryEntry } from './components/MessageWorkSummary';
 import MessageCronTrigger from './components/MessageCronTrigger';
 import MessageSkillSuggest from './components/MessageSkillSuggest';
 import MessageText from './components/MessageText';
@@ -61,7 +67,14 @@ type IMessageVO =
       sourceMessageIds: string[];
       created_at: number;
     }
-  | { type: 'work_summary'; id: string; messages: TMessage[]; sourceMessageIds: string[]; created_at: number };
+  | {
+      type: 'work_summary';
+      id: string;
+      messages: TMessage[];
+      entries: WorkSummaryEntry[];
+      sourceMessageIds: string[];
+      created_at: number;
+    };
 type IArtifactVO = { type: 'artifact'; id: string; artifact: IConversationArtifact; created_at: number };
 type IProcessedItem = IMessageVO | IArtifactVO;
 
@@ -446,36 +459,136 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
       }
       pushStandaloneMessage(message);
     }
-    // Gabungkan seluruh blok pemikiran dan langkah alat yang berurutan menjadi
-    // satu kartu ringkas per giliran (gaya Antigravity), agar percakapan tidak
-    // dipenuhi puluhan baris "Pemikiran selesai" dan "Langkah".
-    const mergedResult: Array<IMessageVO> = [];
-    let workRun: TMessage[] = [];
-    const flushWorkRun = () => {
-      if (workRun.length === 0) return;
-      mergedResult.push({
-        type: 'work_summary',
-        id: `work-summary-${workRun[0].id}`,
-        messages: workRun,
-        sourceMessageIds: workRun.map((entry) => entry.id),
-        created_at: workRun[0].created_at ?? 0,
-      });
-      workRun = [];
+    // Gabungkan seluruh pemikiran, langkah alat, diff berkas, dan teks sela
+    // dalam SATU giliran (turn) menjadi tepat 1 kartu ringkas "Pemikiran & langkah"
+    // (gaya Antigravity / Codex / Claude Code), tepat di atas jawaban akhir AI.
+    // Pesan interaktif (izin/pertanyaan/tips) tetap tampil di luar kartu.
+    const isWorkProcessItem = (item: IMessageVO): boolean => {
+      if ('type' in item) {
+        if (item.type === 'thinking' || item.type === 'tool_summary' || item.type === 'file_summary') return true;
+        if (item.type === 'acp_tool_call') return true;
+      }
+      return false;
     };
+
+    const isAiTextMessage = (item: IMessageVO): item is IMessageText =>
+      'type' in item && item.type === 'text' && 'position' in item && item.position === 'left';
+
+    const isUserTurnBoundary = (item: IMessageVO): boolean =>
+      'position' in item && item.position === 'right';
+
+    const toWorkEntries = (item: IMessageVO): { entries: WorkSummaryEntry[]; msgs: TMessage[]; ids: string[] } => {
+      if (item.type === 'thinking') {
+        const msg = item as TMessage;
+        return { entries: [{ kind: 'message', message: msg }], msgs: [msg], ids: [msg.id] };
+      }
+      if (item.type === 'tool_summary') {
+        const msgs = item.messages as TMessage[];
+        return {
+          entries: msgs.map((m) => ({ kind: 'message', message: m })),
+          msgs,
+          ids: item.sourceMessageIds,
+        };
+      }
+      if (item.type === 'file_summary') {
+        return {
+          entries: [{ kind: 'file_changes', id: item.id, diffs: item.diffs }],
+          msgs: [],
+          ids: item.sourceMessageIds,
+        };
+      }
+      if (item.type === 'acp_tool_call') {
+        const msg = item as IMessageAcpToolCall;
+        return {
+          entries: [{ kind: 'acp_diff', message: msg }],
+          msgs: [msg],
+          ids: [msg.id],
+        };
+      }
+      if (isAiTextMessage(item)) {
+        return {
+          entries: [{ kind: 'note', message: item }],
+          msgs: [item],
+          ids: [item.id],
+        };
+      }
+      return { entries: [], msgs: [], ids: [] };
+    };
+
+    // Pecah ke segmen per giliran (dibatasi pesan user `position === 'right'`)
+    const mergedResult: Array<IMessageVO> = [];
+    const flushTurnSegment = (segment: IMessageVO[]) => {
+      if (segment.length === 0) return;
+
+      // Cari indeks item proses kerja terakhir di giliran ini
+      let lastWorkIdx = -1;
+      for (let i = segment.length - 1; i >= 0; i -= 1) {
+        if (isWorkProcessItem(segment[i])) {
+          lastWorkIdx = i;
+          break;
+        }
+      }
+
+      // Tidak ada pemikiran/langkah di giliran ini → biarkan apa adanya
+      if (lastWorkIdx < 0) {
+        mergedResult.push(...segment);
+        return;
+      }
+
+      const combinedEntries: WorkSummaryEntry[] = [];
+      const combinedMessages: TMessage[] = [];
+      const combinedIds: string[] = [];
+      let firstWorkCreatedAt = 0;
+      let firstWorkId = '';
+      const passthroughItems: IMessageVO[] = [];
+
+      for (let i = 0; i < segment.length; i += 1) {
+        const item = segment[i];
+        const aiTextItem = i < lastWorkIdx && isAiTextMessage(item) ? item : null;
+
+        if (isWorkProcessItem(item) || aiTextItem) {
+          // Lewati teks AI kosong/whitespace semata agar tidak mengotori catatan
+          if (aiTextItem && !aiTextItem.content.content?.trim()) {
+            continue;
+          }
+          const part = toWorkEntries(item);
+          if (!firstWorkId) {
+            firstWorkId = part.ids[0] || item.id;
+            firstWorkCreatedAt = getProcessedItemCreatedAt(item);
+          }
+          combinedEntries.push(...part.entries);
+          combinedMessages.push(...part.msgs);
+          combinedIds.push(...part.ids);
+          continue;
+        }
+
+        passthroughItems.push(item);
+      }
+
+      if (combinedEntries.length > 0) {
+        mergedResult.push({
+          type: 'work_summary',
+          id: `work-summary-${firstWorkId}`,
+          messages: combinedMessages,
+          entries: combinedEntries,
+          sourceMessageIds: combinedIds,
+          created_at: firstWorkCreatedAt,
+        });
+      }
+      mergedResult.push(...passthroughItems);
+    };
+
+    let currentTurn: IMessageVO[] = [];
     for (const item of result) {
-      const itemType = 'type' in item ? item.type : undefined;
-      if (itemType === 'thinking') {
-        workRun.push(item as TMessage);
-        continue;
+      if (isUserTurnBoundary(item)) {
+        flushTurnSegment(currentTurn);
+        currentTurn = [];
+        mergedResult.push(item);
+      } else {
+        currentTurn.push(item);
       }
-      if (itemType === 'tool_summary') {
-        workRun.push(...((item as { messages: TMessage[] }).messages ?? []));
-        continue;
-      }
-      flushWorkRun();
-      mergedResult.push(item);
     }
-    flushWorkRun();
+    flushTurnSegment(currentTurn);
     result.length = 0;
     result.push(...mergedResult);
 
@@ -756,7 +869,9 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
         >
           {item.type === 'file_summary' && <MessageFileChanges diffsChanges={item.diffs} />}
           {item.type === 'tool_summary' && <MessageToolGroupSummary messages={item.messages}></MessageToolGroupSummary>}
-          {item.type === 'work_summary' && <MessageWorkSummary messages={item.messages}></MessageWorkSummary>}
+          {item.type === 'work_summary' && (
+            <MessageWorkSummary messages={item.messages} entries={item.entries}></MessageWorkSummary>
+          )}
         </div>
       );
     }

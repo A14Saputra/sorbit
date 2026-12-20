@@ -216,10 +216,12 @@ function CodeBlock(props: CodeBlockProps) {
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '4px',
-                padding: '2px 4px',
+                gap: '5px',
+                padding: '4px 8px',
+                minHeight: '28px',
                 border: 'none',
-                background: 'transparent',
+                borderRadius: '6px',
+                background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.04)',
                 color: iconFill,
                 fontSize: '12px',
                 lineHeight: '16px',
@@ -237,7 +239,10 @@ function CodeBlock(props: CodeBlockProps) {
           style={{
             maxHeight: canCollapse && !expanded ? `${COLLAPSED_HEIGHT}px` : 'none',
             overflowY: 'hidden',
-            overflowX: 'visible',
+            overflowX: 'auto',
+            WebkitOverflowScrolling: 'touch',
+            maxWidth: '100%',
+            boxSizing: 'border-box',
           }}
         >
           <SyntaxHighlighter

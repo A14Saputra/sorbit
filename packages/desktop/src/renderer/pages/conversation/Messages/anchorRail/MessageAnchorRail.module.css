@@ -25,6 +25,12 @@
   }
 }
 
+@media (max-width: 767px) {
+  .rail {
+    display: none !important;
+  }
+}
+
 /* The generous hover target, and the scroll host for long conversations. Ticks
    live inside so they inherit the pointer events, but the viewport itself is what
    the pointer tracks. `top`/`height` are set inline: the viewport takes whatever

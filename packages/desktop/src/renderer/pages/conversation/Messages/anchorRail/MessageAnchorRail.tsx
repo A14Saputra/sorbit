@@ -5,6 +5,7 @@
  */
 
 import { useConversationContextSafe } from '@/renderer/hooks/context/ConversationContext';
+import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
 import { dispatchChatMessageJump, dispatchChatSearchPanelOpen } from '@/renderer/utils/chat/chatMinimapEvents';
 import { IconSearch } from '@arco-design/web-react/icon';
 import classNames from 'classnames';
@@ -60,6 +61,8 @@ const tickToneFor = (distance: number): string | undefined => {
  */
 const MessageAnchorRail: React.FC = () => {
   const { t } = useTranslation();
+  const layout = useLayoutContext();
+  const isMobile = layout?.isMobile ?? false;
   const messages = useMessageList();
   const conversationContext = useConversationContextSafe();
   const conversationId = conversationContext?.conversation_id;
@@ -199,7 +202,8 @@ const MessageAnchorRail: React.FC = () => {
 
   // A single anchor carries no navigational value — the whole turn is already on
   // screen — so the rail stays hidden until there is somewhere to jump to.
-  if (anchors.length < 2) return null;
+  // Also skip entirely on mobile viewports where hover-rail navigation is unused.
+  if (isMobile || anchors.length < 2) return null;
 
   const activeAnchor = activeIndex === null ? undefined : anchors[activeIndex];
   // The card is positioned against the rail, so the tick's offset within the

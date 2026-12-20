@@ -17,12 +17,14 @@
   max-width: 100%;
 }
 
-/* Kepala kartu: pil berbingkai yang jelas bisa dibuka-tutup. */
+/* Kepala kartu: pil berbingkai yang jelas bisa dibuka-tutup, tidak pernah meluber di HP. */
 .tool-group-summary__header {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  box-sizing: border-box;
   max-width: 100%;
+  overflow: hidden;
   padding: 7px 11px;
   font-size: 13px;
   line-height: 18px;
@@ -59,8 +61,20 @@
 }
 
 .tool-group-summary__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 500;
+}
+
+@media (max-width: 767px) {
+  .tool-group-summary__header {
+    gap: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+    line-height: 16px;
+  }
 }
 
 /* Jumlah langkah sebagai lencana kecil. */
@@ -113,9 +127,21 @@
   padding: 10px 12px;
   margin-top: 6px;
   margin-inline-start: 0;
+  max-height: 420px;
+  overflow-y: auto;
   border: 1px solid var(--color-border-2, rgba(255, 255, 255, 0.1));
   border-radius: 12px;
   background: color-mix(in srgb, var(--bg-1, #14161c) 82%, transparent);
+}
+
+.tool-group-summary__note {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--color-text-2, #86909c);
+  padding: 6px 8px;
+  border-left: 2px solid var(--color-border-3, rgba(255, 255, 255, 0.2));
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .tool-detail-panel {

@@ -505,6 +505,25 @@ Please check your local CLI tool authentication status`,
     await executeCommand({ input: message, files: allFiles, sessions });
   };
 
+  const quickReplyStateRef = useLatestRef({ onSendHandler, isBusy, supportsMidturnDelivery });
+
+  useAddEventListener(
+    'sendbox.quickReply',
+    (payload, targetConversationId) => {
+      if (targetConversationId && targetConversationId !== conversation_id) return;
+      const text = payload.text.trim();
+      if (!text) return;
+      const { onSendHandler: sendNowFn, isBusy: busy, supportsMidturnDelivery: canMidturn } =
+        quickReplyStateRef.current;
+      if (payload.autoSend && (!busy || canMidturn)) {
+        void sendNowFn(text);
+        return;
+      }
+      setContentRef.current(text);
+    },
+    [conversation_id]
+  );
+
   const [interrupting, setInterrupting] = useState(false);
   const handleInterruptSend = async () => {
     if (!teamRuntime?.onInterruptSend || !content.trim() || interrupting) return;

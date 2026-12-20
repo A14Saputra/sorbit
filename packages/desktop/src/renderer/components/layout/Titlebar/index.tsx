@@ -18,6 +18,7 @@ import { resolveFeedbackModule } from '@/renderer/services/feedback/resolveFeedb
 import { isElectronDesktop, isMacOS } from '@/renderer/utils/platform';
 import { IS_DISCONTINUED_BUILD } from '@/renderer/utils/discontinuedBuild';
 import MigrationInviteCapsule from './MigrationInviteCapsule';
+import QuickJumpModal, { openQuickJump } from '../QuickJumpModal';
 import './titlebar.css';
 
 interface TitlebarProps {
@@ -409,6 +410,24 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
       </div>
       <div ref={toolbarRef} className='app-titlebar__toolbar'>
         {layout?.isMobile && <div id='app-titlebar-actions-slot' className='app-titlebar__actions-slot' />}
+        {(!layout?.isMobile || !/^\/team\/[^/]+/.test(location.pathname)) && (
+          <button
+            type='button'
+            className={classNames('app-titlebar__button', layout?.isMobile && 'app-titlebar__button--mobile')}
+            onClick={openQuickJump}
+            aria-label='Pencarian Serba Bisa (Ctrl+K)'
+            title='Pencarian Serba Bisa (Ctrl+K)'
+          >
+            <Search
+              theme='outline'
+              size={iconSize}
+              fill='currentColor'
+              strokeWidth={desktopIconStroke}
+              className='block leading-none'
+              style={{ lineHeight: 0 }}
+            />
+          </button>
+        )}
         {IS_DISCONTINUED_BUILD && <MigrationInviteCapsule />}
         <button
           type='button'
@@ -435,6 +454,7 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
         )}
         {showWindowControls && <WindowControls />}
       </div>
+      <QuickJumpModal />
     </div>
   );
 };

@@ -15,7 +15,7 @@ import { iconColors } from '@/renderer/styles/colors';
 import { Alert, Dropdown, Menu, Message, Tooltip } from '@arco-design/web-react';
 import { Copy, Notebook } from '@icon-park/react';
 import classNames from 'classnames';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useInRouterContext, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { copyText } from '@/renderer/utils/ui/clipboard';
@@ -27,6 +27,14 @@ import { stripThinkTags, hasThinkTags } from '@renderer/utils/chat/thinkTagFilte
 import { buildTurnClipboardText } from '@renderer/utils/chat/turnCopy';
 import { stripSkillSuggest, hasSkillSuggest } from '@renderer/utils/chat/skillSuggestParser';
 import { parseMemoryBlock } from '@/renderer/utils/chat/sorbitMemory';
+import { extractQuickReplies } from '@/renderer/utils/chat/quickReplies';
+import {
+  getActiveReadAloudId,
+  isReadAloudSupported,
+  subscribeReadAloud,
+  toggleReadAloud,
+} from '@/renderer/utils/chat/readAloud';
+import { emitter } from '@/renderer/utils/emitter';
 import SaveToMemoryModal from '@/renderer/components/chat/SaveToMemoryModal';
 import { isForkEnabled } from '@/common/chat/forkConversation';
 import { useForkConversation } from '@/renderer/hooks/chat/useForkConversation';
@@ -203,6 +211,10 @@ const MessageText: React.FC<{
   const { t } = useTranslation();
   const [showCopyAlert, setShowCopyAlert] = useState(false);
   const [memoryModalOpen, setMemoryModalOpen] = useState(false);
+  const [sentQuickReplyId, setSentQuickReplyId] = useState<string | null>(null);
+  const [activeSpeechId, setActiveSpeechId] = useState<string | null>(() => getActiveReadAloudId());
+
+  useEffect(() => subscribeReadAloud(setActiveSpeechId), []);
   const isUserMessage = message.position === 'right';
   // Delivered-but-not-yet-consumed marker for messages sent mid-turn to a
   // supporting backend (claude/codex). The message already reached the
@@ -257,6 +269,14 @@ const MessageText: React.FC<{
     [conversationContext?.workspace, files]
   );
 
+  const quickReplies = useMemo(() => {
+    if (!isLastMessage || !showCopyRow || isUserMessage || contextResetNotice || json) {
+      return [];
+    }
+    const sourceText = turnTexts?.length ? buildTurnClipboardText(turnTexts) : renderedText;
+    return extractQuickReplies(sourceText);
+  }, [contextResetNotice, isLastMessage, isUserMessage, json, renderedText, showCopyRow, turnTexts]);
+
   // 过滤空内容，避免渲染空DOM
   if (!message.content.content || (typeof message.content.content === 'string' && !message.content.content.trim())) {
     return null;
@@ -294,6 +314,59 @@ const MessageText: React.FC<{
       </div>
     </Tooltip>
   );
+
+  const isSpeakingThis = activeSpeechId === message.id;
+  const canReadAloud = !isUserMessage && !contextResetNotice && isReadAloudSupported();
+
+  const handleToggleReadAloud = () => {
+    const started = toggleReadAloud(message.id, getMessageActionText());
+    if (!started && !isSpeakingThis) {
+      Message.warning('Fitur bacakan belum didukung di peramban ini.');
+    }
+  };
+
+  const readAloudSvg = isSpeakingThis ? (
+    <svg width='14' height='14' viewBox='0 0 24 24' fill='none' aria-hidden='true'>
+      <rect x='6' y='6' width='12' height='12' rx='2' fill='currentColor' />
+    </svg>
+  ) : (
+    <svg width='14' height='14' viewBox='0 0 24 24' fill='none' aria-hidden='true'>
+      <path
+        d='M11 5L6 9H3v6h3l5 4V5z'
+        stroke='currentColor'
+        strokeWidth='1.8'
+        strokeLinecap='round'
+        strokeLinejoin='round'
+      />
+      <path
+        d='M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13'
+        stroke='currentColor'
+        strokeWidth='1.8'
+        strokeLinecap='round'
+      />
+    </svg>
+  );
+
+  const readAloudButton = canReadAloud ? (
+    <Tooltip content={isSpeakingThis ? 'Hentikan suara' : 'Bacakan jawaban'}>
+      <div
+        className={classNames(
+          'p-4px rd-4px cursor-pointer hover:bg-3 transition-colors focus-within:opacity-100 focus-within:pointer-events-auto',
+          isSpeakingThis
+            ? 'opacity-100 pointer-events-auto'
+            : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto'
+        )}
+        onClick={handleToggleReadAloud}
+        style={{
+          lineHeight: 0,
+          color: isSpeakingThis ? 'rgb(var(--primary-6))' : iconColors.secondary,
+        }}
+        data-testid='message-read-aloud-button'
+      >
+        {readAloudSvg}
+      </div>
+    </Tooltip>
+  ) : null;
 
   const saveMemoryButton = !contextResetNotice ? (
     <Tooltip content='Simpan ke Memori'>
@@ -452,6 +525,39 @@ const MessageText: React.FC<{
             {t('messages.delivery.pending', { defaultValue: 'Unread' })}
           </div>
         )}
+        {quickReplies.length > 0 && (
+          <div
+            className='mt-8px flex flex-wrap items-center gap-6px max-w-full'
+            data-testid='message-quick-replies'
+          >
+            {quickReplies.map((option) => {
+              const isSent = sentQuickReplyId === option.id;
+              return (
+                <button
+                  key={option.id}
+                  type='button'
+                  disabled={sentQuickReplyId !== null}
+                  className='inline-flex items-center px-10px py-5px rd-999px text-12px font-medium cursor-pointer transition-all active:scale-97 disabled:opacity-55 disabled:cursor-default'
+                  style={{
+                    background: isSent ? 'rgba(99, 102, 241, 0.24)' : 'var(--color-fill-2)',
+                    border: '1px solid var(--color-border-2)',
+                    color: 'var(--text-primary)',
+                  }}
+                  onClick={() => {
+                    setSentQuickReplyId(option.id);
+                    emitter.emit(
+                      'sendbox.quickReply',
+                      { text: option.value, autoSend: true },
+                      conversationContext?.conversation_id
+                    );
+                  }}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {/* Hover-revealed copy + timestamp row. Mobile has no hover affordance,
             so we drop the row entirely — system-level long-press still copies.
             For AI replies split across several text messages, only the last text
@@ -463,6 +569,7 @@ const MessageText: React.FC<{
             })}
           >
             {copyButton}
+            {readAloudButton}
             {saveMemoryButton}
             {forkButton}
             {message.created_at && (
@@ -473,7 +580,7 @@ const MessageText: React.FC<{
           </div>
         )}
         {isMobile && showCopyRow && !isUserMessage && !contextResetNotice && (
-          <div className='mt-4px flex items-center'>
+          <div className='mt-4px flex items-center gap-6px flex-wrap'>
             <button
               type='button'
               className='inline-flex items-center gap-4px px-6px py-2px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-65 active:opacity-100 active:bg-fill-2'
@@ -483,6 +590,21 @@ const MessageText: React.FC<{
               <Notebook theme='outline' size='12' fill='currentColor' />
               <span>Simpan ke memori</span>
             </button>
+            {canReadAloud && (
+              <button
+                type='button'
+                className='inline-flex items-center gap-4px px-6px py-2px rd-6px text-11px bg-transparent border-none cursor-pointer active:opacity-100 active:bg-fill-2'
+                style={{
+                  color: isSpeakingThis ? 'rgb(var(--primary-6))' : 'var(--text-secondary)',
+                  opacity: isSpeakingThis ? 1 : 0.65,
+                }}
+                onClick={handleToggleReadAloud}
+                data-testid='message-read-aloud-mobile-button'
+              >
+                {readAloudSvg}
+                <span>{isSpeakingThis ? 'Berhenti' : 'Bacakan'}</span>
+              </button>
+            )}
           </div>
         )}
       </div>

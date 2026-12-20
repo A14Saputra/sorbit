@@ -410,6 +410,24 @@ const AionrsSendBox: React.FC<{
     await executeCommand({ input: message, files: filesToSend, sessions });
   };
 
+  const quickReplyStateRef = useLatestRef({ onSendHandler, isBusy });
+
+  useAddEventListener(
+    'sendbox.quickReply',
+    (payload, targetConversationId) => {
+      if (targetConversationId && targetConversationId !== conversation_id) return;
+      const text = payload.text.trim();
+      if (!text) return;
+      const { onSendHandler: sendNowFn, isBusy: busy } = quickReplyStateRef.current;
+      if (payload.autoSend && !busy) {
+        void sendNowFn(text);
+        return;
+      }
+      setContentRef.current(text);
+    },
+    [conversation_id]
+  );
+
   const [interrupting, setInterrupting] = useState(false);
   const handleInterruptSend = async () => {
     if (!teamRuntime?.onInterruptSend || !content.trim() || interrupting) return;
