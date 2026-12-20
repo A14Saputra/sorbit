@@ -1,9 +1,9 @@
-// Bumped to v7:
+// Bumped to v8:
 // - Exclude all private/proxied/auth paths (/brankas-api/, /berkas-api/,
 //   /notifikasi-api/, /inbox-api/, /otomatisasi-api/, /tugas-api/, /catatan-api/, /cadangan-api/, /tim-api/,
 //   /peramban, /unduh/, /login, /logout, /qr-login) from SW caching.
-// - Support Android/PWA notificationclick & push events, maskable icon precache, plus graceful update prompt.
-const CACHE_NAME = 'sorbit-webui-v7';
+// - Precache 3 lightweight Galaxy WebP wallpapers + maskable icon, support Android notificationclick & graceful update prompt.
+const CACHE_NAME = 'sorbit-webui-v8';
 const NON_CACHEABLE_PATHS = new Set(['/qr-login', '/login', '/logout', '/peramban']);
 const NON_CACHEABLE_PREFIXES = [
   '/api/',
@@ -27,6 +27,9 @@ const PRECACHE_URLS = [
   new URL('./pwa/icon-192.png', self.location.href).toString(),
   new URL('./pwa/icon-512.png', self.location.href).toString(),
   new URL('./pwa/icon-maskable-512.png', self.location.href).toString(),
+  new URL('./wallpapers/galaxy-nebula.webp', self.location.href).toString(),
+  new URL('./wallpapers/galaxy-amoled.webp', self.location.href).toString(),
+  new URL('./wallpapers/galaxy-milkyway.webp', self.location.href).toString(),
 ];
 
 self.addEventListener('install', (event) => {

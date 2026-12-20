@@ -23,6 +23,13 @@ import {
   openPrivacyPinSetup,
   subscribePrivacyLock,
 } from '@renderer/utils/ui/privacyLock';
+import {
+  cycleGalaxyPalette,
+  getAuroraPalette,
+  getPaletteOption,
+  subscribeAuroraPalette,
+  type AuroraPalette,
+} from '@renderer/utils/theme/auroraPalette';
 import type { SiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 
 interface SiderFooterProps {
@@ -52,6 +59,7 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
   const [canInstallPwa, setCanInstallPwa] = useState<boolean>(() => canPromptPwaInstall());
   const [alreadyStandalone, setAlreadyStandalone] = useState<boolean>(() => isStandalonePwa());
   const [pinConfigured, setPinConfigured] = useState<boolean>(() => hasPrivacyPin());
+  const [galaxyPalette, setGalaxyPalette] = useState<AuroraPalette>(() => getAuroraPalette());
 
   useEffect(() => {
     setAlreadyStandalone(isStandalonePwa());
@@ -63,14 +71,26 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
     const unsubLock = subscribePrivacyLock(() => {
       setPinConfigured(hasPrivacyPin());
     });
+    const unsubPalette = subscribeAuroraPalette(() => {
+      setGalaxyPalette(getAuroraPalette());
+    });
     return () => {
       unsubPwa();
       unsubLock();
+      unsubPalette();
     };
   }, []);
 
   const showInstallPwa = !isElectronDesktop() && !alreadyStandalone && !isSettings && !collapsed;
   const showPrivacyLock = !isElectronDesktop() && !isSettings && !collapsed;
+  const showGalaxySwitcher = theme === 'dark' && !isSettings && !collapsed;
+  const currentGalaxyOption = getPaletteOption(galaxyPalette);
+
+  const handleCycleGalaxy = () => {
+    const next = cycleGalaxyPalette();
+    const opt = getPaletteOption(next);
+    Message.info({ content: `Tema Galaxy: ${opt.label}`, duration: 1800 });
+  };
 
   const handleLockClick = () => {
     if (pinConfigured) {
@@ -116,6 +136,24 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
 
   return (
     <div className='shrink-0 sider-footer mt-auto pt-8px pb-8px border-t border-solid border-[var(--color-border-2)] border-s-0 border-e-0 border-b-0'>
+      {showGalaxySwitcher && (
+        <button
+          type='button'
+          onClick={handleCycleGalaxy}
+          data-testid='sider-galaxy-theme-btn'
+          className='mb-6px w-full h-34px px-10px rd-8px border-none cursor-pointer flex items-center justify-between gap-8px text-13px font-500 transition-colors bg-fill-2 hover:bg-fill-3 text-t-primary'
+          title='Ketuk untuk ganti tema Galaxy (Nebula / AMOLED / Milky Way)'
+        >
+          <span className='flex items-center gap-8px min-w-0'>
+            <span
+              className='inline-block size-15px rd-full shrink-0'
+              style={{ background: currentGalaxyOption.swatch, border: '1px solid rgba(255,255,255,0.45)' }}
+            />
+            <span className='truncate'>Tema: {currentGalaxyOption.shortLabel}</span>
+          </span>
+          <span className='text-10px text-t-secondary shrink-0'>Ganti</span>
+        </button>
+      )}
       {showPrivacyLock && (
         <div className='mb-6px flex items-center gap-4px'>
           <button

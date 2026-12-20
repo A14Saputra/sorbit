@@ -8,8 +8,8 @@
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#070b18",
+  "theme_color": "#070b18",
   "launch_handler": {
     "client_mode": "focus-existing"
   },

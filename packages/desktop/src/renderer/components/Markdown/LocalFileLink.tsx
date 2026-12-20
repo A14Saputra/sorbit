@@ -27,6 +27,7 @@ const KARTU_EKSTENSI = new Set([
   '.pptx',
   '.ppt',
   '.zip',
+  '.apk',
   '.tar',
   '.gz',
   '.csv',

@@ -8,20 +8,24 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Sorbit" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#070b18" />
     <link rel="icon" type="image/png" href="./pwa/icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./pwa/icon-180.png" />
     <title>Sorbit</title>
     <script>
-      // Synchronously restore theme appearance from localStorage to prevent theme flash
+      // Synchronously restore theme & Galaxy palette from localStorage to prevent flash
       (function () {
         try {
           var theme = localStorage.getItem('__sorbit_theme') || localStorage.getItem('__aionui_theme');
+          var palette = localStorage.getItem('sorbit.auroraPalette') || 'nebula';
+          if (palette === 'aurora') palette = 'nebula';
+          document.documentElement.setAttribute('data-aurora', palette);
           if (theme) {
             document.documentElement.setAttribute('data-theme', theme);
+            var colorMap = { nebula: '#070b18', amoled: '#03050a', milkyway: '#060c1c', sunset: '#0f172a', rainbow: '#0f172a' };
             var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#0f172a');
+            if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : (colorMap[palette] || '#070b18'));
           }
         } catch (e) {}
       })();
@@ -39,7 +43,15 @@
       }
       html[data-theme='dark'],
       html[data-theme='dark'] body {
-        background-color: #0f172a;
+        background-color: #070b18;
+      }
+      html[data-theme='dark'][data-aurora='amoled'],
+      html[data-theme='dark'][data-aurora='amoled'] body {
+        background-color: #03050a;
+      }
+      html[data-theme='dark'][data-aurora='milkyway'],
+      html[data-theme='dark'][data-aurora='milkyway'] body {
+        background-color: #060c1c;
       }
     </style>
   </head>
