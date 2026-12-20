@@ -34,7 +34,9 @@ export function isStandalonePwa(): boolean {
     const byMedia =
       typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
     const byIOS = typeof navigator !== 'undefined' && (navigator as { standalone?: boolean }).standalone === true;
-    return Boolean(byMedia || byIOS);
+    // Native Android APK (System WebView) always carries "; wv)" in the userAgent.
+    const byAndroidWebView = typeof navigator !== 'undefined' && /;\s*wv\)/i.test(navigator.userAgent || '');
+    return Boolean(byMedia || byIOS || byAndroidWebView);
   } catch {
     return false;
   }

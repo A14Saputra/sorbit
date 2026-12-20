@@ -7,8 +7,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip } from '@arco-design/web-react';
-import { ListCheckbox, Plus } from '@icon-park/react';
+import { ListCheckbox, Plus, Search } from '@icon-park/react';
 import classNames from 'classnames';
+import ConversationSearchPopover from '@renderer/pages/conversation/GroupedHistory/ConversationSearchPopover';
 import type { SiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 import styles from '../Sider.module.css';
 
@@ -19,6 +20,8 @@ interface SiderToolbarProps {
   siderTooltipProps: SiderTooltipProps;
   onNewChat: () => void;
   onToggleBatchMode: () => void;
+  onConversationSelect?: () => void;
+  onSessionClick?: () => void;
 }
 
 const SiderToolbar: React.FC<SiderToolbarProps> = ({
@@ -28,6 +31,8 @@ const SiderToolbar: React.FC<SiderToolbarProps> = ({
   siderTooltipProps,
   onNewChat,
   onToggleBatchMode,
+  onConversationSelect,
+  onSessionClick,
 }) => {
   const { t } = useTranslation();
 
@@ -56,12 +61,12 @@ const SiderToolbar: React.FC<SiderToolbarProps> = ({
   }
 
   return (
-    <div className='shrink-0 flex items-center gap-8px'>
+    <div className='shrink-0 flex items-center gap-4px'>
       <Tooltip {...siderTooltipProps} content={t('conversation.welcome.newConversation')} position='right'>
         <div
           className={classNames(
             styles.newChatTrigger,
-            'h-34px flex-1 flex items-center justify-start gap-8px ps-10px pe-8px rd-0.5rem cursor-pointer group transition-all bg-transparent text-t-primary hover:bg-fill-3 active:bg-fill-4',
+            'h-34px flex-1 min-w-0 flex items-center justify-start gap-8px ps-10px pe-6px rd-0.5rem cursor-pointer group transition-all bg-transparent text-t-primary hover:bg-fill-3 active:bg-fill-4',
             isMobile && 'sider-action-btn-mobile'
           )}
           onClick={onNewChat}
@@ -75,11 +80,29 @@ const SiderToolbar: React.FC<SiderToolbarProps> = ({
               style={{ lineHeight: 0 }}
             />
           </span>
-          <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px'>
+          <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px truncate'>
             {t('conversation.welcome.newConversation')}
           </span>
         </div>
       </Tooltip>
+      {isMobile && onConversationSelect && (
+        <ConversationSearchPopover
+          onSessionClick={onSessionClick}
+          onConversationSelect={onConversationSelect}
+          renderTrigger={({ onClick }) => (
+            <button
+              type='button'
+              data-testid='sider-mobile-search-btn'
+              aria-label={t('conversation.historySearch.tooltip')}
+              title={t('conversation.historySearch.tooltip')}
+              onClick={onClick}
+              className='size-30px rd-8px border-none bg-transparent flex items-center justify-center cursor-pointer shrink-0 transition-colors text-t-secondary hover:text-t-primary hover:bg-fill-3 active:bg-fill-4'
+            >
+              <Search theme='outline' size='16' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />
+            </button>
+          )}
+        />
+      )}
       <Tooltip
         {...siderTooltipProps}
         content={isBatchMode ? t('conversation.history.batchModeExit') : t('conversation.history.batchManage')}
@@ -87,7 +110,7 @@ const SiderToolbar: React.FC<SiderToolbarProps> = ({
       >
         <div
           className={classNames(
-            'size-26px rd-6px flex items-center justify-center cursor-pointer shrink-0 transition-colors border border-solid border-transparent text-t-secondary hover:text-t-primary',
+            'size-30px rd-8px flex items-center justify-center cursor-pointer shrink-0 transition-colors border border-solid border-transparent text-t-secondary hover:text-t-primary',
             isMobile && 'sider-action-icon-btn-mobile',
             {
               'hover:bg-fill-3': !isBatchMode,
@@ -96,7 +119,7 @@ const SiderToolbar: React.FC<SiderToolbarProps> = ({
           )}
           onClick={onToggleBatchMode}
         >
-          <ListCheckbox theme='outline' size='14' className='block leading-none shrink-0' style={{ lineHeight: 0 }} />
+          <ListCheckbox theme='outline' size='15' className='block leading-none shrink-0' style={{ lineHeight: 0 }} />
         </div>
       </Tooltip>
     </div>

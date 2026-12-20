@@ -1,6 +1,7 @@
 import classNames from 'classnames';
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { AlarmClock, AllApplication, CheckOne, Down, FolderOpen, Ghost, Lightning, Notebook } from '@icon-park/react';
 import { usePreviewContext } from '@renderer/pages/conversation/Preview/context/PreviewContext';
 import { cleanupSiderTooltips, getSiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 import { useAuth } from '@renderer/hooks/context/AuthContext';
@@ -9,7 +10,6 @@ import { blurActiveElement } from '@renderer/utils/ui/focus';
 import { useThemeContext } from '@renderer/hooks/context/ThemeContext';
 import {
   SiderToolbar,
-  SiderSearchEntry,
   SiderScheduledEntry,
   SiderAssistantEntry,
   SiderCatatanEntry,
@@ -40,6 +40,20 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
   const { logout, status } = useAuth();
   const { theme, setTheme } = useThemeContext();
   const [isBatchMode, setIsBatchMode] = useState(false);
+  const activeToolLabel = pathname.startsWith('/catatan')
+    ? 'Catatan'
+    : pathname.startsWith('/tugas')
+      ? 'Tugas'
+      : pathname.startsWith('/berkas')
+        ? 'Berkas'
+        : pathname.startsWith('/otomatisasi')
+          ? 'Otomatisasi'
+          : pathname.startsWith('/assistants')
+            ? 'Asisten'
+            : pathname.startsWith('/scheduled')
+              ? 'Jadwal'
+              : null;
+  const [toolsExpanded, setToolsExpanded] = useState<boolean>(() => Boolean(activeToolLabel));
   const isSettings = pathname.startsWith('/settings');
   const lastNonSettingsPathRef = useRef('/guid');
   const showLogout =
@@ -241,66 +255,164 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
               siderTooltipProps={siderTooltipProps}
               onNewChat={handleNewChat}
               onToggleBatchMode={() => setIsBatchMode((prev) => !prev)}
+              onConversationSelect={handleConversationSelect}
+              onSessionClick={onSessionClick}
             />
-            {/* Search entry — desktop moves this into the titlebar toolbar;
-                mobile keeps it here in the sidebar. */}
-            {isMobile && (
-              <SiderSearchEntry
-                isMobile={isMobile}
-                collapsed={collapsed}
-                siderTooltipProps={siderTooltipProps}
-                onConversationSelect={handleConversationSelect}
-                onSessionClick={onSessionClick}
-              />
+            {collapsed ? (
+              <>
+                <SiderAssistantEntry
+                  isMobile={isMobile}
+                  isActive={pathname.startsWith('/assistants')}
+                  collapsed={collapsed}
+                  siderTooltipProps={siderTooltipProps}
+                  onClick={handleAssistantClick}
+                />
+                <SiderCatatanEntry
+                  isMobile={isMobile}
+                  isActive={pathname === '/catatan'}
+                  collapsed={collapsed}
+                  siderTooltipProps={siderTooltipProps}
+                  onClick={handleCatatanClick}
+                />
+                <SiderTugasEntry
+                  isMobile={isMobile}
+                  isActive={pathname === '/tugas'}
+                  collapsed={collapsed}
+                  siderTooltipProps={siderTooltipProps}
+                  onClick={handleTugasClick}
+                />
+                <SiderBerkasEntry
+                  isMobile={isMobile}
+                  isActive={pathname === '/berkas'}
+                  collapsed={collapsed}
+                  siderTooltipProps={siderTooltipProps}
+                  onClick={handleBerkasClick}
+                />
+                <SiderOtomatisasiEntry
+                  isMobile={isMobile}
+                  isActive={pathname === '/otomatisasi'}
+                  collapsed={collapsed}
+                  siderTooltipProps={siderTooltipProps}
+                  onClick={handleOtomatisasiClick}
+                />
+                <SiderScheduledEntry
+                  isMobile={isMobile}
+                  isActive={pathname === '/scheduled'}
+                  collapsed={collapsed}
+                  siderTooltipProps={siderTooltipProps}
+                  onClick={handleScheduledClick}
+                />
+              </>
+            ) : (
+              <div className='shrink-0'>
+                <button
+                  type='button'
+                  data-testid='sider-tools-toggle'
+                  aria-expanded={toolsExpanded}
+                  onClick={() => setToolsExpanded((prev) => !prev)}
+                  className={classNames(
+                    'box-border h-34px w-full flex items-center justify-between gap-8px ps-10px pe-8px rd-0.5rem border-none bg-transparent cursor-pointer transition-colors text-t-primary hover:bg-fill-3 active:bg-fill-4',
+                    isMobile && 'sider-action-btn-mobile',
+                    activeToolLabel && !toolsExpanded && 'bg-fill-2'
+                  )}
+                >
+                  <span className='flex items-center gap-8px min-w-0'>
+                    <span className='size-22px flex items-center justify-center shrink-0 text-t-secondary'>
+                      <AllApplication
+                        theme='outline'
+                        size='16'
+                        fill='currentColor'
+                        className='block leading-none'
+                        style={{ lineHeight: 0 }}
+                      />
+                    </span>
+                    <span className='text-14px font-[500] leading-24px truncate'>Menu & Alat</span>
+                    {activeToolLabel && !toolsExpanded && (
+                      <span className='px-6px py-1px rd-999px text-10px font-600 bg-[rgba(var(--primary-6),0.2)] text-t-primary shrink-0'>
+                        {activeToolLabel}
+                      </span>
+                    )}
+                  </span>
+                  <Down
+                    theme='outline'
+                    size='14'
+                    fill='currentColor'
+                    className={classNames(
+                      'shrink-0 text-t-secondary transition-transform duration-150 block leading-none',
+                      toolsExpanded && 'rotate-180'
+                    )}
+                    style={{ lineHeight: 0 }}
+                  />
+                </button>
+                {toolsExpanded && (
+                  <div
+                    data-testid='sider-tools-grid'
+                    className='grid grid-cols-2 gap-4px px-4px pt-4px pb-2px'
+                  >
+                    {[
+                      {
+                        key: 'catatan',
+                        label: 'Catatan',
+                        active: pathname.startsWith('/catatan'),
+                        icon: <Notebook theme='outline' size='14' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
+                        onClick: handleCatatanClick,
+                      },
+                      {
+                        key: 'tugas',
+                        label: 'Tugas',
+                        active: pathname.startsWith('/tugas'),
+                        icon: <CheckOne theme='outline' size='14' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
+                        onClick: handleTugasClick,
+                      },
+                      {
+                        key: 'berkas',
+                        label: 'Berkas',
+                        active: pathname.startsWith('/berkas'),
+                        icon: <FolderOpen theme='outline' size='14' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
+                        onClick: handleBerkasClick,
+                      },
+                      {
+                        key: 'otomatisasi',
+                        label: 'Otomatisasi',
+                        active: pathname.startsWith('/otomatisasi'),
+                        icon: <Lightning theme='outline' size='14' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
+                        onClick: handleOtomatisasiClick,
+                      },
+                      {
+                        key: 'asisten',
+                        label: 'Asisten',
+                        active: pathname.startsWith('/assistants'),
+                        icon: <Ghost theme='outline' size='14' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
+                        onClick: handleAssistantClick,
+                      },
+                      {
+                        key: 'jadwal',
+                        label: 'Jadwal',
+                        active: pathname.startsWith('/scheduled'),
+                        icon: <AlarmClock theme='outline' size='14' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
+                        onClick: handleScheduledClick,
+                      },
+                    ].map((item) => (
+                      <button
+                        key={item.key}
+                        type='button'
+                        data-testid={`sider-tool-${item.key}`}
+                        onClick={item.onClick}
+                        className={classNames(
+                          'h-32px px-8px rd-8px border border-solid cursor-pointer flex items-center gap-6px text-12px font-500 transition-colors min-w-0',
+                          item.active
+                            ? 'bg-[rgba(var(--primary-6),0.18)] border-[rgba(var(--primary-6),0.36)] text-t-primary'
+                            : 'bg-fill-2/60 border-transparent text-t-primary hover:bg-fill-3 active:bg-fill-4'
+                        )}
+                      >
+                        <span className='shrink-0 text-t-secondary flex items-center justify-center'>{item.icon}</span>
+                        <span className='truncate'>{item.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
-            {/* Assistant nav entry - fixed above Scheduled */}
-            <SiderAssistantEntry
-              isMobile={isMobile}
-              isActive={pathname.startsWith('/assistants')}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleAssistantClick}
-            />
-            {/* Catatan nav entry */}
-            <SiderCatatanEntry
-              isMobile={isMobile}
-              isActive={pathname === '/catatan'}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleCatatanClick}
-            />
-            {/* Tugas Harian nav entry */}
-            <SiderTugasEntry
-              isMobile={isMobile}
-              isActive={pathname === '/tugas'}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleTugasClick}
-            />
-            {/* Galeri Berkas nav entry */}
-            <SiderBerkasEntry
-              isMobile={isMobile}
-              isActive={pathname === '/berkas'}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleBerkasClick}
-            />
-            {/* Pusat Otomatisasi nav entry */}
-            <SiderOtomatisasiEntry
-              isMobile={isMobile}
-              isActive={pathname === '/otomatisasi'}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleOtomatisasiClick}
-            />
-            {/* Scheduled tasks nav entry - fixed above scroll */}
-            <SiderScheduledEntry
-              isMobile={isMobile}
-              isActive={pathname === '/scheduled'}
-              collapsed={collapsed}
-              siderTooltipProps={siderTooltipProps}
-              onClick={handleScheduledClick}
-            />
             {/* Divider between fixed top nav and scrollable content area */}
             <div
               className={classNames(
