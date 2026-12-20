@@ -6,6 +6,7 @@
 
 import { ipcBridge } from '@/common';
 import { notifyManualRestartRequired } from '@/renderer/utils/appRestart';
+import { isElectronDesktop } from '@/renderer/utils/platform';
 import { Alert, Button, Message, Modal, Switch } from '@arco-design/web-react';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -32,8 +33,11 @@ import PreferenceRow from './PreferenceRow';
  */
 const BrowserDataSection: React.FC = () => {
   const { t } = useTranslation();
+  const isDesktop = isElectronDesktop();
   const [clearing, setClearing] = useState(false);
-  const { data: cdpStatus, isLoading } = useSWR('cdp.status', () => ipcBridge.application.getCdpStatus.invoke());
+  const { data: cdpStatus, isLoading } = useSWR(isDesktop ? 'cdp.status' : null, () =>
+    ipcBridge.application.getCdpStatus.invoke()
+  );
   const [switchLoading, setSwitchLoading] = useState(false);
 
   const status = cdpStatus?.data;
@@ -99,6 +103,10 @@ const BrowserDataSection: React.FC = () => {
       },
     });
   }, [t]);
+
+  if (!isDesktop) {
+    return null;
+  }
 
   return (
     <div className='px-[12px] md:px-[32px] py-16px bg-2 rd-16px'>

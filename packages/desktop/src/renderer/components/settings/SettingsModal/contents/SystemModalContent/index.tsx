@@ -588,8 +588,8 @@ const SystemModalContent: React.FC = () => {
           {/* Voice input (speech-to-text) settings */}
           <VoiceInputSection />
 
-          {/* In-app browser: sign-in state and cache */}
-          <BrowserDataSection />
+          {/* In-app browser (Electron desktop only — WebUI uses Peramban Bos) */}
+          {isDesktop && <BrowserDataSection />}
 
           {/* Developer settings: DevTools + CDP (only visible in dev mode) */}
           <DevSettings />
