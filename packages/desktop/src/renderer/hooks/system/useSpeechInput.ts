@@ -18,6 +18,12 @@ import {
 } from '@/renderer/services/speech/pcmRecorder';
 import { startSpeechStream, type SpeechStreamHandle } from '@/renderer/services/speech/SpeechStreamClient';
 import { rememberStreamUnsupported, shouldTryStreaming } from '@/renderer/services/speech/speechStreamPolicy';
+import {
+  hasConfiguredPaidStt,
+  isBrowserSpeechRecognitionSupported,
+  startBrowserSpeechRecognition,
+  type BrowserSpeechHandle,
+} from '@/renderer/services/speech/browserSpeechRecognition';
 import { isElectronDesktop } from '@/renderer/utils/platform';
 
 export type SpeechInputAvailability = 'record' | 'file' | 'unsupported';
@@ -267,7 +273,14 @@ export const useSpeechInput = ({ onLiveTranscript, onTranscript }: UseSpeechInpu
   const onTranscriptRef = useLatestRef(onTranscript);
   const onLiveTranscriptRef = useLatestRef(onLiveTranscript);
   const streamSessionRef = useRef<StreamingSession | null>(null);
-  const availability = useMemo(() => getSpeechInputAvailability(), []);
+  const browserSpeechRef = useRef<BrowserSpeechHandle | null>(null);
+  const availability = useMemo(() => {
+    const base = getSpeechInputAvailability();
+    if (base !== 'record' && isBrowserSpeechRecognitionSupported()) {
+      return 'record' as const;
+    }
+    return base;
+  }, []);
 
   const pauseSpeechVisualizer = useCallback(() => {
     if (visualizerIntervalRef.current !== null) {
@@ -644,6 +657,58 @@ export const useSpeechInput = ({ onLiveTranscript, onTranscript }: UseSpeechInpu
     }
 
     const speechConfig = await getClientBusinessSetting('tools.speechToText');
+    if (!hasConfiguredPaidStt(speechConfig) && isBrowserSpeechRecognitionSupported()) {
+      resetSpeechVisualizer();
+      recordingStartedAtRef.current = Date.now();
+      setErrorCode(null);
+      setErrorMessage(null);
+      setStatus('recording');
+
+      visualizerIntervalRef.current = window.setInterval(() => {
+        if (recordingStartedAtRef.current !== null) {
+          const elapsed = Date.now() - recordingStartedAtRef.current;
+          setRecordingDurationMs(elapsed);
+          const pulse = 0.25 + 0.45 * Math.abs(Math.sin(elapsed / 260));
+          setRecordingLevels((prev) => createNextWaveformLevels(prev, pulse));
+        }
+      }, SPEECH_VISUALIZER_INTERVAL_MS);
+
+      const handle = startBrowserSpeechRecognition({
+        lang: 'id-ID',
+        onUpdate: (fullText) => {
+          onLiveTranscriptRef.current?.(fullText);
+        },
+        onEnd: (finalText) => {
+          browserSpeechRef.current = null;
+          onLiveTranscriptRef.current?.(null);
+          resetSpeechVisualizer();
+          if (finalText) {
+            onTranscriptRef.current(finalText);
+            setStatus('idle');
+          } else {
+            setErrorCode('empty-transcript');
+            setStatus('error');
+          }
+        },
+        onError: (code) => {
+          browserSpeechRef.current = null;
+          onLiveTranscriptRef.current?.(null);
+          resetSpeechVisualizer();
+          if (code === 'aborted') {
+            setStatus('idle');
+            return;
+          }
+          setErrorCode(code);
+          setStatus('error');
+        },
+      });
+      if (handle) {
+        browserSpeechRef.current = handle;
+        return;
+      }
+      resetSpeechVisualizer();
+    }
+
     if (speechConfig && shouldTryStreaming(speechConfig)) {
       const handled = await startStreamingSession(speechConfig);
       if (handled) {
@@ -707,6 +772,14 @@ export const useSpeechInput = ({ onLiveTranscript, onTranscript }: UseSpeechInpu
       return;
     }
 
+    const browserSpeech = browserSpeechRef.current;
+    if (browserSpeech) {
+      pauseSpeechVisualizer();
+      setStatus('transcribing');
+      browserSpeech.stop();
+      return;
+    }
+
     const session = streamSessionRef.current;
     if (session) {
       if (session.deferredFallbackCode !== null) {
@@ -741,6 +814,10 @@ export const useSpeechInput = ({ onLiveTranscript, onTranscript }: UseSpeechInpu
 
   useEffect(() => {
     return () => {
+      if (browserSpeechRef.current) {
+        browserSpeechRef.current.abort();
+        browserSpeechRef.current = null;
+      }
       const session = streamSessionRef.current;
       if (session) {
         streamSessionRef.current = null;

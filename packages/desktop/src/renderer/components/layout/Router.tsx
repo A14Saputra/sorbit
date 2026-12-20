@@ -24,6 +24,7 @@ const LoginPage = React.lazy(() => import('@renderer/pages/login'));
 const ComponentsShowcase = React.lazy(() => import('@renderer/pages/TestShowcase'));
 const ScheduledTasksPage = React.lazy(() => import('@renderer/pages/cron/ScheduledTasksPage'));
 const CatatanPage = React.lazy(() => import('@renderer/pages/catatan'));
+const TugasPage = React.lazy(() => import('@renderer/pages/tugas'));
 const OtomatisasiPage = React.lazy(() => import('@renderer/pages/otomatisasi'));
 const TaskDetailPage = React.lazy(() => import('@renderer/pages/cron/ScheduledTasksPage/TaskDetailPage'));
 const TeamIndex = React.lazy(() => import('@renderer/pages/team'));
@@ -111,6 +112,7 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
           <Route path='/settings' element={<Navigate to='/settings/agent' replace />} />
           <Route path='/test/components' element={withRouteFallback(ComponentsShowcase)} />
           <Route path='/catatan' element={withRouteFallback(CatatanPage)} />
+          <Route path='/tugas' element={withRouteFallback(TugasPage)} />
           <Route path='/otomatisasi' element={withRouteFallback(OtomatisasiPage)} />
           <Route path='/scheduled' element={withRouteFallback(ScheduledTasksPage)} />
           <Route path='/scheduled/:job_id' element={withRouteFallback(TaskDetailPage)} />

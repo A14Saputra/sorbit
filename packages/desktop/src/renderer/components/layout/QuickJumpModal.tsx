@@ -189,6 +189,13 @@ const QuickJumpModal: React.FC = () => {
         aksi: () => void navigate('/catatan'),
       },
       {
+        id: 'page-tugas',
+        grup: 'Halaman',
+        judul: 'Papan Tugas & Fokus Harian',
+        subjudul: 'Kelola daftar tugas harian & proyek yang ikut dibaca AI',
+        aksi: () => void navigate('/tugas'),
+      },
+      {
         id: 'page-otomatisasi',
         grup: 'Halaman',
         judul: 'Pusat Otomatisasi & Jadwal',

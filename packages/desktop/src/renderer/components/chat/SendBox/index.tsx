@@ -10,6 +10,12 @@ import AtSessionMenu from '@/renderer/components/chat/AtSessionMenu';
 import BtwOverlay from '@/renderer/components/chat/BtwOverlay';
 import { useInputFocusRing } from '@/renderer/hooks/chat/useInputFocusRing';
 import SlashCommandMenu, { type SlashCommandMenuItem } from '@/renderer/components/chat/SlashCommandMenu';
+import CustomCommandsModal from '@/renderer/components/chat/CustomCommandsModal';
+import {
+  loadCustomSlashCommands,
+  subscribeCustomSlashCommands,
+  type CustomSlashCommand,
+} from '@/renderer/utils/chat/customCommands';
 import { useBtwCommand } from '@/renderer/components/chat/BtwOverlay/useBtwCommand';
 import { getFuzzyMatchIndices, useSlashCommandController } from '@/renderer/hooks/chat/useSlashCommandController';
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
@@ -603,8 +609,26 @@ const SendBox: React.FC<{
     });
   }, [allAtFileQueries, selectedWorkspaceItems]);
 
+  const [customSlashCommands, setCustomSlashCommands] = useState<CustomSlashCommand[]>(() =>
+    loadCustomSlashCommands()
+  );
+  const [customCommandsModalOpen, setCustomCommandsModalOpen] = useState(false);
+
+  useEffect(() => {
+    return subscribeCustomSlashCommands(() => {
+      setCustomSlashCommands(loadCustomSlashCommands());
+    });
+  }, []);
+
   const builtinSlashCommands = useMemo<SlashCommandItem[]>(() => {
     const commands: SlashCommandItem[] = [];
+    commands.push({
+      name: 'perintah',
+      description: 'Buka & atur pustaka perintah cepat kustom (/bid, /ringkas, dll.)',
+      hint: 'Sorbit',
+      kind: 'builtin',
+      source: 'builtin',
+    });
     if (enableBtw) {
       commands.push({
         name: 'btw',
@@ -653,16 +677,34 @@ const SendBox: React.FC<{
     );
   }, [loadedSkills, skillIndex, t]);
 
-  // Priority on name collisions: builtin > ACP agent commands > session skills.
+  const customSlashItems = useMemo<SlashCommandItem[]>(
+    () =>
+      customSlashCommands.map((cmd) => ({
+        name: cmd.name,
+        description: cmd.description,
+        hint: 'Kustom',
+        kind: 'template',
+        source: 'builtin',
+        selectionBehavior: 'insert',
+      })),
+    [customSlashCommands]
+  );
+
+  // Priority on name collisions: builtin > custom Sorbit templates > ACP agent commands > session skills.
   const mergedSlashCommands = useMemo(
-    () => mergeSlashCommands(builtinSlashCommands, slash_commands, skillSlashCommands),
-    [builtinSlashCommands, slash_commands, skillSlashCommands]
+    () => mergeSlashCommands([...builtinSlashCommands, ...customSlashItems], slash_commands, skillSlashCommands),
+    [builtinSlashCommands, customSlashItems, slash_commands, skillSlashCommands]
   );
 
   const slashController = useSlashCommandController({
     input,
     commands: mergedSlashCommands,
     onExecuteBuiltin: (name) => {
+      if (name === 'perintah') {
+        setCustomCommandsModalOpen(true);
+        setInput('');
+        return;
+      }
       if (name === 'copy') {
         const lastAssistantText = getLastAssistantText(messageList, Boolean(loading));
         if (!lastAssistantText) {
@@ -684,6 +726,11 @@ const SendBox: React.FC<{
       setInput('');
     },
     onSelectTemplate: (name) => {
+      const custom = customSlashCommands.find((cmd) => cmd.name === name);
+      if (custom) {
+        setInput(custom.prompt);
+        return;
+      }
       setInput(`/${name} `);
     },
   });
@@ -2139,6 +2186,17 @@ const SendBox: React.FC<{
               <span className='sendbox-left-tool-group'>
                 {renderedTools}
                 {draftActionButton}
+                <Tooltip content='Pustaka Perintah Cepat (/perintah)'>
+                  <button
+                    type='button'
+                    aria-label='Pustaka Perintah Cepat'
+                    data-testid='sendbox-custom-commands-btn'
+                    className='inline-flex items-center justify-center w-28px h-28px rd-full border border-solid border-[var(--color-border-2)] bg-fill-2 text-t-secondary hover:text-t-primary hover:bg-fill-3 cursor-pointer text-12px font-mono font-600'
+                    onClick={() => setCustomCommandsModalOpen(true)}
+                  >
+                    /
+                  </button>
+                </Tooltip>
               </span>
             </div>
           )}
@@ -2244,6 +2302,17 @@ const SendBox: React.FC<{
               <span className='sendbox-left-tool-group'>
                 {renderedTools}
                 {draftActionButton}
+                <Tooltip content='Pustaka Perintah Cepat (/perintah)'>
+                  <button
+                    type='button'
+                    aria-label='Pustaka Perintah Cepat'
+                    data-testid='sendbox-custom-commands-btn'
+                    className='inline-flex items-center justify-center w-28px h-28px rd-full border border-solid border-[var(--color-border-2)] bg-fill-2 text-t-secondary hover:text-t-primary hover:bg-fill-3 cursor-pointer text-12px font-mono font-600'
+                    onClick={() => setCustomCommandsModalOpen(true)}
+                  >
+                    /
+                  </button>
+                </Tooltip>
               </span>
             </div>
             <div className='sendbox-actions flex items-center gap-6px'>
@@ -2255,6 +2324,13 @@ const SendBox: React.FC<{
           </div>
         )}
       </div>
+      <CustomCommandsModal
+        visible={customCommandsModalOpen}
+        onClose={() => setCustomCommandsModalOpen(false)}
+        onUsePrompt={(prompt) => {
+          setInput(input.trim() ? `${input.trimEnd()}\n${prompt}` : prompt);
+        }}
+      />
     </div>
   );
 };

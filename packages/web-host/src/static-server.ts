@@ -30,6 +30,7 @@ import { INBOX_API_PREFIX, layaniInboxApi } from './inbox.js';
 import { CATATAN_API, defaultCatatanVault, layaniCatatanApi } from './memori.js';
 import { layaniNotifikasiApi, NOTIFIKASI_API_PREFIX } from './notifikasi.js';
 import { layaniOtomatisasiApi, OTOMATISASI_API_PREFIX } from './otomatisasi.js';
+import { layaniTugasApi, TUGAS_API_PREFIX } from './tugas.js';
 import { TIM_API_PREFIX, layaniTimApi } from './tim.js';
 
 const gzipAsync = promisify(gzip);
@@ -350,6 +351,13 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
         await layaniOtomatisasiApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, {
           vaultDir,
         });
+        return;
+      }
+
+      // /tugas-api/* — papan tugas & fokus harian Bos yang tersinkron ke memori vault (wajib sudah masuk).
+      if (req.url.startsWith(TUGAS_API_PREFIX)) {
+        const vaultDir = opts.catatanVault || defaultCatatanVault();
+        await layaniTugasApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, vaultDir);
         return;
       }
 

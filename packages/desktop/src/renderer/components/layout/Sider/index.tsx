@@ -13,6 +13,7 @@ import {
   SiderScheduledEntry,
   SiderAssistantEntry,
   SiderCatatanEntry,
+  SiderTugasEntry,
   SiderOtomatisasiEntry,
 } from './SiderNav';
 import SiderFooter from './SiderFooter';
@@ -77,6 +78,17 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
     cleanupSiderTooltips();
     blurActiveElement();
     Promise.resolve(navigate('/otomatisasi')).catch((error) => {
+      console.error('Navigation failed:', error);
+    });
+    if (onSessionClick) {
+      onSessionClick();
+    }
+  };
+
+  const handleTugasClick = () => {
+    cleanupSiderTooltips();
+    blurActiveElement();
+    Promise.resolve(navigate('/tugas')).catch((error) => {
       console.error('Navigation failed:', error);
     });
     if (onSessionClick) {
@@ -244,6 +256,14 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
               collapsed={collapsed}
               siderTooltipProps={siderTooltipProps}
               onClick={handleCatatanClick}
+            />
+            {/* Tugas Harian nav entry */}
+            <SiderTugasEntry
+              isMobile={isMobile}
+              isActive={pathname === '/tugas'}
+              collapsed={collapsed}
+              siderTooltipProps={siderTooltipProps}
+              onClick={handleTugasClick}
             />
             {/* Pusat Otomatisasi nav entry */}
             <SiderOtomatisasiEntry

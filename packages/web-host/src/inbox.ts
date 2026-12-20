@@ -14,6 +14,7 @@ import { type IncomingMessage, type ServerResponse } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { sudahMasuk } from './cadangan.js';
+import { bacaDaftarTugas } from './tugas.js';
 
 export const INBOX_API_PREFIX = '/inbox-api/';
 
@@ -40,6 +41,10 @@ export type RingkasanInbox = {
   memoriUsulan: {
     menunggu: number;
     contoh: Array<{ id: string; ringkasan: string }>;
+  };
+  tugasAktif?: {
+    jumlah: number;
+    contoh: Array<{ id: string; judul: string; prioritas: string }>;
   };
 };
 
@@ -141,15 +146,21 @@ export async function layaniInboxApi(
 
   const sub = url.pathname.slice(INBOX_API_PREFIX.length);
   if (sub === 'ringkasan') {
-    const [freelance, memoriUsulan] = await Promise.all([
+    const [freelance, memoriUsulan, daftarTugas] = await Promise.all([
       bacaFreelanceHarian(freelanceLaporanPath),
       bacaUsulanMemoriMenunggu(vaultDir),
+      bacaDaftarTugas(vaultDir),
     ]);
+    const aktifTugas = daftarTugas.filter((t) => !t.selesai);
     const payload: RingkasanInbox = {
       ok: true,
       waktuDiambil: Date.now(),
       freelance,
       memoriUsulan,
+      tugasAktif: {
+        jumlah: aktifTugas.length,
+        contoh: aktifTugas.slice(0, 3).map((t) => ({ id: t.id, judul: t.judul, prioritas: t.prioritas })),
+      },
     };
     kirimJson(res, 200, payload);
     return;

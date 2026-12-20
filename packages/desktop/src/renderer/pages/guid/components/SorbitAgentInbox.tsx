@@ -26,6 +26,10 @@ type RingkasanInbox = {
     menunggu: number;
     contoh: Array<{ id: string; ringkasan: string }>;
   };
+  tugasAktif?: {
+    jumlah: number;
+    contoh: Array<{ id: string; judul: string; prioritas: string }>;
+  };
 };
 
 interface SorbitAgentInboxProps {
@@ -68,12 +72,14 @@ const SorbitAgentInbox: React.FC<SorbitAgentInboxProps> = ({ onPickPrompt }) => 
 
   const jumlahProyek = data.freelance.pilihan.length;
   const jumlahUsulan = data.memoriUsulan.menunggu;
+  const jumlahTugas = data.tugasAktif?.jumlah ?? 0;
   const adaBalasan = data.freelance.adaBalasanBid;
 
-  if (jumlahProyek === 0 && jumlahUsulan === 0 && !adaBalasan) return null;
+  if (jumlahProyek === 0 && jumlahUsulan === 0 && jumlahTugas === 0 && !adaBalasan) return null;
 
   const ringkasHeader: string[] = [];
   if (adaBalasan) ringkasHeader.push('Balasan bid baru');
+  if (jumlahTugas > 0) ringkasHeader.push(`${jumlahTugas} tugas aktif`);
   if (jumlahProyek > 0) ringkasHeader.push(`${jumlahProyek} proyek hari ini`);
   if (jumlahUsulan > 0) ringkasHeader.push(`${jumlahUsulan} usulan memori`);
 
@@ -187,6 +193,25 @@ const SorbitAgentInbox: React.FC<SorbitAgentInboxProps> = ({ onPickPrompt }) => 
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {jumlahTugas > 0 && (
+            <div className='flex items-center justify-between gap-8px px-10px py-8px rd-10px bg-fill-1 border border-solid border-[var(--color-border-2)]'>
+              <div className='min-w-0'>
+                <div className='text-12px font-600 text-t-primary'>{jumlahTugas} tugas fokus aktif</div>
+                {data.tugasAktif?.contoh[0] && (
+                  <div className='text-11px text-t-secondary truncate'>{data.tugasAktif.contoh[0].judul}</div>
+                )}
+              </div>
+              <button
+                type='button'
+                className='shrink-0 px-10px py-5px rd-999px border-none text-11px font-500 text-white cursor-pointer'
+                style={{ backgroundColor: 'rgb(var(--primary-6))' }}
+                onClick={() => void navigate('/tugas')}
+              >
+                Buka Tugas
+              </button>
             </div>
           )}
 

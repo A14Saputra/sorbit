@@ -34,6 +34,11 @@ import {
   subscribeReadAloud,
   toggleReadAloud,
 } from '@/renderer/utils/chat/readAloud';
+import {
+  downloadMarkdownFile,
+  downloadPrintableHtmlFile,
+  shareMessageContent,
+} from '@/renderer/utils/chat/exportMessage';
 import { emitter } from '@/renderer/utils/emitter';
 import SaveToMemoryModal from '@/renderer/components/chat/SaveToMemoryModal';
 import { isForkEnabled } from '@/common/chat/forkConversation';
@@ -368,6 +373,81 @@ const MessageText: React.FC<{
     </Tooltip>
   ) : null;
 
+  const handleShareMessage = async () => {
+    try {
+      const outcome = await shareMessageContent(getMessageActionText());
+      if (outcome === 'copied') {
+        Message.success('Teks disalin — siap ditempel ke WhatsApp/Telegram');
+      }
+    } catch {
+      Message.error('Gagal membagikan pesan.');
+    }
+  };
+
+  const handleExportMd = () => {
+    const file = downloadMarkdownFile(getMessageActionText());
+    Message.success(`Mengunduh ${file}`);
+  };
+
+  const handleExportHtml = () => {
+    const file = downloadPrintableHtmlFile(getMessageActionText());
+    Message.success(`Mengunduh ${file} (buka untuk cetak/simpan PDF)`);
+  };
+
+  const shareSvg = (
+    <svg width='14' height='14' viewBox='0 0 24 24' fill='none' aria-hidden='true'>
+      <circle cx='18' cy='5' r='3' stroke='currentColor' strokeWidth='1.8' />
+      <circle cx='6' cy='12' r='3' stroke='currentColor' strokeWidth='1.8' />
+      <circle cx='18' cy='19' r='3' stroke='currentColor' strokeWidth='1.8' />
+      <path d='M8.6 10.7l6.8-4.4M8.6 13.3l6.8 4.4' stroke='currentColor' strokeWidth='1.8' strokeLinecap='round' />
+    </svg>
+  );
+
+  const exportSvg = (
+    <svg width='14' height='14' viewBox='0 0 24 24' fill='none' aria-hidden='true'>
+      <path d='M12 4v11m0 0-4-4m4 4 4-4' stroke='currentColor' strokeWidth='1.8' strokeLinecap='round' strokeLinejoin='round' />
+      <path d='M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2' stroke='currentColor' strokeWidth='1.8' strokeLinecap='round' strokeLinejoin='round' />
+    </svg>
+  );
+
+  const exportMenu = (
+    <Menu>
+      <Menu.Item key='md' onClick={handleExportMd}>
+        Unduh Markdown (.md)
+      </Menu.Item>
+      <Menu.Item key='html' onClick={handleExportHtml}>
+        Unduh Dokumen Siap Cetak / PDF (.html)
+      </Menu.Item>
+    </Menu>
+  );
+
+  const shareButton = !isUserMessage && !contextResetNotice ? (
+    <Tooltip content='Bagikan jawaban'>
+      <div
+        className='p-4px rd-4px cursor-pointer hover:bg-3 transition-colors opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'
+        onClick={() => void handleShareMessage()}
+        style={{ lineHeight: 0, color: iconColors.secondary }}
+        data-testid='message-share-button'
+      >
+        {shareSvg}
+      </div>
+    </Tooltip>
+  ) : null;
+
+  const exportButton = !isUserMessage && !contextResetNotice ? (
+    <Dropdown trigger='click' position='bl' droplist={exportMenu}>
+      <Tooltip content='Ekspor jawaban'>
+        <div
+          className='p-4px rd-4px cursor-pointer hover:bg-3 transition-colors opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'
+          style={{ lineHeight: 0, color: iconColors.secondary }}
+          data-testid='message-export-button'
+        >
+          {exportSvg}
+        </div>
+      </Tooltip>
+    </Dropdown>
+  ) : null;
+
   const saveMemoryButton = !contextResetNotice ? (
     <Tooltip content='Simpan ke Memori'>
       <div
@@ -570,6 +650,8 @@ const MessageText: React.FC<{
           >
             {copyButton}
             {readAloudButton}
+            {shareButton}
+            {exportButton}
             {saveMemoryButton}
             {forkButton}
             {message.created_at && (
@@ -605,6 +687,25 @@ const MessageText: React.FC<{
                 <span>{isSpeakingThis ? 'Berhenti' : 'Bacakan'}</span>
               </button>
             )}
+            <button
+              type='button'
+              className='inline-flex items-center gap-4px px-6px py-2px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-65 active:opacity-100 active:bg-fill-2'
+              onClick={() => void handleShareMessage()}
+              data-testid='message-share-mobile-button'
+            >
+              {shareSvg}
+              <span>Bagikan</span>
+            </button>
+            <Dropdown trigger='click' position='tl' droplist={exportMenu}>
+              <button
+                type='button'
+                className='inline-flex items-center gap-4px px-6px py-2px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-65 active:opacity-100 active:bg-fill-2'
+                data-testid='message-export-mobile-button'
+              >
+                {exportSvg}
+                <span>Ekspor</span>
+              </button>
+            </Dropdown>
           </div>
         )}
       </div>
