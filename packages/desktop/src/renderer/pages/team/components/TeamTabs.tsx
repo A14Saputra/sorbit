@@ -311,67 +311,67 @@ const TeamTabs: React.FC<TeamTabsProps> = ({ onTabClick, pendingCounts, warmingU
       className='relative shrink-0 bg-1 border-t border-x border-b border-solid border-[color:var(--border-base)]'
     >
       <div className='relative flex items-stretch min-h-48px'>
-        {/* 可横向滚动的成员胶囊列表 */}
-        <div
-          ref={tabsContainerRef}
-          className='flex items-center gap-6px flex-1 min-w-0 overflow-x-auto overflow-y-hidden py-8px px-12px [scrollbar-width:none]'
-        >
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            modifiers={[restrictToHorizontalAxis]}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
-            onDragCancel={handleDragCancel}
+        {/* Wrapper relatif khusus area scroll supaya fade kiri/kanan presisi dan menyatu dengan var(--bg-1) */}
+        <div className='relative flex-1 min-w-0 flex items-stretch'>
+          <div
+            ref={tabsContainerRef}
+            className='flex items-center gap-6px flex-1 min-w-0 overflow-x-auto overflow-y-hidden py-8px px-12px [scrollbar-width:none]'
           >
-            <SortableContext items={sortableIds} strategy={horizontalListSortingStrategy}>
-              {assistants.map((assistant) => {
-                const statusInfo = statusMap.get(assistant.slot_id);
-                return (
-                  <TeamTabView
-                    key={assistant.slot_id}
-                    slot_id={assistant.slot_id}
-                    assistant_name={assistant.assistant_name}
-                    assistant_backend={assistant.assistant_backend}
-                    icon={assistant.icon}
-                    conversation_id={assistant.conversation_id}
-                    isActive={assistant.slot_id === activeSlotId}
-                    status={statusInfo?.status ?? assistant.status}
-                    isLeader={assistant.role === 'leader'}
-                    warmupFailed={failedSlotIds?.has(assistant.slot_id) ?? false}
-                    color={colorOf(assistant.slot_id)}
-                    pendingCount={pendingCounts?.get(assistant.slot_id) ?? 0}
-                    dragActive={dragActive}
-                    onSwitch={(slot_id) => {
-                      switchTab(slot_id);
-                      onTabClick?.(slot_id);
-                    }}
-                    onRename={
-                      renameAssistant && !memberOpsDisabled ? (sid, name) => void renameAssistant(sid, name) : undefined
-                    }
-                    onRemove={removeAssistant && !memberOpsDisabled ? (sid) => void removeAssistant(sid) : undefined}
-                  />
-                );
-              })}
-            </SortableContext>
-          </DndContext>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              modifiers={[restrictToHorizontalAxis]}
+              onDragStart={handleDragStart}
+              onDragEnd={handleDragEnd}
+              onDragCancel={handleDragCancel}
+            >
+              <SortableContext items={sortableIds} strategy={horizontalListSortingStrategy}>
+                {assistants.map((assistant) => {
+                  const statusInfo = statusMap.get(assistant.slot_id);
+                  return (
+                    <TeamTabView
+                      key={assistant.slot_id}
+                      slot_id={assistant.slot_id}
+                      assistant_name={assistant.assistant_name}
+                      assistant_backend={assistant.assistant_backend}
+                      icon={assistant.icon}
+                      conversation_id={assistant.conversation_id}
+                      isActive={assistant.slot_id === activeSlotId}
+                      status={statusInfo?.status ?? assistant.status}
+                      isLeader={assistant.role === 'leader'}
+                      warmupFailed={failedSlotIds?.has(assistant.slot_id) ?? false}
+                      color={colorOf(assistant.slot_id)}
+                      pendingCount={pendingCounts?.get(assistant.slot_id) ?? 0}
+                      dragActive={dragActive}
+                      onSwitch={(slot_id) => {
+                        switchTab(slot_id);
+                        onTabClick?.(slot_id);
+                      }}
+                      onRename={
+                        renameAssistant && !memberOpsDisabled
+                          ? (sid, name) => void renameAssistant(sid, name)
+                          : undefined
+                      }
+                      onRemove={removeAssistant && !memberOpsDisabled ? (sid) => void removeAssistant(sid) : undefined}
+                    />
+                  );
+                })}
+              </SortableContext>
+            </DndContext>
+          </div>
+          {showLeftFade && (
+            <div
+              className='pointer-events-none absolute start-0 top-0 bottom-0 w-24px z-10'
+              style={{ background: 'linear-gradient(90deg, var(--bg-1), transparent)' }}
+            />
+          )}
+          {showRightFade && (
+            <div
+              className='pointer-events-none absolute end-0 top-0 bottom-0 w-24px z-10'
+              style={{ background: 'linear-gradient(270deg, var(--bg-1), transparent)' }}
+            />
+          )}
         </div>
-        {/* 两侧渐隐提示「还有更多」，只覆盖滚动区、不盖固定的添加入口 */}
-        {showLeftFade && (
-          <div
-            className='pointer-events-none absolute start-0 top-0 bottom-0 w-28px z-10'
-            style={{ background: 'linear-gradient(90deg, var(--color-bg-1), transparent)' }}
-          />
-        )}
-        {showRightFade && (
-          <div
-            className='pointer-events-none absolute top-0 bottom-0 w-28px z-10'
-            style={{
-              right: 'var(--team-add-w, 132px)',
-              background: 'linear-gradient(270deg, var(--color-bg-1), transparent)',
-            }}
-          />
-        )}
         {/* 固定在最右、不随列表滚动的「添加成员」；左侧一根分隔线与成员列表隔开，按钮本身无边框。 */}
         {addAssistant ? (
           <div className='flex items-center shrink-0 border-s border-solid border-[color:var(--border-base)] px-8px'>

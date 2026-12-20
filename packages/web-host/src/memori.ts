@@ -16,6 +16,20 @@ import { sudahMasuk } from './cadangan.js';
 
 export const CATATAN_API = '/catatan-api/';
 export const DEFAULT_MEMORI_INTI_PATH = '00-Memori-Inti.md';
+const USULAN_MEMORI_PATH = '90-Sistem/Usulan-Memori.json';
+
+export type UsulanMemoriItem = {
+  id: string;
+  ringkasan: string;
+  sumber: string;
+  tanggal: number;
+  status: 'menunggu' | 'disetujui' | 'diabaikan';
+};
+
+type PenyimpananUsulanMemori = {
+  terakhirDisaring: number;
+  usulan: UsulanMemoriItem[];
+};
 
 const CATATAN_MAX_BYTES = 2 * 1024 * 1024;
 const MEMORI_INTI_KANDIDAT = ['00-Memori-Inti.md', '90-Sistem/Memori Inti.md'];
@@ -741,5 +755,209 @@ export async function layaniCatatanApi(
     return;
   }
 
+  if (aksi === 'usulan' && req.method === 'GET') {
+    const data = await bacaPenyimpananUsulan(vaultDir);
+    kirimJson(res, 200, {
+      ok: true,
+      terakhirDisaring: data.terakhirDisaring,
+      usulan: data.usulan.filter((u) => u.status === 'menunggu'),
+    });
+    return;
+  }
+
+  if (aksi === 'usulan/saring' && req.method === 'POST') {
+    try {
+      const hasil = await saringUsulanMemori(vaultDir);
+      kirimJson(res, 200, {
+        ok: true,
+        ditambahkan: hasil.ditambahkan,
+        terakhirDisaring: hasil.data.terakhirDisaring,
+        usulan: hasil.data.usulan.filter((u) => u.status === 'menunggu'),
+      });
+    } catch {
+      kirimJson(res, 500, { error: 'GAGAL_SARING_USULAN' });
+    }
+    return;
+  }
+
+  if (aksi === 'usulan/setujui' && req.method === 'POST') {
+    let badan: { id?: string };
+    try {
+      badan = JSON.parse(await bacaBadan(req)) as { id?: string };
+    } catch {
+      kirimJson(res, 400, { error: 'BADAN_BURUK' });
+      return;
+    }
+    const id = typeof badan.id === 'string' ? badan.id.trim() : '';
+    if (!id) {
+      kirimJson(res, 400, { error: 'ID_KOSONG' });
+      return;
+    }
+    const hasil = await setujuiUsulanMemori(vaultDir, id);
+    if (!hasil) {
+      kirimJson(res, 404, { error: 'USULAN_TIDAK_DITEMUKAN' });
+      return;
+    }
+    kirimJson(res, 200, { ok: true, usulan: hasil });
+    return;
+  }
+
+  if (aksi === 'usulan/abaikan' && req.method === 'POST') {
+    let badan: { id?: string };
+    try {
+      badan = JSON.parse(await bacaBadan(req)) as { id?: string };
+    } catch {
+      kirimJson(res, 400, { error: 'BADAN_BURUK' });
+      return;
+    }
+    const id = typeof badan.id === 'string' ? badan.id.trim() : '';
+    if (!id) {
+      kirimJson(res, 400, { error: 'ID_KOSONG' });
+      return;
+    }
+    const ok = await abaikanUsulanMemori(vaultDir, id);
+    kirimJson(res, ok ? 200 : 404, ok ? { ok: true } : { error: 'USULAN_TIDAK_DITEMUKAN' });
+    return;
+  }
+
   kirimJson(res, 404, { error: 'AKSI_TIDAK_DIKENAL' });
+}
+
+const SINYAL_USULAN_RE =
+  /\b(saya mau|jangan pernah|selalu|preferensi|aturan|keputusan|target|fokus|prioritas|proyek baru|gunakan|wajib|panggil saya|jadwal|rutin)\b/i;
+
+function normalisasiBanding(teks: string): string {
+  return teks
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+async function bacaPenyimpananUsulan(vaultDir: string): Promise<PenyimpananUsulanMemori> {
+  const abs = catatanPath(vaultDir, USULAN_MEMORI_PATH);
+  if (!abs) return { terakhirDisaring: 0, usulan: [] };
+  try {
+    const raw = await fs.readFile(abs, 'utf8');
+    const parsed = JSON.parse(raw) as Partial<PenyimpananUsulanMemori>;
+    return {
+      terakhirDisaring: typeof parsed.terakhirDisaring === 'number' ? parsed.terakhirDisaring : 0,
+      usulan: Array.isArray(parsed.usulan) ? parsed.usulan : [],
+    };
+  } catch {
+    return { terakhirDisaring: 0, usulan: [] };
+  }
+}
+
+async function simpanPenyimpananUsulan(vaultDir: string, data: PenyimpananUsulanMemori): Promise<void> {
+  const abs = catatanPath(vaultDir, USULAN_MEMORI_PATH);
+  if (!abs) return;
+  await fs.mkdir(path.dirname(abs), { recursive: true });
+  await fs.writeFile(abs, JSON.stringify(data, null, 2), 'utf8');
+}
+
+export async function saringUsulanMemori(
+  vaultDir: string
+): Promise<{ ditambahkan: number; data: PenyimpananUsulanMemori }> {
+  const penyimpanan = await bacaPenyimpananUsulan(vaultDir);
+  const batasWaktu = Date.now() - 7 * 24 * 60 * 60 * 1000;
+
+  let teksInti = '';
+  for (const kandidat of MEMORI_INTI_KANDIDAT) {
+    const abs = catatanPath(vaultDir, kandidat);
+    if (!abs) continue;
+    try {
+      teksInti = await fs.readFile(abs, 'utf8');
+      break;
+    } catch {
+      // Lanjut kandidat berikutnya
+    }
+  }
+  const intiNorm = normalisasiBanding(teksInti);
+  const sudahAda = new Set(penyimpanan.usulan.map((u) => normalisasiBanding(u.ringkasan)));
+
+  const berkasList = (await daftarBerkasCatatan(vaultDir)).filter(
+    (b) =>
+      b.diubah >= batasWaktu &&
+      (b.path.startsWith('50-Percakapan/') || b.path.startsWith('00-Masuk/')) &&
+      !MEMORI_INTI_KANDIDAT.includes(b.path)
+  );
+
+  let ditambahkan = 0;
+  for (const berkas of berkasList.slice(0, 20)) {
+    if (ditambahkan >= 10) break;
+    const abs = catatanPath(vaultDir, berkas.path);
+    if (!abs) continue;
+    let isi = '';
+    try {
+      isi = await fs.readFile(abs, 'utf8');
+    } catch {
+      continue;
+    }
+    const bersih = isi.replace(FRONTMATTER_RE, '').replace(MEMORI_MARKER_RE, '');
+    for (const barisMentah of bersih.split(/\r?\n/)) {
+      if (ditambahkan >= 10) break;
+      const baris = barisMentah
+        .replace(/^[-*•>\d.)\s]+/, '')
+        .replace(/\*\*|__|`/g, '')
+        .trim();
+      if (baris.length < 24 || baris.length > 220) continue;
+      if (baris.startsWith('#') || baris.startsWith('|') || baris.startsWith('http')) continue;
+      if (!SINYAL_USULAN_RE.test(baris)) continue;
+      const norm = normalisasiBanding(baris);
+      if (norm.length < 20 || sudahAda.has(norm) || (intiNorm && intiNorm.includes(norm.slice(0, 48)))) continue;
+
+      sudahAda.add(norm);
+      penyimpanan.usulan.unshift({
+        id: `u-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        ringkasan: baris,
+        sumber: berkas.path,
+        tanggal: Date.now(),
+        status: 'menunggu',
+      });
+      ditambahkan += 1;
+    }
+  }
+
+  penyimpanan.terakhirDisaring = Date.now();
+  penyimpanan.usulan = penyimpanan.usulan.slice(0, 60);
+  await simpanPenyimpananUsulan(vaultDir, penyimpanan);
+  return { ditambahkan, data: penyimpanan };
+}
+
+export async function setujuiUsulanMemori(vaultDir: string, id: string): Promise<UsulanMemoriItem | null> {
+  const penyimpanan = await bacaPenyimpananUsulan(vaultDir);
+  const target = penyimpanan.usulan.find((u) => u.id === id && u.status === 'menunggu');
+  if (!target) return null;
+
+  const absInti = catatanPath(vaultDir, DEFAULT_MEMORI_INTI_PATH);
+  if (!absInti || !(await pastikanDalamVault(vaultDir, absInti))) return null;
+
+  let isiInti = '';
+  try {
+    isiInti = await fs.readFile(absInti, 'utf8');
+  } catch {
+    isiInti = '# Memori Inti\n';
+  }
+
+  const tanggalStr = new Date().toISOString().slice(0, 10);
+  const barisBaru = `- [${tanggalStr}] ${target.ringkasan}`;
+  const headerBagian = '## Fakta & Keputusan Terverifikasi';
+  const isiBaru = isiInti.includes(headerBagian)
+    ? `${isiInti.trimEnd()}\n${barisBaru}\n`
+    : `${isiInti.trimEnd()}\n\n${headerBagian}\n\n${barisBaru}\n`;
+
+  await fs.writeFile(absInti, isiBaru, 'utf8');
+  target.status = 'disetujui';
+  await simpanPenyimpananUsulan(vaultDir, penyimpanan);
+  cacheIndeks.delete(path.resolve(vaultDir));
+  return target;
+}
+
+export async function abaikanUsulanMemori(vaultDir: string, id: string): Promise<boolean> {
+  const penyimpanan = await bacaPenyimpananUsulan(vaultDir);
+  const target = penyimpanan.usulan.find((u) => u.id === id && u.status === 'menunggu');
+  if (!target) return false;
+  target.status = 'diabaikan';
+  await simpanPenyimpananUsulan(vaultDir, penyimpanan);
+  return true;
 }

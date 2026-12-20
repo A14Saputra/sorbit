@@ -11,6 +11,7 @@ import MarkdownView from '@renderer/components/Markdown';
 
 type Berkas = { path: string; diubah: number; ringkas?: string };
 type HasilCari = { path: string; judul: string; diubah: number; cuplikan: string; skor: number };
+type UsulanMemori = { id: string; ringkasan: string; sumber: string; tanggal: number; status: string };
 type KategoriTab = 'catatan' | 'percakapan' | 'sistem' | 'arsip';
 
 const MEMORI_INTI_PATH = '00-Memori-Inti.md';
@@ -75,6 +76,9 @@ const CatatanPage: React.FC = () => {
   const [judulBaru, setJudulBaru] = useState('');
   const [menyimpanJudul, setMenyimpanJudul] = useState(false);
 
+  const [usulanList, setUsulanList] = useState<UsulanMemori[]>([]);
+  const [menyaringUsulan, setMenyaringUsulan] = useState(false);
+
   const muatDaftar = useCallback(async () => {
     try {
       const r = await fetch('/catatan-api/daftar', { cache: 'no-store' });
@@ -88,9 +92,80 @@ const CatatanPage: React.FC = () => {
     }
   }, []);
 
+  const muatUsulan = useCallback(async () => {
+    try {
+      const r = await fetch('/catatan-api/usulan', { cache: 'no-store' });
+      if (!r.ok) return;
+      const data = (await r.json()) as { usulan?: UsulanMemori[] };
+      if (Array.isArray(data.usulan)) setUsulanList(data.usulan);
+    } catch {
+      // Abaikan bila server belum mendukung endpoint usulan
+    }
+  }, []);
+
+  const jalankanSaringUsulan = useCallback(async () => {
+    setMenyaringUsulan(true);
+    try {
+      const r = await fetch('/catatan-api/usulan/saring', { method: 'POST' });
+      if (!r.ok) {
+        Message.error('Gagal menyaring usulan memori.');
+        return;
+      }
+      const data = (await r.json()) as { ditambahkan?: number; usulan?: UsulanMemori[] };
+      if (Array.isArray(data.usulan)) setUsulanList(data.usulan);
+      Message.success(
+        data.ditambahkan && data.ditambahkan > 0
+          ? `Ditemukan ${data.ditambahkan} usulan fakta baru untuk Memori Inti.`
+          : 'Tidak ada fakta baru yang belum tercatat.'
+      );
+    } catch {
+      Message.error('Tidak bisa terhubung ke layanan penyaring memori.');
+    } finally {
+      setMenyaringUsulan(false);
+    }
+  }, []);
+
+  const setujuiUsulan = useCallback(
+    async (id: string) => {
+      try {
+        const r = await fetch('/catatan-api/usulan/setujui', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id }),
+        });
+        if (!r.ok) {
+          Message.error('Gagal menyetujui usulan.');
+          return;
+        }
+        setUsulanList((prev) => prev.filter((item) => item.id !== id));
+        Message.success('Ditambahkan ke Memori Inti.');
+        void muatDaftar();
+      } catch {
+        Message.error('Gagal menyimpan ke Memori Inti.');
+      }
+    },
+    [muatDaftar]
+  );
+
+  const abaikanUsulan = useCallback(async (id: string) => {
+    try {
+      const r = await fetch('/catatan-api/usulan/abaikan', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id }),
+      });
+      if (r.ok) {
+        setUsulanList((prev) => prev.filter((item) => item.id !== id));
+      }
+    } catch {
+      Message.error('Gagal mengabaikan usulan.');
+    }
+  }, []);
+
   useEffect(() => {
     void muatDaftar();
-  }, [muatDaftar]);
+    void muatUsulan();
+  }, [muatDaftar, muatUsulan]);
 
   const buka = useCallback(
     async (jalur: string, modeUbah = false) => {
@@ -491,7 +566,7 @@ const CatatanPage: React.FC = () => {
             <div className='flex items-center gap-8px'>
               <span
                 className='size-30px rd-8px inline-flex items-center justify-center shrink-0'
-                style={{ background: 'var(--color-primary-6)', color: '#fff' }}
+                style={{ background: 'rgb(var(--primary-6))', color: '#fff' }}
               >
                 <Notebook theme='outline' size='16' fill='currentColor' />
               </span>
@@ -500,7 +575,7 @@ const CatatanPage: React.FC = () => {
                   <span className='text-14px font-[600] text-t-primary'>Memori Inti</span>
                   <span
                     className='text-11px px-6px py-1px rd-999px font-[500]'
-                    style={{ background: 'var(--color-fill-2)', color: 'var(--color-primary-6)' }}
+                    style={{ background: 'var(--color-fill-2)', color: 'rgb(var(--primary-6))' }}
                   >
                     Selalu diingat AI
                   </span>
@@ -512,6 +587,46 @@ const CatatanPage: React.FC = () => {
                 </div>
               </div>
             </div>
+          </div>
+
+          {/* Panel Auto-Distill: Usulan Memori Baru */}
+          <div className='p-12px rd-12px border border-solid border-[var(--color-border-2)] bg-fill-1 flex flex-col gap-8px'>
+            <div className='flex items-center justify-between gap-8px flex-wrap'>
+              <div>
+                <div className='text-13px font-[600] text-t-primary'>
+                  Belajar Otomatis (Usulan Memori{usulanList.length > 0 ? ` · ${usulanList.length}` : ''})
+                </div>
+                <div className='text-11px text-t-secondary'>
+                  Menyaring fakta & keputusan penting dari obrolan terbaru untuk disetujui masuk ke Memori Inti.
+                </div>
+              </div>
+              <Button size='mini' type='secondary' loading={menyaringUsulan} onClick={() => void jalankanSaringUsulan()}>
+                Saring Sekarang
+              </Button>
+            </div>
+            {usulanList.length > 0 && (
+              <div className='flex flex-col gap-6px'>
+                {usulanList.slice(0, 6).map((u) => (
+                  <div
+                    key={u.id}
+                    className='flex items-start justify-between gap-8px px-10px py-8px rd-10px bg-fill-2 border border-solid border-[var(--color-border-2)]'
+                  >
+                    <div className='min-w-0 flex-1'>
+                      <div className='text-12px text-t-primary leading-snug'>{u.ringkasan}</div>
+                      <div className='text-10px text-t-tertiary mt-2px truncate'>Dari: {label(u.sumber)}</div>
+                    </div>
+                    <div className='flex items-center gap-4px shrink-0'>
+                      <Button size='mini' type='primary' onClick={() => void setujuiUsulan(u.id)}>
+                        Setujui
+                      </Button>
+                      <Button size='mini' type='text' onClick={() => void abaikanUsulan(u.id)}>
+                        Abaikan
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Kolom Pencarian */}

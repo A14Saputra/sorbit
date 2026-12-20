@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 import useSWR, { useSWRConfig } from 'swr';
 import { useAuth } from '@renderer/hooks/context/AuthContext';
-import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
 import { ipcBridge } from '@/common';
 import type { ITeamSlotWork, TeamAssistant, TeamContextResetAvailability, TTeam } from '@/common/types/team/teamTypes';
 import type { IProvider, TChatConversation, TProviderWithModel } from '@/common/config/storage';
@@ -421,9 +420,7 @@ const AssistantChatSlot: React.FC<{
   warmupDisabled,
 }) => {
   const { t } = useTranslation();
-  const layout = useLayoutContext();
   const teamPermission = useTeamPermission();
-  const isMobile = layout?.isMobile ?? false;
   const { data: conversation, mutate: mutateConversation } = useSWR(
     assistant.conversation_id ? ['team-conversation', assistant.conversation_id] : null,
     () => getConversationOrNull(assistant.conversation_id)
@@ -467,21 +464,21 @@ const AssistantChatSlot: React.FC<{
   // 列身体保留极淡身份色底作弱提示，不影响气泡阅读。
   return (
     <div className='flex flex-col h-full' style={{ background: `color-mix(in srgb, ${color} 4%, var(--bg-base))` }}>
-      <div className='flex items-center justify-between gap-8px px-12px h-40px shrink-0 border-b border-solid border-[color:var(--border-base)] relative z-10 bg-1'>
+      <div className='flex items-center justify-between gap-6px sm:gap-8px px-10px sm:px-12px h-40px shrink-0 border-b border-solid border-[color:var(--border-base)] relative z-10 bg-1'>
         <TeamAgentIdentity
           assistant_name={assistant.assistant_name}
           assistant_backend={assistant.assistant_backend}
           icon={assistant.icon}
           conversation_id={assistant.conversation_id}
           isLeader={isLeader}
-          className='min-w-0'
-          nameClassName='text-13px font-600'
+          className='min-w-0 flex-1'
+          nameClassName='text-13px font-600 truncate'
           nameStyle={{ color }}
         />
-        <div className='flex items-center gap-8px shrink-0'>
+        <div className='flex items-center gap-4px sm:gap-8px shrink-0'>
           {conversation && <CronJobManager conversation_id={conversation.id} cron_job_id={cronJobId} />}
-          {!isMobile && assistant.conversation_id && !isAionrs && isAcpLike && (
-            <div className='min-w-0 max-w-140px [&_button]:max-w-full [&_button_span]:truncate'>
+          {assistant.conversation_id && !isAionrs && isAcpLike && (
+            <div className='min-w-0 max-w-130px sm:max-w-150px [&_button]:max-w-full [&_button_span]:truncate'>
               <AcpModelSelector
                 key={assistant.conversation_id}
                 conversation_id={assistant.conversation_id}
@@ -517,8 +514,8 @@ const AssistantChatSlot: React.FC<{
               />
             </div>
           )}
-          {!isMobile && isAionrs && assistant.conversation_id && (
-            <div className='min-w-0 max-w-140px [&_button]:max-w-full [&_button_span]:truncate'>
+          {isAionrs && assistant.conversation_id && (
+            <div className='min-w-0 max-w-130px sm:max-w-150px [&_button]:max-w-full [&_button_span]:truncate'>
               <AionrsHeaderModelSelector
                 key={assistant.conversation_id}
                 conversation_id={assistant.conversation_id}

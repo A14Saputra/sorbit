@@ -6,8 +6,9 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Left, Right, Refresh, Loading } from '@icon-park/react';
+import { Left, Right, Refresh, Loading, Earth } from '@icon-park/react';
 import { ipcBridge } from '@/common';
+import { isElectronDesktop, openExternalUrl } from '@/renderer/utils/platform';
 import { InternalNavTracker, shouldResetHistoryForUrlProp } from './webviewHistory';
 
 export interface WebviewHostProps {
@@ -87,9 +88,10 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
   onFaviconChangeRef.current = onFaviconChange;
 
   // Navigation state
+  const isElectron = isElectronDesktop();
   const [currentUrl, setCurrentUrl] = useState(url);
   const [inputUrl, setInputUrl] = useState(url);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(isElectron);
   const [zoomFactor, setZoomFactor] = useState(1);
   const [webviewReady, setWebviewReady] = useState(false);
 
@@ -149,11 +151,11 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
     setCanGoForward(false);
     setCurrentUrl(url);
     setInputUrl(url);
-    setIsLoading(true);
+    setIsLoading(isElectron);
     setZoomFactor(1);
     setWebviewReady(false);
     autoFitPendingRef.current = isStarOfficeUrl(url);
-  }, [url]);
+  }, [isElectron, url]);
 
   useEffect(() => {
     const webviewEl = webviewRef.current as any;
@@ -571,12 +573,14 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
         const resolved = resolveUrlInput(raw);
         if (!resolved) return;
         navigateToWithHistory(resolved);
+        if (!isElectron) void openExternalUrl(resolved);
         return;
       }
       const targetUrl = /^https?:\/\//i.test(raw) ? raw : 'https://' + raw;
       navigateToWithHistory(targetUrl);
+      if (!isElectron) void openExternalUrl(targetUrl);
     },
-    [inputUrl, navigateToWithHistory, resolveUrlInput]
+    [inputUrl, isElectron, navigateToWithHistory, resolveUrlInput]
   );
 
   const handleUrlKeyDown = useCallback(
@@ -782,16 +786,51 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
         style={{ minHeight: 0 }}
         onWheel={handleOuterWheelZoom}
       >
-        <webview
-          ref={webviewRef as any}
-          src={currentUrl}
-          className='border-0 absolute start-0 top-0'
-          style={{
-            opacity: !showNavBar && isLoading ? 0 : 1,
-            transition: 'opacity 150ms ease-in',
-          }}
-          {...webviewAttrs}
-        />
+        {isElectron ? (
+          <webview
+            ref={webviewRef as any}
+            src={currentUrl}
+            className='border-0 absolute start-0 top-0'
+            style={{
+              opacity: !showNavBar && isLoading ? 0 : 1,
+              transition: 'opacity 150ms ease-in',
+            }}
+            {...webviewAttrs}
+          />
+        ) : (
+          <div className='h-full w-full flex flex-col items-center justify-center gap-14px px-24px text-center'>
+            <div className='w-44px h-44px rd-full bg-fill-2 flex items-center justify-center text-t-secondary'>
+              <Earth theme='outline' size={22} fill='currentColor' />
+            </div>
+            <div className='flex flex-col gap-6px max-w-360px'>
+              <div className='text-15px font-600 text-t-primary'>Buka di Tab Browser</div>
+              <div className='text-12px text-t-secondary break-all'>
+                {currentUrl && currentUrl !== 'about:blank'
+                  ? currentUrl
+                  : 'Browser bawaan desktop tidak didukung di browser HP. Buka tautan langsung di tab Chrome atau lewat Peramban Sorbit.'}
+              </div>
+            </div>
+            <div className='flex flex-wrap items-center justify-center gap-10px'>
+              {currentUrl && /^https?:\/\//i.test(currentUrl) && (
+                <button
+                  type='button'
+                  className='px-16px py-8px rd-999px border-none cursor-pointer text-13px font-500 text-white'
+                  style={{ backgroundColor: 'rgb(var(--primary-6))' }}
+                  onClick={() => void openExternalUrl(currentUrl)}
+                >
+                  Buka di Tab Chrome
+                </button>
+              )}
+              <button
+                type='button'
+                className='px-14px py-8px rd-999px border border-solid border-[var(--color-border-2)] bg-fill-2 cursor-pointer text-13px text-t-primary'
+                onClick={() => void openExternalUrl('/peramban/')}
+              >
+                Peramban Sorbit (VPS)
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -19,9 +19,9 @@ import {
 } from './browserNotificationCore';
 
 /**
- * WebUI-only: show a browser notification when an agent requests a
- * confirmation or finishes a turn, while the tab is hidden. No-op in
- * Electron, in non-secure contexts, or where the Notification API is absent.
+ * WebUI-only: tampilkan notifikasi browser/HP (mendukung Chrome Android melalui
+ * ServiceWorkerRegistration.showNotification) dan kirim notifikasi proaktif
+ * Telegram/Webhook opsional saat agen selesai atau meminta persetujuan di latar belakang.
  */
 export const useBrowserNotification = (): void => {
   const navigate = useNavigate();
@@ -29,27 +29,19 @@ export const useBrowserNotification = (): void => {
 
   useEffect(() => {
     if (isElectronDesktop()) return;
-    if (typeof window === 'undefined' || !('Notification' in window) || !window.isSecureContext) return;
+    if (typeof window === 'undefined') return;
 
-    // Both signals (turn finish, permission request) ride the conversation
-    // response stream (`message.stream`), keyed by message `type`. There is no
-    // separate confirmation/turn-completed channel in a real conversation.
     const streamEmitter = ipcBridge.conversation.responseStream;
     if (!streamEmitter) return;
 
-    // The controller's turn_id dedup is best-effort per effect lifetime: it
-    // resets if this effect re-runs (e.g. on a language change). Acceptable —
-    // worst case is one duplicate notification across a locale switch.
+    const hasNotificationApi = 'Notification' in window;
+
     const controller = createBrowserNotificationController({
-      shouldShow: () =>
-        shouldShowNotification({
-          isElectron: isElectronDesktop(),
-          hasNotificationApi: 'Notification' in window,
-          isSecureContext: window.isSecureContext,
-          permission: Notification.permission as NotificationPermissionState,
-          settingEnabled: configService.get('system.notificationEnabled') !== false,
-          documentHidden: document.hidden,
-        }),
+      shouldShow: () => {
+        if (configService.get('system.notificationEnabled') === false) return false;
+        if (!document.hidden) return false;
+        return true;
+      },
       bodyFor: (kind, conversationId) => {
         const name = conversationId ? getSnapshotConversationName(conversationId) : undefined;
         if (kind === 'confirmation') {
@@ -62,16 +54,65 @@ export const useBrowserNotification = (): void => {
           : t('settings.browserNotification.bodyTurnCompleted');
       },
       show: ({ body, conversationId }) => {
-        try {
-          const notification = new Notification('Sorbit', { body });
-          notification.onclick = () => {
-            window.focus();
-            if (conversationId) void navigate(`/conversation/${conversationId}`);
-            notification.close();
-          };
-        } catch (error) {
-          console.error('[useBrowserNotification] Failed to show notification:', error);
+        const targetUrl = conversationId ? `./#/conversation/${conversationId}` : './#/guid';
+
+        // 1. Notifikasi native HP / desktop (Android Chrome wajib lewat Service Worker).
+        const canShowBrowser =
+          hasNotificationApi &&
+          shouldShowNotification({
+            isElectron: isElectronDesktop(),
+            hasNotificationApi,
+            isSecureContext: window.isSecureContext,
+            permission: Notification.permission as NotificationPermissionState,
+            settingEnabled: configService.get('system.notificationEnabled') !== false,
+            documentHidden: document.hidden,
+          });
+
+        if (canShowBrowser) {
+          if ('serviceWorker' in navigator) {
+            void navigator.serviceWorker.ready
+              .then((reg) =>
+                reg.showNotification('Sorbit', {
+                  body,
+                  icon: './pwa/icon-192.png',
+                  badge: './pwa/icon-192.png',
+                  tag: conversationId ? `sorbit-${conversationId}` : 'sorbit-turn',
+                  data: { url: targetUrl },
+                })
+              )
+              .catch(() => {
+                try {
+                  const notification = new Notification('Sorbit', { body });
+                  notification.onclick = () => {
+                    window.focus();
+                    if (conversationId) void navigate(`/conversation/${conversationId}`);
+                    notification.close();
+                  };
+                } catch {
+                  // Abaikan bila perangkat hanya mendukung SW notification
+                }
+              });
+          } else {
+            try {
+              const notification = new Notification('Sorbit', { body });
+              notification.onclick = () => {
+                window.focus();
+                if (conversationId) void navigate(`/conversation/${conversationId}`);
+                notification.close();
+              };
+            } catch (error) {
+              console.error('[useBrowserNotification] Failed to show notification:', error);
+            }
+          }
         }
+
+        // 2. Notifikasi proaktif server (Telegram / Webhook) bila diaktifkan di Pengaturan.
+        void fetch('/notifikasi-api/kirim', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ judul: 'Sorbit', pesan: body }),
+        }).catch((): undefined => undefined);
       },
     });
 

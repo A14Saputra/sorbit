@@ -91,7 +91,7 @@ const SorbitQuickShortcuts: React.FC<SorbitQuickShortcutsProps> = ({ onRunShortc
             <Lightning
               theme={item.autoSend ? 'filled' : 'outline'}
               size='12'
-              fill={item.autoSend ? 'var(--color-primary-6)' : 'currentColor'}
+              fill={item.autoSend ? 'rgb(var(--primary-6))' : 'currentColor'}
             />
             <span>{item.label}</span>
           </button>
@@ -152,7 +152,7 @@ const SorbitQuickShortcuts: React.FC<SorbitQuickShortcutsProps> = ({ onRunShortc
                   <Lightning
                     theme={item.autoSend ? 'filled' : 'outline'}
                     size='13'
-                    fill={item.autoSend ? 'var(--color-primary-6)' : 'currentColor'}
+                    fill={item.autoSend ? 'rgb(var(--primary-6))' : 'currentColor'}
                   />
                   <span className='text-13px font-[600] text-t-primary truncate'>{item.label}</span>
                   <span className='text-11px text-t-tertiary'>

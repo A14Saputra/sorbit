@@ -25,7 +25,10 @@ import serveHandler from 'serve-handler';
 import { promisify } from 'node:util';
 import { brotliCompress, constants as zlibConstants, gzip } from 'node:zlib';
 import { bersihkanCacheSesi, CADANGAN_API_PREFIX, layaniCadanganApi, sudahMasuk, sudahMasukHeader } from './cadangan.js';
+import { BERKAS_API_PREFIX, layaniBerkasApi } from './berkas.js';
+import { INBOX_API_PREFIX, layaniInboxApi } from './inbox.js';
 import { CATATAN_API, defaultCatatanVault, layaniCatatanApi } from './memori.js';
+import { layaniNotifikasiApi, NOTIFIKASI_API_PREFIX } from './notifikasi.js';
 import { TIM_API_PREFIX, layaniTimApi } from './tim.js';
 
 const gzipAsync = promisify(gzip);
@@ -307,9 +310,36 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
         return;
       }
 
-      // /brankas-api/* — layanan Brankas lokal (vault terenkripsi milik Bos).
+      // /brankas-api/* — layanan Brankas lokal (vault terenkripsi milik Bos), wajib sudah masuk Sorbit.
       if (req.url.startsWith(BRANKAS_PREFIX)) {
+        if (!(await sudahMasuk(req, opts.backendPort))) {
+          res.writeHead(401, { 'content-type': 'application/json; charset=utf-8' }).end(
+            JSON.stringify({ error: 'PERLU_MASUK' })
+          );
+          return;
+        }
         forwardToBackend(req, res, BRANKAS_PORT);
+        return;
+      }
+
+      // /berkas-api/* — info & unduh berkas hasil kerja agen dengan 1 ketuk (wajib sudah masuk).
+      if (req.url.startsWith(BERKAS_API_PREFIX)) {
+        await layaniBerkasApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort);
+        return;
+      }
+
+      // /notifikasi-api/* — notifikasi proaktif Telegram / Webhook (wajib sudah masuk).
+      if (req.url.startsWith(NOTIFIKASI_API_PREFIX)) {
+        const dataDir =
+          opts.dataDir || process.env.AIONUI_DATA_DIR || path.join(os.homedir(), '.aionui-web');
+        await layaniNotifikasiApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, dataDir);
+        return;
+      }
+
+      // /inbox-api/* — ringkasan harian agen (Agent Inbox: proyek freelance + usulan memori, wajib sudah masuk).
+      if (req.url.startsWith(INBOX_API_PREFIX)) {
+        const vaultDir = opts.catatanVault || defaultCatatanVault();
+        await layaniInboxApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, vaultDir);
         return;
       }
 

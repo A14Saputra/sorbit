@@ -40,7 +40,7 @@ const TeamViewToggle: React.FC<Props> = ({ value, onChange }) => {
 
   return (
     <div className='flex items-center gap-6px' data-testid='team-view-toggle'>
-      <span className='text-12px text-[color:var(--color-text-3)] whitespace-nowrap select-none'>
+      <span className='hidden sm:inline text-12px text-[color:var(--color-text-3)] whitespace-nowrap select-none'>
         {t('team.view.label', { defaultValue: 'View' })}
       </span>
       <div className='flex items-center gap-2px p-2px rounded-8px bg-2'>

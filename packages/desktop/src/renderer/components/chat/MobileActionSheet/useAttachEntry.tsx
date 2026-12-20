@@ -75,7 +75,7 @@ export const useAttachEntry = ({
         <Notebook
           theme={memoryEnabled ? 'filled' : 'outline'}
           size='16'
-          fill={memoryEnabled ? 'var(--color-primary-6)' : 'currentColor'}
+          fill={memoryEnabled ? 'rgb(var(--primary-6))' : 'currentColor'}
         />
       ),
       label: 'Memori catatan',

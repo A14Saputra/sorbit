@@ -342,11 +342,12 @@ const SendBox: React.FC<{
 }) => {
   const layout = useLayoutContext();
   const isMobile = layout?.isMobile ?? false;
-  // Mobile compact mode: parent supplies the `+` action sheet, which collapses
-  // tools/rightTools into a single launcher and lets the textarea start as a single line.
+  // Mobile compact mode: parent supplies the `+` action sheet, collapsing
+  // inline tools into `+` while using a comfortable 2-row layout (full-width
+  // input on top, action buttons below) so typing is never squeezed on phones.
   const isMobileCompact = isMobile && Boolean(onMobilePlusClick);
-  const effectiveLockMultiLine = lockMultiLine && !isMobileCompact;
-  const effectiveDefaultMultiLine = defaultMultiLine && !isMobileCompact;
+  const effectiveLockMultiLine = lockMultiLine || isMobileCompact;
+  const effectiveDefaultMultiLine = defaultMultiLine || isMobileCompact;
   const conversationContext = useConversationContextSafe();
   const { t, i18n } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
@@ -434,9 +435,20 @@ const SendBox: React.FC<{
     return () => clearTimeout(timer);
   }, [isMobile]);
 
+  useEffect(() => {
+    if (effectiveLockMultiLine) {
+      setIsSingleLine(false);
+    }
+  }, [effectiveLockMultiLine]);
+
   // 检测是否单行
   // Detect whether to use single-line or multi-line mode
   useEffect(() => {
+    if (effectiveLockMultiLine) {
+      setIsSingleLine(false);
+      return;
+    }
+
     // 有换行符直接多行
     // Switch to multi-line mode if newline character exists
     if (input.includes('\n')) {
@@ -2137,8 +2149,8 @@ const SendBox: React.FC<{
               flex: isSingleLine ? 1 : 'none',
               minWidth: 0,
               maxWidth: '100%',
-              marginBottom: isSingleLine ? 0 : '8px',
-              minHeight: isSingleLine ? '20px' : '40px',
+              marginBottom: isSingleLine ? 0 : isMobile ? '6px' : '8px',
+              minHeight: isSingleLine ? '20px' : isMobile ? '28px' : '40px',
             }}
           >
             <div
@@ -2173,7 +2185,7 @@ const SendBox: React.FC<{
                 marginRight: 0,
                 marginBottom: 0,
                 height: isSingleLine ? (isMobile ? '22px' : '20px') : 'auto',
-                minHeight: isSingleLine ? (isMobile ? '22px' : '20px') : '40px',
+                minHeight: isSingleLine ? (isMobile ? '22px' : '20px') : isMobile ? '28px' : '40px',
                 overflowY: isSingleLine ? 'hidden' : 'auto',
                 overflowX: 'hidden',
                 whiteSpace: isSingleLine ? 'nowrap' : 'pre-wrap',
@@ -2234,7 +2246,7 @@ const SendBox: React.FC<{
                 {draftActionButton}
               </span>
             </div>
-            <div className='sendbox-actions flex items-center gap-1'>
+            <div className='sendbox-actions flex items-center gap-6px'>
               {renderedRightTools}
               {renderedSpeechButton}
               {sendButtonPrefix}

@@ -19,6 +19,8 @@ import FilePreview from '@/renderer/components/media/FilePreview';
 import HorizontalFileList from '@/renderer/components/media/HorizontalFileList';
 import { classifyConfigSetError, useAcpConfigOptions } from '@/renderer/hooks/agent/useAcpConfigOptions';
 import { useAcpModelInfo } from '@/renderer/hooks/agent/useAcpModelInfo';
+import { useManagedAgentRuntimeCatalog } from '@/renderer/hooks/agent/useManagedAgents';
+import { buildAgentRuntimeModelInfo } from '@/renderer/utils/model/agentRuntimeCatalog';
 import { useAutoTitle } from '@/renderer/hooks/chat/useAutoTitle';
 import { getSendBoxDraftHook, type FileOrFolderItem } from '@/renderer/hooks/chat/useSendBoxDraft';
 import { createSetUploadFile, useSendBoxFiles } from '@/renderer/hooks/chat/useSendBoxFiles';
@@ -184,6 +186,7 @@ const AcpSendBox: React.FC<{
   const {
     model_info,
     canSwitch: canSwitchModel,
+    isLoading: isModelInfoLoading,
     selectModel,
   } = useAcpModelInfo({
     conversation_id,
@@ -195,6 +198,46 @@ const AcpSendBox: React.FC<{
     onSelectModelSuccess: () => Message.success(t('agent.model.switchSuccess')),
     onSelectModelFailed: (_modelId, error) => Message.error(t(configErrorMessageKey(error))),
   });
+  const managedAgentRuntimeCatalog = useManagedAgentRuntimeCatalog();
+  const catalogModelInfo = useMemo(() => {
+    if (!isMobile || !backend) return null;
+    const normalized = backend.toLowerCase();
+    const matched = managedAgentRuntimeCatalog.find(
+      (agent) =>
+        agent.id?.toLowerCase() === normalized ||
+        agent.backend?.toLowerCase() === normalized ||
+        agent.agent_type?.toLowerCase() === normalized ||
+        agent.name?.toLowerCase() === normalized
+    );
+    return buildAgentRuntimeModelInfo(matched);
+  }, [backend, isMobile, managedAgentRuntimeCatalog]);
+  const handleSelectModelFromCatalog = useCallback(
+    async (modelId: string) => {
+      try {
+        if (teamPermission?.warmupSession) {
+          await teamPermission.warmupSession();
+        }
+        const refreshed = await runtimeConfig.reload();
+        const modelOption =
+          refreshed?.find((opt) => opt.category === 'model') ??
+          refreshed?.find((opt) => opt.id === 'model') ??
+          runtimeConfig.model;
+        if (!modelOption) {
+          Message.warning(t('agent.config.failed', { defaultValue: 'Model belum siap diganti, coba lagi sebentar.' }));
+          return;
+        }
+        await runtimeConfig.setConfigOption(modelOption.id, modelId);
+        Message.success(t('agent.model.switchSuccess'));
+      } catch (error) {
+        Message.error(t(configErrorMessageKey(error)));
+      }
+    },
+    [runtimeConfig, t, teamPermission]
+  );
+  const handleMobilePlusClick = useCallback(() => {
+    setIsMobileSheetOpen(true);
+    void runtimeConfig.reload().catch(() => {});
+  }, [runtimeConfig]);
   useEffect(() => {
     if (!runtimeMode?.currentValue) return;
     setCurrentMode(runtimeMode.currentValue);
@@ -553,24 +596,32 @@ Please check your local CLI tool authentication status`,
       active: (runtimeMode?.currentValue ?? currentMode) === mode.value,
     }));
 
-    const modelOptions: MobileActionSheetOption[] = canSwitchModel
-      ? (model_info?.available_models ?? []).map((model) => ({
-          key: model.id,
-          label: model.label || model.id,
-          description: model.description,
-          active: model_info?.current_model_id === model.id,
-        }))
-      : [];
+    const runtimeAvailableModels = model_info?.available_models ?? [];
+    const fallbackCatalogModels = catalogModelInfo?.available_models ?? [];
+    const useRuntimeModels = canSwitchModel && runtimeAvailableModels.length > 0;
+    const effectiveModels = useRuntimeModels ? runtimeAvailableModels : fallbackCatalogModels;
+    const effectiveCurrentModelId = model_info?.current_model_id ?? catalogModelInfo?.current_model_id ?? null;
+
+    const modelOptions: MobileActionSheetOption[] = effectiveModels.map((model) => ({
+      key: model.id,
+      label: model.label || model.id,
+      description: model.description,
+      active: effectiveCurrentModelId === model.id,
+    }));
 
     const currentModelLabel =
-      model_info?.current_model_label || model_info?.current_model_id || t('conversation.welcome.useCliModel');
+      model_info?.current_model_label ||
+      model_info?.current_model_id ||
+      catalogModelInfo?.current_model_label ||
+      catalogModelInfo?.current_model_id ||
+      t('conversation.welcome.useCliModel');
     const currentModeLabel =
       modeOptions.find((opt) => opt.active)?.label ?? t('agentMode.default', { defaultValue: 'Default' });
 
     const entries: MobileActionSheetEntry[] = [];
 
-    // Model entry: only when the agent exposes a switchable list. Otherwise
-    // (Codex with no list, no info) skip — exposing a no-op row would be noise.
+    // Selalu tampilkan baris Model di menu "+" HP: jika daftar siap tampilkan submenu,
+    // jika sesi masih bangun/dormant tampilkan tombol muat ulang agar tidak hilang diam-diam.
     if (modelOptions.length > 0) {
       entries.push({
         key: 'model',
@@ -580,7 +631,26 @@ Please check your local CLI tool authentication status`,
         submenu: {
           title: t('common.model', { defaultValue: 'Model' }),
           options: modelOptions,
-          onSelect: (id) => selectModel(id),
+          onSelect: (id) => {
+            if (useRuntimeModels) {
+              selectModel(id);
+            } else {
+              void handleSelectModelFromCatalog(id);
+            }
+          },
+        },
+      });
+    } else {
+      entries.push({
+        key: 'model',
+        icon: <Brain theme='outline' size='16' />,
+        label: t('common.model', { defaultValue: 'Model' }),
+        meta: isModelInfoLoading ? t('common.loading', { defaultValue: 'Memuat...' }) : currentModelLabel,
+        onClick: () => {
+          Message.info('Memuat daftar model agen...');
+          void Promise.resolve(teamPermission?.warmupSession?.())
+            .then(() => runtimeConfig.reload())
+            .catch(() => {});
         },
       });
     }
@@ -682,18 +752,23 @@ Please check your local CLI tool authentication status`,
   }, [
     attachEntries,
     canSwitchModel,
+    catalogModelInfo,
     currentMode,
+    handleSelectModelFromCatalog,
     handleSheetModeChange,
     handleThoughtLevelSetOption,
     isMobile,
+    isModelInfoLoading,
     loadedMcpStatuses,
     loadedSkills,
     model_info,
+    runtimeConfig,
     runtimeMode,
     runtimeThoughtLevel,
     selectModel,
     setContent,
     t,
+    teamPermission,
   ]);
 
   // Accept file-selection events only when targeted at this conversation (or
@@ -806,7 +881,7 @@ Please check your local CLI tool authentication status`,
       />
       <CrossSessionDisabledBanner />
       <SendBox
-        onMobilePlusClick={isMobile ? () => setIsMobileSheetOpen(true) : undefined}
+        onMobilePlusClick={isMobile ? handleMobilePlusClick : undefined}
         value={content}
         onChange={handleContentChange}
         selectedWorkspaceItems={atPath}

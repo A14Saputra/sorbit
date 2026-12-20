@@ -29,6 +29,7 @@ import BrowserNotificationGrant from './BrowserNotificationGrant';
 import DevSettings from './DevSettings';
 import BrowserDataSection from './BrowserDataSection';
 import CadanganCard from './CadanganCard';
+import NotifikasiProaktifCard from './NotifikasiProaktifCard';
 import VpsStatusCard from './VpsStatusCard';
 import UsageHistoryCard from './UsageHistoryCard';
 import DirInputItem from './DirInputItem';
@@ -577,6 +578,9 @@ const SystemModalContent: React.FC = () => {
 
           {/* Riwayat pemakaian token & biaya */}
           <UsageHistoryCard />
+
+          {/* Notifikasi proaktif HP & Telegram (khusus WebUI peramban) */}
+          <NotifikasiProaktifCard />
 
           {/* Cadangan & pemulihan data Sorbit (khusus WebUI peramban) */}
           <CadanganCard />

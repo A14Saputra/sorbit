@@ -286,14 +286,14 @@ const FileAttachButton: React.FC<FileAttachButtonProps> = ({
               theme={memoryEnabled ? 'filled' : 'outline'}
               size={15}
               strokeWidth={2.5}
-              fill={memoryEnabled ? 'var(--color-primary-6)' : 'currentColor'}
+              fill={memoryEnabled ? 'rgb(var(--primary-6))' : 'currentColor'}
             />
           }
           label='Memori catatan'
           suffix={
             <span
               className='text-12px'
-              style={{ color: memoryEnabled ? 'var(--color-primary-6)' : 'var(--color-text-3)' }}
+              style={{ color: memoryEnabled ? 'rgb(var(--primary-6))' : 'var(--color-text-3)' }}
             >
               {memoryEnabled ? 'Aktif' : 'Nonaktif'}
             </span>

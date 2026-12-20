@@ -625,4 +625,20 @@ describe('static-server', () => {
     expect(rPng.headers['content-encoding']).toBeUndefined();
     expect(rPng.body.length).toBe(1024);
   });
+
+  it('menolak /brankas-api/* tanpa sesi login (401)', async () => {
+    const backend = await startMockBackend((req, res) => {
+      if (req.url === '/api/auth/user') {
+        res.writeHead(401, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ success: false }));
+        return;
+      }
+      res.end('ok');
+    });
+    stopBackend = backend.close;
+    handle = await startStaticServer({ staticDir, backendPort: backend.port, port: 0 });
+
+    const r = await fetch(`${handle.localUrl}/brankas-api/status`);
+    expect(r.status).toBe(401);
+  });
 });

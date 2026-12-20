@@ -64,6 +64,7 @@ vi.mock('@icon-park/react', () => {
     FolderOpen: Icon,
     FolderUpload: Icon,
     Lightning: Icon,
+    Notebook: Icon,
     Paperclip: Icon,
     Plus: Icon,
     Search: Icon,

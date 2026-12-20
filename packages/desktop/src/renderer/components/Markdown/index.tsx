@@ -12,7 +12,7 @@ import rehypeRaw from 'rehype-raw';
 // Import KaTeX CSS to make it available in the document
 import 'katex/dist/katex.min.css';
 
-import { openExternalUrl } from '@/renderer/utils/platform';
+import { isElectronDesktop, openExternalUrl } from '@/renderer/utils/platform';
 import { parseHttpUrl } from '@/renderer/utils/url';
 import { useOptionalPreviewContext } from '@/renderer/pages/conversation/Preview/context/PreviewContext';
 import classNames from 'classnames';
@@ -64,10 +64,11 @@ const MarkdownView: React.FC<MarkdownViewProps> = React.memo(
         e.stopPropagation();
         const href = (e.currentTarget as HTMLAnchorElement).href;
         if (!href) return;
-        // Prefer the built-in browser tab for http(s) links; fall back to the
-        // system browser for other schemes or when no Preview panel is available.
+        // Built-in browser preview uses Electron's <webview>, which does not work
+        // in WebUI/mobile browsers. Only open the built-in tab inside Electron;
+        // on WebUI, open directly in a new browser tab instead.
         const httpUrl = parseHttpUrl(href);
-        if (httpUrl && preview) {
+        if (httpUrl && preview && isElectronDesktop()) {
           preview.openBrowserTab(httpUrl);
           return;
         }

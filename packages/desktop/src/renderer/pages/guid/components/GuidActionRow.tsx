@@ -410,7 +410,7 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
         <Notebook
           theme={memoryEnabled ? 'filled' : 'outline'}
           size='16'
-          fill={memoryEnabled ? 'var(--color-primary-6)' : 'currentColor'}
+          fill={memoryEnabled ? 'rgb(var(--primary-6))' : 'currentColor'}
         />
       ),
       label: 'Memori catatan',
@@ -593,14 +593,14 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
             <Notebook
               theme={memoryEnabled ? 'filled' : 'outline'}
               size='16'
-              fill={memoryEnabled ? 'var(--color-primary-6)' : iconColors.secondary}
+              fill={memoryEnabled ? 'rgb(var(--primary-6))' : iconColors.secondary}
               style={{ lineHeight: 0 }}
             />
             <span>Memori catatan</span>
           </div>
           <span
             className='text-12px'
-            style={{ color: memoryEnabled ? 'var(--color-primary-6)' : 'var(--color-text-3)' }}
+            style={{ color: memoryEnabled ? 'rgb(var(--primary-6))' : 'var(--color-text-3)' }}
           >
             {memoryEnabled ? 'Aktif' : 'Nonaktif'}
           </span>
@@ -677,12 +677,12 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
         />
       )}
       <div className={styles.actionSubmit}>
-        {/* Desktop keeps the inline model/permission selectors; on mobile they move into the sheet. */}
-        {!isMobile && configOptionCount > 0 && (
+        {/* Tampilkan pemilih model di Beranda desktop & HP (kompak di HP) agar mudah diganti 1 ketuk. */}
+        {configOptionCount > 0 && (
           <div className={styles.actionConfigGroup} data-mobile={isMobile ? 'true' : undefined}>
             {modelSelectorNode}
 
-            {showModeSwitch && (
+            {!isMobile && showModeSwitch && (
               <AgentModeSelector
                 backend={modeBackend}
                 compact

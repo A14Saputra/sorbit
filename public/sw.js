@@ -1,14 +1,16 @@
-// Bumped to v3:
-// - Exclude all private/proxied/auth paths (/brankas-api/, /catatan-api/,
-//   /cadangan-api/, /tim-api/, /peramban, /unduh/, /login, /logout, /qr-login)
-//   from SW interception/caching.
-// - Drop forced client.navigate() reload on activate so active AI chat streams
-//   are never interrupted abruptly when Sorbit updates.
-const CACHE_NAME = 'sorbit-webui-v3';
+// Bumped to v4:
+// - Exclude all private/proxied/auth paths (/brankas-api/, /berkas-api/,
+//   /notifikasi-api/, /inbox-api/, /catatan-api/, /cadangan-api/, /tim-api/,
+//   /peramban, /unduh/, /login, /logout, /qr-login) from SW caching.
+// - Support Android/PWA notificationclick & push events, plus graceful update prompt.
+const CACHE_NAME = 'sorbit-webui-v4';
 const NON_CACHEABLE_PATHS = new Set(['/qr-login', '/login', '/logout', '/peramban']);
 const NON_CACHEABLE_PREFIXES = [
   '/api/',
   '/brankas-api/',
+  '/berkas-api/',
+  '/notifikasi-api/',
+  '/inbox-api/',
   '/catatan-api/',
   '/cadangan-api/',
   '/tim-api/',
@@ -163,4 +165,52 @@ self.addEventListener('fetch', (event) => {
   } else if (['image', 'font'].includes(destination)) {
     event.respondWith(staleWhileRevalidate(event.request));
   }
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl =
+    (event.notification.data && event.notification.data.url) || new URL('./', self.location.href).toString();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ('focus' in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+      return undefined;
+    })
+  );
+});
+
+self.addEventListener('push', (event) => {
+  if (!event.data) return;
+  let title = 'Sorbit';
+  let body = 'Ada pembaruan baru dari agen Sorbit.';
+  let url = './#/guid';
+  try {
+    const payload = event.data.json();
+    if (payload.title) title = String(payload.title);
+    if (payload.body) body = String(payload.body);
+    if (payload.url) url = String(payload.url);
+  } catch {
+    body = event.data.text() || body;
+  }
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: './pwa/icon-192.png',
+      badge: './pwa/icon-192.png',
+      data: { url },
+    })
+  );
 });

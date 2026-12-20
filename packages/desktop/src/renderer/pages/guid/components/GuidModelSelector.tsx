@@ -5,6 +5,7 @@
  */
 
 import type { IProvider, TProviderWithModel } from '@/common/config/storage';
+import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
 import { iconColors } from '@/renderer/styles/colors';
 import { getModelDisplayLabel } from '@/renderer/utils/model/agentLogo';
 import type { AgentRuntimeDerivedOption } from '@/renderer/utils/model/agentRuntimeCatalog';
@@ -56,6 +57,8 @@ const GuidModelSelector: React.FC<GuidModelSelectorProps> = ({
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const layout = useLayoutContext();
+  const isMobile = Boolean(layout?.isMobile);
   const defaultModelLabel = t('common.defaultModel');
 
   // 过滤掉被禁用的 provider
@@ -142,7 +145,8 @@ const GuidModelSelector: React.FC<GuidModelSelectorProps> = ({
 
     return (
       <Dropdown
-        trigger='hover'
+        trigger={isMobile ? 'click' : 'hover'}
+        {...(isMobile ? { getPopupContainer: () => document.body } : {})}
         droplist={
           <Menu selectedKeys={currentProviderModelId ? [currentProviderModelId] : []}>
             {providerModelGroups.length === 0
@@ -206,6 +210,7 @@ const GuidModelSelector: React.FC<GuidModelSelectorProps> = ({
       return (
         <Dropdown
           trigger='click'
+          {...(isMobile ? { getPopupContainer: () => document.body } : {})}
           droplist={
             <Menu selectedKeys={selectedAcpModel ? [selectedAcpModel] : []}>
               {normalizedThoughtLevelOption ? (

@@ -14,14 +14,11 @@ import type { AssistantDetail } from '@/common/types/agent/assistantTypes';
 import { useInputFocusRing } from '@/renderer/hooks/chat/useInputFocusRing';
 import { appendPromptToDraft } from '@/renderer/hooks/chat/useSendBoxDraft';
 import { getFuzzyMatchIndices, useSlashCommandController } from '@/renderer/hooks/chat/useSlashCommandController';
-import { openExternalUrl } from '@/renderer/utils/platform';
 import SlashCommandMenu, { type SlashCommandMenuItem } from '@/renderer/components/chat/SlashCommandMenu';
 import AssistantSelectionArea from './components/AssistantSelectionArea';
 import GuidActionRow from './components/GuidActionRow';
 import GuidInputCard from './components/GuidInputCard';
 import GuidModelSelector from './components/GuidModelSelector';
-import QuickActionButtons from './components/QuickActionButtons';
-import FeedbackReportModal from '@/renderer/components/settings/SettingsModal/contents/FeedbackReportModal';
 import { useGuidAssistantSelection } from './hooks/useGuidAssistantSelection';
 import { useGuidInput } from './hooks/useGuidInput';
 import { useGuidModelSelection } from './hooks/useGuidModelSelection';
@@ -34,7 +31,7 @@ import { chatFileRefPath, uploadFileRef } from '@/common/types/chatFile';
 import { useOpenFileSelector } from '@/renderer/hooks/file/useOpenFileSelector';
 import { appendSpeechTranscript } from '@/renderer/hooks/system/useSpeechInput';
 import { useLiveTranscriptInsertion } from '@/renderer/hooks/system/useLiveTranscriptInsertion';
-import { ArrowRightUp } from '@icon-park/react';
+import { ArrowRightUp, Refresh } from '@icon-park/react';
 import { Button, ConfigProvider, Message } from '@arco-design/web-react';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,8 +40,10 @@ import useSWR from 'swr';
 import styles from './index.module.css';
 import SorbitOrb from './components/SorbitOrb';
 import SorbitQuickShortcuts from './components/SorbitQuickShortcuts';
+import SorbitAgentInbox from './components/SorbitAgentInbox';
 import type { SorbitShortcut } from '@/renderer/utils/chat/sorbitShortcuts';
 import { consumeWindowShareTarget } from '@/renderer/utils/chat/shareTarget';
+import { pickFreshDailyPrompts } from '@/renderer/utils/chat/dailyPrompts';
 
 type GuidNavigationState = {
   resetAssistant?: boolean;
@@ -65,16 +64,6 @@ const GuidPage: React.FC = () => {
   const { activeBorderColor, inactiveBorderColor, activeShadow } = useInputFocusRing();
 
   const localeKey = resolveLocaleKey(i18n.language);
-  const [showFeedbackModal, setShowFeedbackModal] = useState(false);
-
-  // Open external link
-  const openLink = useCallback(async (url: string) => {
-    try {
-      await openExternalUrl(url);
-    } catch (error) {
-      console.error('Failed to open external link:', error);
-    }
-  }, []);
 
   // --- Skills state ---
   // Skill metadata comes from the database-backed catalog. Built-in auto-inject
@@ -331,6 +320,8 @@ const GuidPage: React.FC = () => {
     const candidates = new Set([selectedId, `builtin-${strippedId}`, strippedId]);
     return agentSelection.assistants.find((item) => candidates.has(item.id));
   }, [agentSelection.assistants, selectedAssistantId, agentSelection.selectedAssistantId]);
+  const [promptRoll, setPromptRoll] = useState(0);
+  const lastShownPromptsRef = useRef<string[]>([]);
   const selectedAssistantPrompts = useMemo(() => {
     if (!selectedAssistantId) return [];
     const resolvedPrompts =
@@ -342,12 +333,14 @@ const GuidPage: React.FC = () => {
       selectedAssistantRecord?.prompts ||
       [];
 
-    if (resolvedPrompts.length > 0) {
-      return resolvedPrompts;
-    }
-
-    return [t('guid.defaultPrompts.understand'), t('guid.defaultPrompts.cleanup'), t('guid.defaultPrompts.create')];
-  }, [localeKey, selectedAssistantDetail, selectedAssistantRecord, selectedAssistantId, t]);
+    const picked = pickFreshDailyPrompts({
+      count: 3,
+      customPool: resolvedPrompts,
+      exclude: promptRoll > 0 ? lastShownPromptsRef.current : undefined,
+    });
+    lastShownPromptsRef.current = picked;
+    return picked;
+  }, [localeKey, promptRoll, selectedAssistantDetail, selectedAssistantRecord, selectedAssistantId]);
 
   // Sync disabledBuiltinSkills + enabledSkills from assistant detail defaults.
   useEffect(() => {
@@ -755,10 +748,29 @@ const GuidPage: React.FC = () => {
 
           <SorbitQuickShortcuts onRunShortcut={handleRunShortcut} disabled={guidInput.loading} />
 
+          <SorbitAgentInbox
+            onPickPrompt={(prompt) => {
+              guidInput.setInput(prompt);
+              guidInput.handleTextareaFocus();
+            }}
+          />
+
           {selectedAssistantPrompts.length > 0 ? (
-            <div className='mt-18px w-full animate-fade-in ps-20px'>
-              <div className={`${styles.assistantPromptHint} mb-10px text-start`}>
-                {t('guid.promptExamplesHint', { defaultValue: 'Try these example prompts:' })}
+            <div className='mt-18px w-full animate-fade-in'>
+              <div className='mb-10px px-4px flex items-center justify-between gap-8px'>
+                <div className={`${styles.assistantPromptHint} text-start`}>
+                  {t('guid.promptExamplesHint', { defaultValue: 'Try these example prompts:' })}
+                </div>
+                <button
+                  type='button'
+                  className='inline-flex items-center gap-4px px-8px py-3px rd-999px text-11px text-t-tertiary bg-transparent border-none cursor-pointer hover:text-t-primary hover:bg-fill-2 transition-colors'
+                  onClick={() => setPromptRoll((n) => n + 1)}
+                  title='Ganti contoh instruksi lain'
+                  aria-label='Ganti contoh instruksi lain'
+                >
+                  <Refresh theme='outline' size='12' fill='currentColor' />
+                  <span>Acak</span>
+                </button>
               </div>
               <div className='flex flex-col gap-10px'>
                 {selectedAssistantPrompts.map((prompt, index) => (
@@ -783,14 +795,6 @@ const GuidPage: React.FC = () => {
             </div>
           ) : null}
         </div>
-
-        <QuickActionButtons
-          onOpenLink={openLink}
-          onOpenBugReport={() => setShowFeedbackModal(true)}
-          inactiveBorderColor={inactiveBorderColor}
-          activeShadow={activeShadow}
-        />
-        <FeedbackReportModal visible={showFeedbackModal} onCancel={() => setShowFeedbackModal(false)} />
       </div>
     </ConfigProvider>
   );

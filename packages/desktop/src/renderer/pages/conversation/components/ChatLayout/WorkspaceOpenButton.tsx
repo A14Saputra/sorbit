@@ -1,5 +1,5 @@
 import { ipcBridge } from '@/common';
-import { isElectronDesktop } from '@/renderer/utils/platform';
+import { isElectronDesktop, openExternalUrl } from '@/renderer/utils/platform';
 import { useOptionalPreviewContext } from '@/renderer/pages/conversation/Preview/context/PreviewContext';
 import { Browser, Command, Down, FolderOpen, Terminal } from '@icon-park/react';
 import { Button, Dropdown, Tooltip } from '@arco-design/web-react';
@@ -93,8 +93,10 @@ const WorkspaceOpenButton: React.FC<WorkspaceOpenButtonProps> = ({ workspacePath
       try {
         if (isExternalTool(tool)) {
           await ipcBridge.shell.openFolderWith.invoke({ folder_path: workspacePath, tool });
-        } else {
+        } else if (isElectronDesktop()) {
           openBrowserTab?.();
+        } else {
+          await openExternalUrl('/peramban/');
         }
         // Save preference
         localStorage.setItem(STORAGE_KEY, tool);
