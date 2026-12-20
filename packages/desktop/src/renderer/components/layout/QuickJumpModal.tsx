@@ -196,6 +196,13 @@ const QuickJumpModal: React.FC = () => {
         aksi: () => void navigate('/tugas'),
       },
       {
+        id: 'page-berkas',
+        grup: 'Halaman',
+        judul: 'Galeri Berkas & Hasil Kerja',
+        subjudul: 'Cari, pratinjau, & unduh dokumen, gambar, dan laporan agen',
+        aksi: () => void navigate('/berkas'),
+      },
+      {
         id: 'page-otomatisasi',
         grup: 'Halaman',
         judul: 'Pusat Otomatisasi & Jadwal',

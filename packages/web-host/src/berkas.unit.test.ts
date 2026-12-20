@@ -84,5 +84,13 @@ describe('berkas API (/berkas-api/*)', () => {
     expect(dlRes.status).toBe(200);
     expect(dlRes.headers.get('content-disposition')).toContain('attachment');
     expect(await dlRes.text()).toBe('konten-dokumen-uji');
+
+    const listRes = await fetch(`http://127.0.0.1:${apiPort}/berkas-api/daftar?kategori=dokumen`, {
+      headers: { cookie: 'aionui-session=ok' },
+    });
+    expect(listRes.status).toBe(200);
+    const listData = (await listRes.json()) as { ok: boolean; berkas: Array<{ nama: string; kategori: string }> };
+    expect(listData.ok).toBe(true);
+    expect(listData.berkas.some((b) => b.nama === 'proposal.docx' && b.kategori === 'dokumen')).toBe(true);
   });
 });

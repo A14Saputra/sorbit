@@ -9,7 +9,36 @@ import { Lightning, PlayOne, Refresh, Right } from '@icon-park/react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-type OtomatisasiId = 'pindai-freelance' | 'auto-distill' | 'cek-proyek' | 'status-vps';
+type OtomatisasiId = 'pindai-freelance' | 'auto-distill' | 'cek-proyek' | 'briefing-pagi' | 'status-vps';
+
+type PlaybookDef = {
+  id: string;
+  nama: string;
+  deskripsi: string;
+  langkah: Array<{ id: OtomatisasiId; label: string }>;
+};
+
+const PLAYBOOKS: PlaybookDef[] = [
+  {
+    id: 'rutinitas-pagi',
+    nama: 'Rutinitas Pagi',
+    deskripsi: 'Pindai proyek freelance, cek balasan bid klien, lalu buat Briefing Pagi & kirim notifikasi.',
+    langkah: [
+      { id: 'pindai-freelance', label: 'Pindai Freelance' },
+      { id: 'cek-proyek', label: 'Cek Bid Klien' },
+      { id: 'briefing-pagi', label: 'Briefing Pagi' },
+    ],
+  },
+  {
+    id: 'rapikan-malam',
+    nama: 'Rapikan Malam',
+    deskripsi: 'Saring fakta baru ke usulan Memori Inti lalu segarkan laporan kesehatan VPS.',
+    langkah: [
+      { id: 'auto-distill', label: 'Saring Memori' },
+      { id: 'status-vps', label: 'Status VPS' },
+    ],
+  },
+];
 
 type ItemOtomatisasi = {
   id: OtomatisasiId;
@@ -58,6 +87,8 @@ const OtomatisasiPage: React.FC = () => {
   const [galatMuat, setGalatMuat] = useState<string | null>(null);
   const [sedangJalan, setSedangJalan] = useState<Record<string, boolean>>({});
   const [hasilTerakhir, setHasilTerakhir] = useState<Record<string, HasilJalankan>>({});
+  const [playbookAktif, setPlaybookAktif] = useState<string | null>(null);
+  const [progresPlaybook, setProgresPlaybook] = useState<Record<string, 'menunggu' | 'berjalan' | 'selesai' | 'gagal'>>({});
 
   const muatDaftar = useCallback(async () => {
     setLoading(true);
@@ -115,6 +146,52 @@ const OtomatisasiPage: React.FC = () => {
     }
   };
 
+  const jalankanPlaybook = async (pb: PlaybookDef) => {
+    if (playbookAktif) return;
+    setPlaybookAktif(pb.id);
+    const awal: Record<string, 'menunggu' | 'berjalan' | 'selesai' | 'gagal'> = {};
+    for (const step of pb.langkah) awal[`${pb.id}:${step.id}`] = 'menunggu';
+    setProgresPlaybook(awal);
+
+    let semuaSukses = true;
+    for (const step of pb.langkah) {
+      const key = `${pb.id}:${step.id}`;
+      setProgresPlaybook((prev) => ({ ...prev, [key]: 'berjalan' }));
+      try {
+        const res = await fetch('/otomatisasi-api/jalankan', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id: step.id }),
+        });
+        const json = (await res.json()) as HasilJalankan & { error?: string };
+        const ok = Boolean(res.ok && json.ok);
+        setProgresPlaybook((prev) => ({ ...prev, [key]: ok ? 'selesai' : 'gagal' }));
+        setHasilTerakhir((prev) => ({
+          ...prev,
+          [step.id]: {
+            ok,
+            id: step.id,
+            durasiMs: json.durasiMs ?? 0,
+            keluaran: json.keluaran ?? '',
+            ...(ok ? {} : { galat: json.galat || json.error || 'Gagal menjalankan langkah' }),
+          },
+        }));
+        if (!ok) semuaSukses = false;
+      } catch {
+        setProgresPlaybook((prev) => ({ ...prev, [key]: 'gagal' }));
+        semuaSukses = false;
+      }
+    }
+
+    setPlaybookAktif(null);
+    if (semuaSukses) {
+      Message.success(`Alur kerja "${pb.nama}" selesai!`);
+    } else {
+      Message.warning(`Alur kerja "${pb.nama}" selesai dengan beberapa langkah gagal.`);
+    }
+    void muatDaftar();
+  };
+
   return (
     <div className='h-full w-full overflow-y-auto px-14px md:px-28px py-16px md:py-24px box-border'>
       <div className='max-w-920px mx-auto flex flex-col gap-16px'>
@@ -150,6 +227,56 @@ const OtomatisasiPage: React.FC = () => {
             >
               Segarkan
             </Button>
+          </div>
+        </div>
+
+        {/* Alur Kerja 1-Ketuk (Playbooks) */}
+        <div className='flex flex-col gap-8px'>
+          <div className='text-13px font-600 text-t-primary'>Alur Kerja 1-Ketuk (Playbooks)</div>
+          <div className='grid grid-cols-1 md:grid-cols-2 gap-10px'>
+            {PLAYBOOKS.map((pb) => {
+              const running = playbookAktif === pb.id;
+              return (
+                <div
+                  key={pb.id}
+                  className='p-12px rd-12px flex flex-col justify-between gap-10px box-border min-w-0'
+                  style={{
+                    background: 'rgba(99, 102, 241, 0.08)',
+                    border: '1px solid rgba(99, 102, 241, 0.3)',
+                  }}
+                >
+                  <div>
+                    <div className='text-14px font-600 text-t-primary'>{pb.nama}</div>
+                    <div className='mt-3px text-12px text-t-secondary leading-relaxed'>{pb.deskripsi}</div>
+                    <div className='mt-8px flex flex-wrap items-center gap-6px'>
+                      {pb.langkah.map((step, idx) => {
+                        const st = progresPlaybook[`${pb.id}:${step.id}`];
+                        const color =
+                          st === 'selesai' ? 'green' : st === 'gagal' ? 'red' : st === 'berjalan' ? 'arcoblue' : 'gray';
+                        return (
+                          <Tag key={step.id} size='small' color={color}>
+                            {idx + 1}. {step.label}
+                            {st === 'berjalan' ? ' …' : st === 'selesai' ? ' ✓' : st === 'gagal' ? ' ✕' : ''}
+                          </Tag>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div>
+                    <Button
+                      size='small'
+                      type='primary'
+                      loading={running}
+                      disabled={Boolean(playbookAktif && !running)}
+                      icon={<PlayOne theme='outline' size='13' />}
+                      onClick={() => void jalankanPlaybook(pb)}
+                    >
+                      {running ? 'Menjalankan rangkaian...' : `Jalankan ${pb.nama}`}
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 

@@ -14,6 +14,7 @@ import {
   SiderAssistantEntry,
   SiderCatatanEntry,
   SiderTugasEntry,
+  SiderBerkasEntry,
   SiderOtomatisasiEntry,
 } from './SiderNav';
 import SiderFooter from './SiderFooter';
@@ -89,6 +90,17 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
     cleanupSiderTooltips();
     blurActiveElement();
     Promise.resolve(navigate('/tugas')).catch((error) => {
+      console.error('Navigation failed:', error);
+    });
+    if (onSessionClick) {
+      onSessionClick();
+    }
+  };
+
+  const handleBerkasClick = () => {
+    cleanupSiderTooltips();
+    blurActiveElement();
+    Promise.resolve(navigate('/berkas')).catch((error) => {
       console.error('Navigation failed:', error);
     });
     if (onSessionClick) {
@@ -264,6 +276,14 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
               collapsed={collapsed}
               siderTooltipProps={siderTooltipProps}
               onClick={handleTugasClick}
+            />
+            {/* Galeri Berkas nav entry */}
+            <SiderBerkasEntry
+              isMobile={isMobile}
+              isActive={pathname === '/berkas'}
+              collapsed={collapsed}
+              siderTooltipProps={siderTooltipProps}
+              onClick={handleBerkasClick}
             />
             {/* Pusat Otomatisasi nav entry */}
             <SiderOtomatisasiEntry

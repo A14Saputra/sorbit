@@ -30,6 +30,11 @@ type RingkasanInbox = {
     jumlah: number;
     contoh: Array<{ id: string; judul: string; prioritas: string }>;
   };
+  briefing?: {
+    waktuWib: string;
+    ringkasan: string;
+    poin: string[];
+  } | null;
 };
 
 interface SorbitAgentInboxProps {
@@ -74,8 +79,9 @@ const SorbitAgentInbox: React.FC<SorbitAgentInboxProps> = ({ onPickPrompt }) => 
   const jumlahUsulan = data.memoriUsulan.menunggu;
   const jumlahTugas = data.tugasAktif?.jumlah ?? 0;
   const adaBalasan = data.freelance.adaBalasanBid;
+  const briefing = data.briefing ?? null;
 
-  if (jumlahProyek === 0 && jumlahUsulan === 0 && jumlahTugas === 0 && !adaBalasan) return null;
+  if (jumlahProyek === 0 && jumlahUsulan === 0 && jumlahTugas === 0 && !adaBalasan && !briefing) return null;
 
   const ringkasHeader: string[] = [];
   if (adaBalasan) ringkasHeader.push('Balasan bid baru');
@@ -193,6 +199,20 @@ const SorbitAgentInbox: React.FC<SorbitAgentInboxProps> = ({ onPickPrompt }) => 
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {briefing && briefing.poin.length > 0 && (
+            <div className='px-10px py-8px rd-10px bg-fill-1 border border-solid border-[var(--color-border-2)]'>
+              <div className='flex items-center justify-between gap-8px'>
+                <span className='text-12px font-600 text-t-primary'>Briefing Hari Ini</span>
+                {briefing.waktuWib && <span className='text-10px text-t-tertiary'>{briefing.waktuWib}</span>}
+              </div>
+              <ul className='m-0 mt-5px ps-16px flex flex-col gap-3px text-11px text-t-secondary'>
+                {briefing.poin.map((p, idx) => (
+                  <li key={idx}>{p}</li>
+                ))}
+              </ul>
             </div>
           )}
 

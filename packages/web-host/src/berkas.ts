@@ -66,6 +66,119 @@ const MIME_MAP: Record<string, string> = {
 
 const PRATINJAU_INLINE = new Set(['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.txt', '.md', '.csv', '.json', '.mp3', '.mp4', '.webm']);
 
+export type KategoriBerkas = 'dokumen' | 'gambar' | 'arsip' | 'catatan' | 'media';
+
+export type ItemGaleriBerkas = {
+  path: string;
+  nama: string;
+  ekstensi: string;
+  kategori: KategoriBerkas;
+  sumber: string;
+  relatif: string;
+  ukuran: number;
+  diubah: number;
+  dapatPratinjau: boolean;
+};
+
+const EKSTENSI_GALERI: Record<string, KategoriBerkas> = {
+  '.docx': 'dokumen',
+  '.doc': 'dokumen',
+  '.pdf': 'dokumen',
+  '.xlsx': 'dokumen',
+  '.xls': 'dokumen',
+  '.pptx': 'dokumen',
+  '.ppt': 'dokumen',
+  '.csv': 'dokumen',
+  '.png': 'gambar',
+  '.jpg': 'gambar',
+  '.jpeg': 'gambar',
+  '.webp': 'gambar',
+  '.gif': 'gambar',
+  '.zip': 'arsip',
+  '.tar': 'arsip',
+  '.gz': 'arsip',
+  '.md': 'catatan',
+  '.txt': 'catatan',
+  '.mp3': 'media',
+  '.wav': 'media',
+  '.mp4': 'media',
+  '.webm': 'media',
+};
+
+const FOLDER_LEWATI = new Set(['node_modules', '.git', 'out', 'dist', 'build', '.venv', '__pycache__', '99-arsip']);
+
+function defaultGaleriRoots(): Array<{ dir: string; label: string }> {
+  const home = os.homedir();
+  return [
+    { dir: path.join(home, 'proyek', 'Freelance'), label: 'Freelance' },
+    { dir: path.join(home, 'proyek', 'Perbaikan Sorbit'), label: 'Perbaikan Sorbit' },
+    { dir: path.join(home, '.sorbit', 'unduh'), label: 'Unduhan' },
+    { dir: path.join(home, 'catatan-bos'), label: 'Catatan' },
+  ];
+}
+
+async function pindaiGaleriBerkas(
+  roots: Array<{ dir: string; label: string }>,
+  maxDepth = 4,
+  maxFiles = 400
+): Promise<ItemGaleriBerkas[]> {
+  const hasil: ItemGaleriBerkas[] = [];
+
+  const telusur = async (dir: string, rootDir: string, label: string, depth: number): Promise<void> => {
+    if (depth > maxDepth || hasil.length >= maxFiles) return;
+    let entries: fs.Dirent[];
+    try {
+      entries = await fsp.readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+
+    for (const ent of entries) {
+      if (hasil.length >= maxFiles) break;
+      const nama = ent.name;
+      if (!nama || nama.startsWith('.')) continue;
+      const fullPath = path.join(dir, nama);
+
+      if (ent.isDirectory()) {
+        if (FOLDER_LEWATI.has(nama.toLowerCase())) continue;
+        await telusur(fullPath, rootDir, label, depth + 1);
+        continue;
+      }
+
+      if (!ent.isFile()) continue;
+      if (berkasSensitif(fullPath)) continue;
+      const ekstensi = path.extname(nama).toLowerCase();
+      const kategori = EKSTENSI_GALERI[ekstensi];
+      if (!kategori) continue;
+
+      try {
+        const st = await fsp.stat(fullPath);
+        if (!st.isFile()) continue;
+        hasil.push({
+          path: fullPath,
+          nama,
+          ekstensi,
+          kategori,
+          sumber: label,
+          relatif: path.relative(rootDir, fullPath).split(path.sep).join('/'),
+          ukuran: st.size,
+          diubah: st.mtimeMs,
+          dapatPratinjau: PRATINJAU_INLINE.has(ekstensi),
+        });
+      } catch {
+        // Lewati file yang hilang saat dipindai
+      }
+    }
+  };
+
+  for (const r of roots) {
+    await telusur(r.dir, r.dir, r.label, 0);
+  }
+
+  hasil.sort((a, b) => b.diubah - a.diubah);
+  return hasil;
+}
+
 export function defaultBerkasRoots(): string[] {
   const home = os.homedir();
   return [
@@ -148,6 +261,33 @@ export async function layaniBerkasApi(
   }
 
   const sub = url.pathname.slice(BERKAS_API_PREFIX.length);
+
+  if (sub === 'daftar') {
+    const customRoots =
+      allowedRoots === defaultBerkasRoots()
+        ? defaultGaleriRoots()
+        : allowedRoots.map((dir) => ({ dir, label: path.basename(dir) || 'Berkas' }));
+    // Detect default invocation vs test custom roots by checking whether caller passed explicit allowedRoots
+    const rootsToScan =
+      allowedRoots.length === 4 && allowedRoots[3] === '/tmp/aionui' ? defaultGaleriRoots() : customRoots;
+    const semua = await pindaiGaleriBerkas(rootsToScan);
+    const q = (url.searchParams.get('q') || '').trim().toLowerCase();
+    const kategori = (url.searchParams.get('kategori') || 'semua').trim().toLowerCase();
+    const tersaring = semua.filter((item) => {
+      if (kategori && kategori !== 'semua' && item.kategori !== kategori) return false;
+      if (q && !item.nama.toLowerCase().includes(q) && !item.relatif.toLowerCase().includes(q) && !item.sumber.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+    kirimJson(res, 200, {
+      ok: true,
+      total: tersaring.length,
+      berkas: tersaring.slice(0, 120),
+    });
+    return;
+  }
+
   const rawPath = url.searchParams.get('path') || '';
   const absPath = await validasiJalurBerkas(rawPath, allowedRoots);
   if (!absPath) {

@@ -41,6 +41,7 @@ import {
 } from '@/renderer/utils/chat/exportMessage';
 import { emitter } from '@/renderer/utils/emitter';
 import SaveToMemoryModal from '@/renderer/components/chat/SaveToMemoryModal';
+import SaveAsTaskModal from '@/renderer/components/chat/SaveAsTaskModal';
 import { isForkEnabled } from '@/common/chat/forkConversation';
 import { useForkConversation } from '@/renderer/hooks/chat/useForkConversation';
 import ForkBranchIcon from '@renderer/components/base/ForkBranchIcon';
@@ -216,6 +217,7 @@ const MessageText: React.FC<{
   const { t } = useTranslation();
   const [showCopyAlert, setShowCopyAlert] = useState(false);
   const [memoryModalOpen, setMemoryModalOpen] = useState(false);
+  const [taskModalOpen, setTaskModalOpen] = useState(false);
   const [sentQuickReplyId, setSentQuickReplyId] = useState<string | null>(null);
   const [activeSpeechId, setActiveSpeechId] = useState<string | null>(() => getActiveReadAloudId());
 
@@ -448,6 +450,26 @@ const MessageText: React.FC<{
     </Dropdown>
   ) : null;
 
+  const taskSvg = (
+    <svg width='14' height='14' viewBox='0 0 24 24' fill='none' aria-hidden='true'>
+      <rect x='3.5' y='3.5' width='17' height='17' rx='4' stroke='currentColor' strokeWidth='1.8' />
+      <path d='M8.5 12.2l2.3 2.3 4.8-5' stroke='currentColor' strokeWidth='1.8' strokeLinecap='round' strokeLinejoin='round' />
+    </svg>
+  );
+
+  const saveTaskButton = !isUserMessage && !contextResetNotice ? (
+    <Tooltip content='Jadikan Tugas Harian'>
+      <div
+        className='p-4px rd-4px cursor-pointer hover:bg-3 transition-colors opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'
+        onClick={() => setTaskModalOpen(true)}
+        style={{ lineHeight: 0, color: iconColors.secondary }}
+        data-testid='message-save-task-button'
+      >
+        {taskSvg}
+      </div>
+    </Tooltip>
+  ) : null;
+
   const saveMemoryButton = !contextResetNotice ? (
     <Tooltip content='Simpan ke Memori'>
       <div
@@ -652,6 +674,7 @@ const MessageText: React.FC<{
             {readAloudButton}
             {shareButton}
             {exportButton}
+            {saveTaskButton}
             {saveMemoryButton}
             {forkButton}
             {message.created_at && (
@@ -690,6 +713,15 @@ const MessageText: React.FC<{
             <button
               type='button'
               className='inline-flex items-center gap-4px px-6px py-2px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-65 active:opacity-100 active:bg-fill-2'
+              onClick={() => setTaskModalOpen(true)}
+              data-testid='message-save-task-mobile-button'
+            >
+              {taskSvg}
+              <span>+ Tugas</span>
+            </button>
+            <button
+              type='button'
+              className='inline-flex items-center gap-4px px-6px py-2px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-65 active:opacity-100 active:bg-fill-2'
               onClick={() => void handleShareMessage()}
               data-testid='message-share-mobile-button'
             >
@@ -713,6 +745,11 @@ const MessageText: React.FC<{
         visible={memoryModalOpen}
         initialText={memoryModalOpen ? getMessageActionText() : ''}
         onClose={() => setMemoryModalOpen(false)}
+      />
+      <SaveAsTaskModal
+        visible={taskModalOpen}
+        initialText={taskModalOpen ? getMessageActionText() : ''}
+        onClose={() => setTaskModalOpen(false)}
       />
       {showCopyAlert && (
         <Alert

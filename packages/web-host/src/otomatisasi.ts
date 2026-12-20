@@ -20,7 +20,7 @@ const execFileAsync = promisify(execFile);
 
 export const OTOMATISASI_API_PREFIX = '/otomatisasi-api/';
 
-export type OtomatisasiId = 'pindai-freelance' | 'auto-distill' | 'cek-proyek' | 'status-vps';
+export type OtomatisasiId = 'pindai-freelance' | 'auto-distill' | 'cek-proyek' | 'briefing-pagi' | 'status-vps';
 
 export type ItemOtomatisasi = {
   id: OtomatisasiId;
@@ -102,6 +102,14 @@ const ALLOWLIST_CONFIG: Record<
     jadwal: 'Harian / manual',
     scriptRel: path.join('.hermes', 'scripts', 'sorbit-cek-proyek'),
     timeoutMs: 45_000,
+  },
+  'briefing-pagi': {
+    nama: 'Briefing Pagi Otomatis',
+    deskripsi: 'Merangkum tugas fokus, kandidat freelance, memori baru, & kesehatan VPS ke Beranda dan notifikasi.',
+    jadwal: 'Setiap pagi 07:30 WIB',
+    scriptRel: path.join('.hermes', 'scripts', 'sorbit-briefing-pagi.py'),
+    timeoutMs: 25_000,
+    tautan: '/guid',
   },
   'status-vps': {
     nama: 'Segarkan Status VPS',
@@ -345,6 +353,37 @@ async function bacaStatusItem(
     }
   }
 
+  if (id === 'briefing-pagi') {
+    const briefingPath = path.join(vaultDir, '90-Sistem', 'Briefing-Harian.json');
+    try {
+      const raw = await fs.readFile(briefingPath, 'utf8');
+      const data = JSON.parse(raw) as { waktuWib?: string; ringkasan?: string };
+      return {
+        id,
+        nama: cfg.nama,
+        deskripsi: cfg.deskripsi,
+        jadwal: cfg.jadwal,
+        tersedia,
+        status: 'siap',
+        terakhirJalan: typeof data.waktuWib === 'string' ? data.waktuWib : null,
+        ringkasan: typeof data.ringkasan === 'string' && data.ringkasan ? data.ringkasan : 'Briefing pagi siap dibaca.',
+        tautan: cfg.tautan,
+      };
+    } catch {
+      return {
+        id,
+        nama: cfg.nama,
+        deskripsi: cfg.deskripsi,
+        jadwal: cfg.jadwal,
+        tersedia,
+        status: 'belum-pernah',
+        terakhirJalan: null,
+        ringkasan: 'Belum ada briefing harian tersimpan.',
+        tautan: cfg.tautan,
+      };
+    }
+  }
+
   // status-vps
   const statusVpsPath = path.join(homeDir, 'proyek', 'sorbit', 'out', 'renderer', 'status-vps.json');
   try {
@@ -391,7 +430,7 @@ export async function layaniOtomatisasiApi(
   const sub = url.pathname.slice(OTOMATISASI_API_PREFIX.length);
 
   if (req.method === 'GET' && sub === 'daftar') {
-    const ids: OtomatisasiId[] = ['pindai-freelance', 'auto-distill', 'cek-proyek', 'status-vps'];
+    const ids: OtomatisasiId[] = ['pindai-freelance', 'auto-distill', 'cek-proyek', 'briefing-pagi', 'status-vps'];
     const [otomatisasi, layanan] = await Promise.all([
       Promise.all(ids.map((id) => bacaStatusItem(id, homeDir, opts.vaultDir))),
       (opts.cekLayanan ?? cekLayananDefault)(),

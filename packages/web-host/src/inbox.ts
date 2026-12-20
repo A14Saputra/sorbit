@@ -46,6 +46,11 @@ export type RingkasanInbox = {
     jumlah: number;
     contoh: Array<{ id: string; judul: string; prioritas: string }>;
   };
+  briefing?: {
+    waktuWib: string;
+    ringkasan: string;
+    poin: string[];
+  } | null;
 };
 
 function kirimJson(res: ServerResponse, kode: number, data: unknown): void {
@@ -126,6 +131,23 @@ async function bacaUsulanMemoriMenunggu(vaultDir: string): Promise<RingkasanInbo
   }
 }
 
+async function bacaBriefingHarian(vaultDir: string): Promise<RingkasanInbox['briefing']> {
+  try {
+    const raw = await fs.readFile(path.join(vaultDir, '90-Sistem', 'Briefing-Harian.json'), 'utf8');
+    const data = JSON.parse(raw) as { waktuWib?: string; ringkasan?: string; poin?: unknown[] };
+    if (typeof data.ringkasan !== 'string' || !data.ringkasan.trim()) return null;
+    return {
+      waktuWib: typeof data.waktuWib === 'string' ? data.waktuWib : '',
+      ringkasan: data.ringkasan.trim().slice(0, 220),
+      poin: Array.isArray(data.poin)
+        ? data.poin.filter((p): p is string => typeof p === 'string').slice(0, 4)
+        : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function layaniInboxApi(
   req: IncomingMessage,
   res: ServerResponse,
@@ -146,10 +168,11 @@ export async function layaniInboxApi(
 
   const sub = url.pathname.slice(INBOX_API_PREFIX.length);
   if (sub === 'ringkasan') {
-    const [freelance, memoriUsulan, daftarTugas] = await Promise.all([
+    const [freelance, memoriUsulan, daftarTugas, briefing] = await Promise.all([
       bacaFreelanceHarian(freelanceLaporanPath),
       bacaUsulanMemoriMenunggu(vaultDir),
       bacaDaftarTugas(vaultDir),
+      bacaBriefingHarian(vaultDir),
     ]);
     const aktifTugas = daftarTugas.filter((t) => !t.selesai);
     const payload: RingkasanInbox = {
@@ -161,6 +184,7 @@ export async function layaniInboxApi(
         jumlah: aktifTugas.length,
         contoh: aktifTugas.slice(0, 3).map((t) => ({ id: t.id, judul: t.judul, prioritas: t.prioritas })),
       },
+      briefing,
     };
     kirimJson(res, 200, payload);
     return;
