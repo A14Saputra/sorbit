@@ -117,7 +117,7 @@ const TeamTabView: React.FC<TeamTabViewProps> = ({
       data-testid={`team-tab-${slot_id}`}
       data-team-tab-role={isLeader ? 'leader' : 'teammate'}
       data-active={isActive ? 'true' : 'false'}
-      className='relative flex items-center gap-6px ps-6px pe-10px h-34px max-w-220px cursor-pointer rounded-999px border border-solid transition-colors duration-150 shrink-0 bg-[color:var(--bg-2)]'
+      className='relative flex items-center gap-5px sm:gap-6px ps-5px sm:ps-6px pe-8px sm:pe-10px h-30px sm:h-34px max-w-170px sm:max-w-220px cursor-pointer rounded-999px border border-solid transition-colors duration-150 shrink-0 bg-[color:var(--bg-2)]'
       style={{
         ['--mc' as string]: color,
         borderColor: isActive ? color : 'transparent',
@@ -174,9 +174,9 @@ const TeamTabView: React.FC<TeamTabViewProps> = ({
             conversation_id={conversation_id}
             isLeader={isLeader}
             className='min-w-0 flex-1 !gap-6px'
-            logoClassName={`w-22px h-22px object-cover rounded-full ${warmupFailed ? 'grayscale' : ''}`}
-            avatarClassName={`w-22px h-22px rounded-full flex items-center justify-center text-12px leading-none bg-fill-2 shrink-0 ${warmupFailed ? 'grayscale' : ''}`}
-            nameClassName='text-13px font-600 whitespace-nowrap overflow-hidden text-ellipsis select-none'
+            logoClassName={`w-20px h-20px sm:w-22px sm:h-22px object-cover rounded-full ${warmupFailed ? 'grayscale' : ''}`}
+            avatarClassName={`w-20px h-20px sm:w-22px sm:h-22px rounded-full flex items-center justify-center text-12px leading-none bg-fill-2 shrink-0 ${warmupFailed ? 'grayscale' : ''}`}
+            nameClassName='text-12px sm:text-13px font-600 whitespace-nowrap overflow-hidden text-ellipsis select-none'
             nameStyle={{ color }}
             nameTestId={`team-tab-name-${slot_id}`}
             avatarOverlay={
@@ -310,12 +310,12 @@ const TeamTabs: React.FC<TeamTabsProps> = ({ onTabClick, pendingCounts, warmingU
       data-testid='team-tab-bar'
       className='relative shrink-0 bg-1 border-t border-x border-b border-solid border-[color:var(--border-base)]'
     >
-      <div className='relative flex items-stretch min-h-48px'>
+      <div className='relative flex items-stretch min-h-40px sm:min-h-48px'>
         {/* Wrapper relatif khusus area scroll supaya fade kiri/kanan presisi dan menyatu dengan var(--bg-1) */}
         <div className='relative flex-1 min-w-0 flex items-stretch'>
           <div
             ref={tabsContainerRef}
-            className='flex items-center gap-6px flex-1 min-w-0 overflow-x-auto overflow-y-hidden py-8px px-12px [scrollbar-width:none]'
+            className='flex items-center gap-5px sm:gap-6px flex-1 min-w-0 overflow-x-auto overflow-y-hidden py-5px sm:py-8px px-8px sm:px-12px [scrollbar-width:none]'
           >
             <DndContext
               sensors={sensors}
@@ -374,12 +374,14 @@ const TeamTabs: React.FC<TeamTabsProps> = ({ onTabClick, pendingCounts, warmingU
         </div>
         {/* 固定在最右、不随列表滚动的「添加成员」；左侧一根分隔线与成员列表隔开，按钮本身无边框。 */}
         {addAssistant ? (
-          <div className='flex items-center shrink-0 border-s border-solid border-[color:var(--border-base)] px-8px'>
+          <div className='flex items-center shrink-0 border-s border-solid border-[color:var(--border-base)] px-4px sm:px-8px'>
             <TeamAddMemberPopover disabled={memberOpsDisabled}>
               <button
                 type='button'
                 disabled={memberOpsDisabled}
                 data-testid='team-tab-add-member'
+                aria-label={t('team.addMember.title', { defaultValue: 'Add member' })}
+                title={t('team.addMember.title', { defaultValue: 'Add member' })}
                 // 禁用态：只把文字调浅，位置/尺寸/背景/边框都不变。
                 // 原生 <button>:disabled 会叠加浏览器默认灰底 + 收缩高度，className 的 appearance/bg
                 // 在禁用态下可能被 UA 样式盖过；这里用内联 style 强制关掉原生外观并锁定盒模型，保证两态一致。
@@ -388,17 +390,17 @@ const TeamTabs: React.FC<TeamTabsProps> = ({ onTabClick, pendingCounts, warmingU
                   WebkitAppearance: 'none',
                   background: 'transparent',
                   border: 'none',
-                  height: 32,
+                  height: 30,
                   lineHeight: 'normal',
                 }}
-                className={`flex items-center gap-6px px-10px rounded-8px text-13px font-500 whitespace-nowrap transition-colors duration-150 ${
+                className={`flex items-center justify-center gap-6px w-30px sm:w-auto px-0 sm:px-10px rounded-8px text-13px font-500 whitespace-nowrap transition-colors duration-150 ${
                   memberOpsDisabled
                     ? 'text-[color:var(--text-disabled)] cursor-not-allowed'
                     : 'text-[color:var(--text-secondary)] hover:text-[color:var(--brand)] hover:bg-[color:var(--bg-2)] cursor-pointer'
                 }`}
               >
                 <Plus theme='outline' size='15' fill='currentColor' className='leading-none' />
-                {t('team.addMember.title', { defaultValue: 'Add member' })}
+                <span className='hidden sm:inline'>{t('team.addMember.title', { defaultValue: 'Add member' })}</span>
               </button>
             </TeamAddMemberPopover>
           </div>

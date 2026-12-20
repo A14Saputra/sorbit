@@ -127,8 +127,17 @@ vi.mock('@/renderer/pages/conversation/utils/conversationCache', () => ({
 
 vi.mock('@/renderer/pages/conversation/components/ChatLayout', () => ({
   __esModule: true,
-  default: ({ children, tabsSlot }: { children: React.ReactNode; tabsSlot?: React.ReactNode }) => (
+  default: ({
+    children,
+    tabsSlot,
+    headerExtra,
+  }: {
+    children: React.ReactNode;
+    tabsSlot?: React.ReactNode;
+    headerExtra?: React.ReactNode;
+  }) => (
     <div>
+      <div data-testid='team-header-extra'>{headerExtra}</div>
       <div data-testid='team-tabs-slot'>{tabsSlot}</div>
       <div data-testid='team-chat-layout'>{children}</div>
     </div>
@@ -461,7 +470,7 @@ describe('TeamPage teammate warmup wiring', () => {
     expect(modalConfirmMock).not.toHaveBeenCalled();
   });
 
-  it('uses the same teammate action menu on mobile', async () => {
+  it('uses compact 2-bar mobile header controls without duplicate slot sub-header', async () => {
     layoutState.isMobile = true;
     ensureSessionMock.mockResolvedValue(undefined);
 
@@ -471,8 +480,10 @@ describe('TeamPage teammate warmup wiring', () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByRole('button', { name: 'team.agentActions.label' })).toBeInTheDocument();
-    expect(screen.getByTestId('runtime-restart-leader-conv')).toBeInTheDocument();
+    expect(await screen.findByTestId('team-mobile-header-controls')).toBeInTheDocument();
+    expect(screen.getByTestId('acp-model-selector-leader-conv')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'team.agentActions.label' })).toBeInTheDocument();
+    expect(screen.queryByTestId('team-slot-header-leader-slot')).not.toBeInTheDocument();
     expect(screen.queryByTestId('acp-model-selector-member-conv')).not.toBeInTheDocument();
   });
 });

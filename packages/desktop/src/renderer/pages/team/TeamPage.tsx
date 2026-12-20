@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 import useSWR, { useSWRConfig } from 'swr';
 import { useAuth } from '@renderer/hooks/context/AuthContext';
+import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
 import { ipcBridge } from '@/common';
 import type { ITeamSlotWork, TeamAssistant, TeamContextResetAvailability, TTeam } from '@/common/types/team/teamTypes';
 import type { IProvider, TChatConversation, TProviderWithModel } from '@/common/config/storage';
@@ -28,7 +29,7 @@ import TeamAgentIdentity from './components/TeamAgentIdentity';
 import TeamViewToggle from './components/TeamViewToggle';
 import TeamActivityView from './activity/TeamActivityView';
 import TeamWarmupOverlay from './components/TeamWarmupOverlay';
-import { useTeamViewMode } from './hooks/useTeamViewMode';
+import { useTeamViewMode, type TeamViewMode } from './hooks/useTeamViewMode';
 import { useTeamWarmup, type TeamWarmupMemberState, type TeamWarmupPhase } from './hooks/useTeamWarmup';
 import { TeamTabsProvider, useTeamTabs } from './hooks/TeamTabsContext';
 import { TeamIdentityProvider } from './identity/TeamIdentityContext';
@@ -221,13 +222,40 @@ const contextResetErrorMessageKey = (error: unknown) => {
   }
 };
 
+const renderAgentActionContent = (title: string, description: string, reason?: string) => (
+  <Tooltip content={reason} disabled={!reason} position='right'>
+    <div className='flex min-w-220px flex-col py-2px'>
+      <span className='text-13px'>{title}</span>
+      <span className='text-12px text-t-secondary whitespace-normal'>{reason ?? description}</span>
+    </div>
+  </Tooltip>
+);
+
 const TeamAgentActions: React.FC<{
   assistant: TeamAssistant;
   team_id: string;
+  isLeader?: boolean;
+  showAgentActions?: boolean;
   runtimeAvailability: TeamContextResetAvailability;
   contextResetAvailability: TeamContextResetAvailability;
   onRuntimeChanged: () => Promise<void>;
-}> = ({ assistant, team_id, runtimeAvailability, contextResetAvailability, onRuntimeChanged }) => {
+  mobileViewControl?: {
+    viewMode: TeamViewMode;
+    canSwitchView: boolean;
+    onChangeViewMode: (mode: TeamViewMode) => void;
+  };
+  portalToBody?: boolean;
+}> = ({
+  assistant,
+  team_id,
+  isLeader = false,
+  showAgentActions = true,
+  runtimeAvailability,
+  contextResetAvailability,
+  onRuntimeChanged,
+  mobileViewControl,
+  portalToBody = false,
+}) => {
   const { t } = useTranslation();
   const teamTarget = useMemo(() => ({ team_id, slot_id: assistant.slot_id }), [assistant.slot_id, team_id]);
   const { restart, restarting } = useAcpRuntimeRestart({
@@ -329,59 +357,219 @@ const TeamAgentActions: React.FC<{
     });
   }, [assistant.assistant_name, assistant.slot_id, onRuntimeChanged, team_id]);
 
-  const actionContent = (title: string, description: string, reason?: string) => (
-    <Tooltip content={reason} disabled={!reason} position='right'>
-      <div className='flex min-w-220px flex-col py-2px'>
-        <span className='text-13px'>{title}</span>
-        <span className='text-12px text-t-secondary whitespace-normal'>{reason ?? description}</span>
-      </div>
-    </Tooltip>
-  );
+  const hasViewItems = Boolean(mobileViewControl?.canSwitchView);
+  if (!showAgentActions && !hasViewItems) {
+    return null;
+  }
+
   const menu = (
     <Menu
       onClickMenuItem={(key) => {
+        if (key === 'view-single') mobileViewControl?.onChangeViewMode('single');
+        if (key === 'view-board') mobileViewControl?.onChangeViewMode('board');
+        if (key === 'view-parallel') mobileViewControl?.onChangeViewMode('parallel');
         if (key === 'reconnect') confirmReconnect();
         if (key === 'context-reset') confirmContextReset();
         if (key === 'jadikan-ketua') confirmJadikanKetua();
       }}
     >
-      <Menu.Item key='reconnect' disabled={reconnectDisabled || restarting || resetting}>
-        {actionContent(
-          t('agent.runtimeRestart.tooltip'),
-          t('team.agentActions.reconnectDescription'),
-          reconnectDisabledReason
-        )}
-      </Menu.Item>
-      <Menu.Item
-        key='context-reset'
-        disabled={contextResetDisabled || restarting || resetting}
-        style={{ color: 'rgb(var(--danger-6))' }}
-      >
-        {actionContent(
-          t('team.agentActions.contextReset.title'),
-          t('team.agentActions.contextReset.description'),
-          contextResetDisabledReason
-        )}
-      </Menu.Item>
-      <Menu.Item key='jadikan-ketua' disabled={restarting || resetting}>
-        {actionContent('Jadikan Ketua Tim', 'Jadikan anggota ini sebagai pemimpin tim.')}
-      </Menu.Item>
+      {hasViewItems && mobileViewControl?.viewMode !== 'single' && (
+        <Menu.Item key='view-single'>
+          {renderAgentActionContent('Mode Chat Tunggal', 'Tampilkan 1 agen penuh agar nyaman dibaca di HP.')}
+        </Menu.Item>
+      )}
+      {hasViewItems && mobileViewControl?.viewMode !== 'board' && (
+        <Menu.Item key='view-board'>
+          {renderAgentActionContent(
+            t('team.view.board', { defaultValue: 'Papan Aktivitas Tim' }),
+            'Lihat daftar tugas dan aktivitas seluruh anggota tim.'
+          )}
+        </Menu.Item>
+      )}
+      {hasViewItems && mobileViewControl?.viewMode !== 'parallel' && (
+        <Menu.Item key='view-parallel'>
+          {renderAgentActionContent(
+            t('team.view.parallel', { defaultValue: 'Mode Kolom Paralel' }),
+            'Tampilkan semua anggota tim bersebelahan.'
+          )}
+        </Menu.Item>
+      )}
+      {showAgentActions && (
+        <Menu.Item key='reconnect' disabled={reconnectDisabled || restarting || resetting}>
+          {renderAgentActionContent(
+            t('agent.runtimeRestart.tooltip'),
+            t('team.agentActions.reconnectDescription'),
+            reconnectDisabledReason
+          )}
+        </Menu.Item>
+      )}
+      {showAgentActions && !isLeader && (
+        <Menu.Item
+          key='context-reset'
+          disabled={contextResetDisabled || restarting || resetting}
+          style={{ color: 'rgb(var(--danger-6))' }}
+        >
+          {renderAgentActionContent(
+            t('team.agentActions.contextReset.title'),
+            t('team.agentActions.contextReset.description'),
+            contextResetDisabledReason
+          )}
+        </Menu.Item>
+      )}
+      {showAgentActions && !isLeader && (
+        <Menu.Item key='jadikan-ketua' disabled={restarting || resetting}>
+          {renderAgentActionContent('Jadikan Ketua Tim', 'Jadikan anggota ini sebagai pemimpin tim.')}
+        </Menu.Item>
+      )}
     </Menu>
   );
 
   return (
-    <Dropdown trigger='click' droplist={menu} position='br' disabled={restarting || resetting}>
+    <Dropdown
+      trigger='click'
+      droplist={menu}
+      position='br'
+      disabled={restarting || resetting}
+      {...(portalToBody ? { getPopupContainer: () => document.body } : {})}
+    >
       <Tooltip content={t('team.agentActions.label')}>
         <Button
           type='text'
           size='mini'
           className='h-28px w-28px'
           loading={restarting || resetting}
-          icon={<MoreOne theme='outline' size='14' fill='currentColor' />}
+          icon={<MoreOne theme='outline' size='16' fill='currentColor' />}
           aria-label={t('team.agentActions.label')}
         />
       </Tooltip>
     </Dropdown>
+  );
+};
+
+/** Compact mobile header actions hoisted into Titlebar so Team mode stays at 2 clean bars. */
+const TeamMobileHeaderControls: React.FC<{
+  assistant: TeamAssistant;
+  team_id: string;
+  isLeader: boolean;
+  viewMode: TeamViewMode;
+  canSwitchView: boolean;
+  onChangeViewMode: (mode: TeamViewMode) => void;
+  teamRunView: TeamRunViewState;
+  onRunStateStale: ReturnType<typeof useTeamRunView>['reconcile'];
+  warmupStatus?: AcpWarmupStatus;
+  fallbackAvailability: TeamContextResetAvailability;
+  warmupDisabled?: boolean;
+}> = ({
+  assistant,
+  team_id,
+  isLeader,
+  viewMode,
+  canSwitchView,
+  onChangeViewMode,
+  teamRunView,
+  onRunStateStale,
+  warmupStatus,
+  fallbackAvailability,
+  warmupDisabled,
+}) => {
+  const teamPermission = useTeamPermission();
+  const { data: conversation, mutate: mutateConversation } = useSWR(
+    assistant.conversation_id ? ['team-conversation', assistant.conversation_id] : null,
+    () => getConversationOrNull(assistant.conversation_id)
+  );
+
+  const isAionrs = conversation?.type === 'aionrs';
+  const initialModelId = (conversation?.extra as { current_model_id?: string })?.current_model_id;
+  const isAcpLike = conversation?.type === 'acp' || isAcpLikeBackend(assistant.assistant_backend);
+  const cronJobId = resolveCronJobId(conversation?.extra);
+  const warmup = useMemo<{ status: AcpWarmupStatus; trigger?: () => Promise<void> }>(
+    () => ({
+      status: warmupStatus ?? (warmupDisabled ? 'dormant' : runtimeAvailabilityToWarmupStatus(fallbackAvailability)),
+      trigger: warmupDisabled ? undefined : buildTeamRetryStartHandler({ team_id, slot_id: assistant.slot_id }),
+    }),
+    [warmupStatus, fallbackAvailability, warmupDisabled, team_id, assistant.slot_id]
+  );
+  const runtimeActionAvailability = resolveRuntimeActionAvailability({
+    warmupStatus,
+    warmupDisabled: Boolean(warmupDisabled),
+    slotWork: teamRunView.slotWorkBySlot[assistant.slot_id],
+    sessionStopped: teamRunView.sessionStopped,
+    fallbackAvailability,
+  });
+  const contextResetAvailability =
+    assistant.role === 'leader'
+      ? 'leader_not_targetable'
+      : assistant.context_reset.supported
+        ? runtimeActionAvailability
+        : assistant.context_reset.availability;
+  const handleRuntimeChanged = useCallback(async () => {
+    await Promise.all([mutateConversation(), onRunStateStale('context-reset.result')]);
+  }, [mutateConversation, onRunStateStale]);
+
+  if (viewMode !== 'single') {
+    return (
+      <div className='flex items-center gap-4px shrink-0' data-testid='team-mobile-header-controls'>
+        <button
+          type='button'
+          data-testid='team-mobile-back-to-single'
+          onClick={() => onChangeViewMode('single')}
+          className='inline-flex items-center gap-4px h-28px px-10px rounded-999px border border-solid border-[color:var(--border-base)] bg-[color:var(--bg-2)] text-[color:var(--text-primary)] text-12px font-600 cursor-pointer whitespace-nowrap'
+        >
+          <Left theme='outline' size='13' fill='currentColor' />
+          <span>Chat</span>
+        </button>
+        <TeamAgentActions
+          assistant={assistant}
+          team_id={team_id}
+          isLeader={isLeader}
+          showAgentActions={false}
+          runtimeAvailability={runtimeActionAvailability}
+          contextResetAvailability={contextResetAvailability}
+          onRuntimeChanged={handleRuntimeChanged}
+          mobileViewControl={{ viewMode, canSwitchView, onChangeViewMode }}
+          portalToBody
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className='flex items-center gap-2px shrink-0' data-testid='team-mobile-header-controls'>
+      {conversation && <CronJobManager conversation_id={conversation.id} cron_job_id={cronJobId} />}
+      {assistant.conversation_id && !isAionrs && isAcpLike && (
+        <div className='min-w-0 max-w-102px [&_button]:max-w-full [&_button_span]:truncate'>
+          <AcpModelSelector
+            key={assistant.conversation_id}
+            conversation_id={assistant.conversation_id}
+            backend={assistant.assistant_backend}
+            initialModelId={initialModelId}
+            prepareSetRuntime={teamPermission?.warmupSession}
+            configOptionsPort={teamPermission?.configOptionsPort}
+            warmup={warmup}
+          />
+        </div>
+      )}
+      {isAionrs && assistant.conversation_id && (
+        <div className='min-w-0 max-w-102px [&_button]:max-w-full [&_button_span]:truncate'>
+          <AionrsHeaderModelSelector
+            key={assistant.conversation_id}
+            conversation_id={assistant.conversation_id}
+            initialModel={conversation?.model as TProviderWithModel | undefined}
+          />
+        </div>
+      )}
+      <TeamAgentActions
+        assistant={assistant}
+        team_id={team_id}
+        isLeader={isLeader}
+        showAgentActions={Boolean(assistant.conversation_id && !isAionrs && isAcpLike)}
+        runtimeAvailability={runtimeActionAvailability}
+        contextResetAvailability={contextResetAvailability}
+        onRuntimeChanged={handleRuntimeChanged}
+        mobileViewControl={{ viewMode, canSwitchView, onChangeViewMode }}
+        portalToBody
+      />
+    </div>
   );
 };
 
@@ -393,6 +581,7 @@ const AssistantChatSlot: React.FC<{
   /** 成员身份色（列头名字 / 列身淡底）。 */
   color: string;
   isFullscreen?: boolean;
+  hideHeader?: boolean;
   onToggleFullscreen?: () => void;
   teamRunView: TeamRunViewState;
   onTeamRunAck: ReturnType<typeof useTeamRunView>['applyAck'];
@@ -410,6 +599,7 @@ const AssistantChatSlot: React.FC<{
   isLeader,
   color,
   isFullscreen = false,
+  hideHeader = false,
   onToggleFullscreen,
   teamRunView,
   onTeamRunAck,
@@ -464,74 +654,79 @@ const AssistantChatSlot: React.FC<{
   // 列身体保留极淡身份色底作弱提示，不影响气泡阅读。
   return (
     <div className='flex flex-col h-full' style={{ background: `color-mix(in srgb, ${color} 4%, var(--bg-base))` }}>
-      <div className='flex items-center justify-between gap-6px sm:gap-8px px-10px sm:px-12px h-40px shrink-0 border-b border-solid border-[color:var(--border-base)] relative z-10 bg-1'>
-        <TeamAgentIdentity
-          assistant_name={assistant.assistant_name}
-          assistant_backend={assistant.assistant_backend}
-          icon={assistant.icon}
-          conversation_id={assistant.conversation_id}
-          isLeader={isLeader}
-          className='min-w-0 flex-1'
-          nameClassName='text-13px font-600 truncate'
-          nameStyle={{ color }}
-        />
-        <div className='flex items-center gap-4px sm:gap-8px shrink-0'>
-          {conversation && <CronJobManager conversation_id={conversation.id} cron_job_id={cronJobId} />}
-          {assistant.conversation_id && !isAionrs && isAcpLike && (
-            <div className='min-w-0 max-w-130px sm:max-w-150px [&_button]:max-w-full [&_button_span]:truncate'>
-              <AcpModelSelector
-                key={assistant.conversation_id}
-                conversation_id={assistant.conversation_id}
-                backend={assistant.assistant_backend}
-                initialModelId={initialModelId}
-                prepareSetRuntime={teamPermission?.warmupSession}
-                configOptionsPort={teamPermission?.configOptionsPort}
-                warmup={warmup}
-              />
+      {!hideHeader && (
+        <div
+          data-testid={`team-slot-header-${assistant.slot_id}`}
+          className='flex items-center justify-between gap-6px sm:gap-8px px-10px sm:px-12px h-40px shrink-0 border-b border-solid border-[color:var(--border-base)] relative z-10 bg-1'
+        >
+          <TeamAgentIdentity
+            assistant_name={assistant.assistant_name}
+            assistant_backend={assistant.assistant_backend}
+            icon={assistant.icon}
+            conversation_id={assistant.conversation_id}
+            isLeader={isLeader}
+            className='min-w-0 flex-1'
+            nameClassName='text-13px font-600 truncate'
+            nameStyle={{ color }}
+          />
+          <div className='flex items-center gap-4px sm:gap-8px shrink-0'>
+            {conversation && <CronJobManager conversation_id={conversation.id} cron_job_id={cronJobId} />}
+            {assistant.conversation_id && !isAionrs && isAcpLike && (
+              <div className='min-w-0 max-w-130px sm:max-w-150px [&_button]:max-w-full [&_button_span]:truncate'>
+                <AcpModelSelector
+                  key={assistant.conversation_id}
+                  conversation_id={assistant.conversation_id}
+                  backend={assistant.assistant_backend}
+                  initialModelId={initialModelId}
+                  prepareSetRuntime={teamPermission?.warmupSession}
+                  configOptionsPort={teamPermission?.configOptionsPort}
+                  warmup={warmup}
+                />
+              </div>
+            )}
+            {assistant.conversation_id && !isAionrs && isAcpLike && isLeader && (
+              <div className='shrink-0'>
+                <AcpRuntimeRestartButton
+                  conversation_id={assistant.conversation_id}
+                  team={{ team_id, slot_id: assistant.slot_id }}
+                  availability={restartDisabled ? 'initializing' : 'ready'}
+                  disabled={restartDisabled}
+                  disabledReason={
+                    restartDisabled ? t(contextResetAvailabilityMessageKey(runtimeActionAvailability)) : undefined
+                  }
+                />
+              </div>
+            )}
+            {assistant.conversation_id && !isAionrs && isAcpLike && !isLeader && (
+              <div className='shrink-0'>
+                <TeamAgentActions
+                  assistant={assistant}
+                  team_id={team_id}
+                  runtimeAvailability={runtimeActionAvailability}
+                  contextResetAvailability={contextResetAvailability}
+                  onRuntimeChanged={handleRuntimeChanged}
+                />
+              </div>
+            )}
+            {isAionrs && assistant.conversation_id && (
+              <div className='min-w-0 max-w-130px sm:max-w-150px [&_button]:max-w-full [&_button_span]:truncate'>
+                <AionrsHeaderModelSelector
+                  key={assistant.conversation_id}
+                  conversation_id={assistant.conversation_id}
+                  initialModel={conversation?.model as TProviderWithModel | undefined}
+                />
+              </div>
+            )}
+            {/* 移除入口统一到顶部胶囊（team-tab-remove-*），抬头这里不再重复放 X。 */}
+            <div
+              className='shrink-0 flex items-center justify-center leading-none cursor-pointer hover:bg-[var(--fill-3)] p-4px rd-4px text-[color:var(--color-text-3)] hover:text-[color:var(--color-text-1)] transition-colors'
+              onClick={() => onToggleFullscreen?.()}
+            >
+              {isFullscreen ? <OffScreen size='16' fill='currentColor' /> : <FullScreen size='16' fill='currentColor' />}
             </div>
-          )}
-          {assistant.conversation_id && !isAionrs && isAcpLike && isLeader && (
-            <div className='shrink-0'>
-              <AcpRuntimeRestartButton
-                conversation_id={assistant.conversation_id}
-                team={{ team_id, slot_id: assistant.slot_id }}
-                availability={restartDisabled ? 'initializing' : 'ready'}
-                disabled={restartDisabled}
-                disabledReason={
-                  restartDisabled ? t(contextResetAvailabilityMessageKey(runtimeActionAvailability)) : undefined
-                }
-              />
-            </div>
-          )}
-          {assistant.conversation_id && !isAionrs && isAcpLike && !isLeader && (
-            <div className='shrink-0'>
-              <TeamAgentActions
-                assistant={assistant}
-                team_id={team_id}
-                runtimeAvailability={runtimeActionAvailability}
-                contextResetAvailability={contextResetAvailability}
-                onRuntimeChanged={handleRuntimeChanged}
-              />
-            </div>
-          )}
-          {isAionrs && assistant.conversation_id && (
-            <div className='min-w-0 max-w-130px sm:max-w-150px [&_button]:max-w-full [&_button_span]:truncate'>
-              <AionrsHeaderModelSelector
-                key={assistant.conversation_id}
-                conversation_id={assistant.conversation_id}
-                initialModel={conversation?.model as TProviderWithModel | undefined}
-              />
-            </div>
-          )}
-          {/* 移除入口统一到顶部胶囊（team-tab-remove-*），抬头这里不再重复放 X。 */}
-          <div
-            className='shrink-0 flex items-center justify-center leading-none cursor-pointer hover:bg-[var(--fill-3)] p-4px rd-4px text-[color:var(--color-text-3)] hover:text-[color:var(--color-text-1)] transition-colors'
-            onClick={() => onToggleFullscreen?.()}
-          >
-            {isFullscreen ? <OffScreen size='16' fill='currentColor' /> : <FullScreen size='16' fill='currentColor' />}
           </div>
         </div>
-      </div>
+      )}
       <div className='relative flex flex-col flex-1 min-h-0'>
         {conversation ? (
           <TeamChatView
@@ -566,6 +761,8 @@ const TeamPageContent: React.FC<TeamPageContentProps> = ({
   onRetryWarmup,
 }) => {
   const { t } = useTranslation();
+  const layout = useLayoutContext();
+  const isMobile = Boolean(layout?.isMobile);
   useActiveLease({ type: 'team', id: team.id });
   const { assistants, activeSlotId, switchTab, colorOf, colorOfConversation } = useTeamTabs();
   const [, messageContext] = Message.useMessage({ maxCount: 1 });
@@ -574,12 +771,14 @@ const TeamPageContent: React.FC<TeamPageContentProps> = ({
   const assistantRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [showLeftArrow, setShowLeftArrow] = useState(false);
   const [showRightArrow, setShowRightArrow] = useState(false);
-  // 视图模式（并行/单聊），按团队记忆。单聊 = 全屏当前选中成员。
-  const [viewMode, setViewMode] = useTeamViewMode(team.id);
+  // 视图模式（并行/单聊），按团队记忆。移动端默认单聊，桌面端默认并行。
+  const [viewMode, setViewMode] = useTeamViewMode(team.id, isMobile ? 'single' : 'parallel');
   const isSingleView = viewMode === 'single';
 
   const activeAssistant = assistants.find((assistant) => assistant.slot_id === activeSlotId);
   const leadAssistant = assistants.find((assistant) => assistant.role === 'leader');
+  const focusedAssistant = activeAssistant ?? leadAssistant ?? assistants[0];
+  const focusedIsLeader = focusedAssistant?.slot_id === leadAssistant?.slot_id;
   const teamRun = useTeamRunView(team.id);
 
   // 进团队 warmup：以团队会话整体就绪为闸门（ensureSession resolve = 全员成功）。遮罩覆盖对话区。
@@ -841,7 +1040,29 @@ const TeamPageContent: React.FC<TeamPageContentProps> = ({
           isTemporaryWorkspace={isTeamWorkspaceTemporary}
           workspacePreferenceKey={team.id}
           onRenameTitle={onRenameTeam}
-          headerExtra={assistants.length > 1 ? <TeamViewToggle value={viewMode} onChange={setViewMode} /> : undefined}
+          headerExtra={
+            isMobile && focusedAssistant ? (
+              <TeamMobileHeaderControls
+                assistant={focusedAssistant}
+                team_id={team.id}
+                isLeader={Boolean(focusedIsLeader)}
+                viewMode={viewMode}
+                canSwitchView={assistants.length > 1}
+                onChangeViewMode={setViewMode}
+                teamRunView={teamRun.state}
+                onRunStateStale={teamRun.reconcile}
+                warmupStatus={warmupRuntimeStatus.get(focusedAssistant.slot_id)?.status}
+                fallbackAvailability={
+                  focusedIsLeader
+                    ? teamWarmupPhaseAvailability(warmupPhase)
+                    : focusedAssistant.context_reset.availability
+                }
+                warmupDisabled={isWarmingUp}
+              />
+            ) : assistants.length > 1 ? (
+              <TeamViewToggle value={viewMode} onChange={setViewMode} />
+            ) : undefined
+          }
           headerLeading={
             <span className='inline-flex w-16px h-16px items-center justify-center shrink-0 leading-none text-t-primary'>
               <Peoples theme='outline' size='16' fill='currentColor' style={{ lineHeight: 0 }} />
@@ -876,6 +1097,7 @@ const TeamPageContent: React.FC<TeamPageContentProps> = ({
                       isLeader={isLeaderSlot}
                       color={colorOf(assistant.slot_id)}
                       isFullscreen
+                      hideHeader={isMobile}
                       onToggleFullscreen={() => setViewMode('parallel')}
                       teamRunView={teamRun.state}
                       onTeamRunAck={teamRun.applyAck}

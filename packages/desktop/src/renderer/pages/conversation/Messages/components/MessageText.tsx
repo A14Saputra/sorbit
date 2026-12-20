@@ -685,44 +685,51 @@ const MessageText: React.FC<{
           </div>
         )}
         {isMobile && showCopyRow && !isUserMessage && !contextResetNotice && (
-          <div className='mt-4px flex items-center gap-6px flex-wrap'>
+          <div
+            className='mt-4px flex items-center gap-4px flex-nowrap overflow-x-auto max-w-full [scrollbar-width:none]'
+            data-testid='message-mobile-actions'
+          >
             <button
               type='button'
-              className='inline-flex items-center gap-4px px-6px py-2px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-65 active:opacity-100 active:bg-fill-2'
+              className='shrink-0 whitespace-nowrap inline-flex items-center gap-4px px-6px py-3px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-70 active:opacity-100 active:bg-fill-2'
               onClick={() => setMemoryModalOpen(true)}
+              aria-label='Simpan ke memori'
               data-testid='message-save-memory-mobile-button'
             >
               <Notebook theme='outline' size='12' fill='currentColor' />
-              <span>Simpan ke memori</span>
+              <span>Memori</span>
             </button>
             {canReadAloud && (
               <button
                 type='button'
-                className='inline-flex items-center gap-4px px-6px py-2px rd-6px text-11px bg-transparent border-none cursor-pointer active:opacity-100 active:bg-fill-2'
+                className='shrink-0 whitespace-nowrap inline-flex items-center gap-4px px-6px py-3px rd-6px text-11px bg-transparent border-none cursor-pointer active:opacity-100 active:bg-fill-2'
                 style={{
                   color: isSpeakingThis ? 'rgb(var(--primary-6))' : 'var(--text-secondary)',
-                  opacity: isSpeakingThis ? 1 : 0.65,
+                  opacity: isSpeakingThis ? 1 : 0.7,
                 }}
                 onClick={handleToggleReadAloud}
+                aria-label={isSpeakingThis ? 'Hentikan suara' : 'Bacakan jawaban'}
                 data-testid='message-read-aloud-mobile-button'
               >
                 {readAloudSvg}
-                <span>{isSpeakingThis ? 'Berhenti' : 'Bacakan'}</span>
+                <span>{isSpeakingThis ? 'Stop' : 'Baca'}</span>
               </button>
             )}
             <button
               type='button'
-              className='inline-flex items-center gap-4px px-6px py-2px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-65 active:opacity-100 active:bg-fill-2'
+              className='shrink-0 whitespace-nowrap inline-flex items-center gap-4px px-6px py-3px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-70 active:opacity-100 active:bg-fill-2'
               onClick={() => setTaskModalOpen(true)}
+              aria-label='Tambah ke Tugas Harian'
               data-testid='message-save-task-mobile-button'
             >
               {taskSvg}
-              <span>+ Tugas</span>
+              <span>Tugas</span>
             </button>
             <button
               type='button'
-              className='inline-flex items-center gap-4px px-6px py-2px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-65 active:opacity-100 active:bg-fill-2'
+              className='shrink-0 whitespace-nowrap inline-flex items-center gap-4px px-6px py-3px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-70 active:opacity-100 active:bg-fill-2'
               onClick={() => void handleShareMessage()}
+              aria-label='Bagikan jawaban'
               data-testid='message-share-mobile-button'
             >
               {shareSvg}
@@ -731,7 +738,8 @@ const MessageText: React.FC<{
             <Dropdown trigger='click' position='tl' droplist={exportMenu}>
               <button
                 type='button'
-                className='inline-flex items-center gap-4px px-6px py-2px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-65 active:opacity-100 active:bg-fill-2'
+                className='shrink-0 whitespace-nowrap inline-flex items-center gap-4px px-6px py-3px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-70 active:opacity-100 active:bg-fill-2'
+                aria-label='Ekspor jawaban'
                 data-testid='message-export-mobile-button'
               >
                 {exportSvg}

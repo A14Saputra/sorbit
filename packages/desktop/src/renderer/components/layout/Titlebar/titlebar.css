@@ -18,9 +18,9 @@
 }
 
 .app-titlebar--mobile {
-  height: 48px;
-  min-height: 48px;
-  padding: 0 8px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 6px;
 }
 
 .app-titlebar--mobile-conversation {
@@ -71,7 +71,7 @@
   justify-content: flex-start;
   text-align: left;
   min-width: 0;
-  margin: 0 8px;
+  margin: 0 4px;
 }
 
 .app-titlebar--mobile .app-titlebar__brand--centered {
@@ -98,7 +98,7 @@
 
 .app-titlebar__brand-text {
   display: block;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   line-height: 1;
   color: inherit;
@@ -139,7 +139,7 @@
 .app-titlebar__actions-slot {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .app-titlebar__actions-slot:empty {

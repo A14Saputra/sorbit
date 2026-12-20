@@ -20,3 +20,8 @@ test('persists board selection', () => {
   act(() => result.current[1]('board'));
   expect(localStorage.getItem('team-view-mode-t1')).toBe('board');
 });
+
+test('uses custom default mode when nothing is stored (e.g. single on mobile)', () => {
+  const { result } = renderHook(() => useTeamViewMode('t-mobile', 'single'));
+  expect(result.current[0]).toBe('single');
+});

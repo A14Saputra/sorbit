@@ -16,19 +16,23 @@ export type TeamViewMode = 'parallel' | 'single' | 'board';
 
 const storageKey = (team_id: string): string => `team-view-mode-${team_id}`;
 
-const readViewMode = (team_id: string): TeamViewMode => {
+const readViewMode = (team_id: string, defaultMode: TeamViewMode = 'parallel'): TeamViewMode => {
   try {
     const stored = localStorage.getItem(storageKey(team_id));
     if (stored === 'single') return 'single';
+    if (stored === 'parallel') return 'parallel';
     if (stored === 'board' || stored === 'flow') return 'board'; // migrate legacy 'flow'
-    return 'parallel';
+    return defaultMode;
   } catch {
-    return 'parallel';
+    return defaultMode;
   }
 };
 
-export function useTeamViewMode(team_id: string): [TeamViewMode, (mode: TeamViewMode) => void] {
-  const [viewMode, setViewModeState] = useState<TeamViewMode>(() => readViewMode(team_id));
+export function useTeamViewMode(
+  team_id: string,
+  defaultMode: TeamViewMode = 'parallel'
+): [TeamViewMode, (mode: TeamViewMode) => void] {
+  const [viewMode, setViewModeState] = useState<TeamViewMode>(() => readViewMode(team_id, defaultMode));
 
   const setViewMode = useCallback(
     (mode: TeamViewMode) => {

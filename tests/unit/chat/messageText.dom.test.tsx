@@ -60,6 +60,7 @@ vi.mock('@/common', () => ({
 // useForkConversation needs a router context; MessageText renders without one.
 vi.mock('react-router-dom', () => ({
   useNavigate: () => forkMocks.navigate,
+  useInRouterContext: () => false,
 }));
 
 vi.mock('@/renderer/pages/conversation/Preview/context/PreviewContext', () => ({
@@ -139,16 +140,41 @@ vi.mock('@/renderer/utils/ui/clipboard', () => ({
   copyText: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock('@arco-design/web-react', () => ({
-  Alert: () => null,
-  Message: {
-    error: vi.fn(),
-  },
-  Tooltip: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+vi.mock('@/renderer/components/chat/SaveToMemoryModal', () => ({
+  __esModule: true,
+  default: () => null,
 }));
+
+vi.mock('@/renderer/components/chat/SaveAsTaskModal', () => ({
+  __esModule: true,
+  default: () => null,
+}));
+
+vi.mock('@arco-design/web-react', () => {
+  const MenuComponent = Object.assign(
+    ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+    {
+      Item: ({ children, onClick }: { children?: React.ReactNode; onClick?: () => void }) => (
+        <div onClick={onClick}>{children}</div>
+      ),
+    }
+  );
+  return {
+    Alert: () => null,
+    Dropdown: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+    Menu: MenuComponent,
+    Message: {
+      error: vi.fn(),
+      success: vi.fn(),
+      warning: vi.fn(),
+    },
+    Tooltip: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+  };
+});
 
 vi.mock('@icon-park/react', () => ({
   Copy: () => <span data-testid='copy-icon' />,
+  Notebook: () => <span data-testid='notebook-icon' />,
 }));
 
 vi.mock('react-i18next', () => ({
