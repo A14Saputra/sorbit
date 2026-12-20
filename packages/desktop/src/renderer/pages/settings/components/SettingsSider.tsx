@@ -92,8 +92,10 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
   const { resolveExtTabName } = useExtI18n();
 
   const { menus, groupHeaderAt } = useMemo(() => {
-    // Start from the shared tab list, hiding desktop-only tabs in browser mode.
-    const result: SiderItem[] = SETTINGS_TAB_META.filter((tab) => isDesktop || tab.id !== 'pet').map((tab) => {
+    // Start from the shared tab list, hiding desktop-only tabs (pet, about) in browser/APK mode.
+    const result: SiderItem[] = SETTINGS_TAB_META.filter(
+      (tab) => isDesktop || (tab.id !== 'pet' && tab.id !== 'about')
+    ).map((tab) => {
       const Icon = tab.id === 'webui' && !isDesktop ? Communication : tab.Icon;
       return { id: tab.id, label: t(tab.labelKey), icon: <Icon />, path: tab.id };
     });

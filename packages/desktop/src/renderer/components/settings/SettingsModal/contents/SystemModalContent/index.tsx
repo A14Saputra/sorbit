@@ -21,6 +21,7 @@ import {
 import { notifyManualRestartRequired } from '@/renderer/utils/appRestart';
 import { isElectronDesktop } from '@/renderer/utils/platform';
 import { Alert, Collapse, Form, InputNumber, Message, Modal, Switch } from '@arco-design/web-react';
+import { Down } from '@icon-park/react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSWR from 'swr';
@@ -35,6 +36,8 @@ import UsageHistoryCard from './UsageHistoryCard';
 import DirInputItem from './DirInputItem';
 import PreferenceRow from './PreferenceRow';
 import VoiceInputSection from './VoiceInputSection';
+
+declare const __APP_VERSION__: string;
 
 /**
  * System settings content component
@@ -79,6 +82,9 @@ const SystemModalContent: React.FC = () => {
   const [previewLimitMb, setPreviewLimitMb] = useState<number>(DEFAULT_TEXT_PREVIEW_LIMIT_MB);
   const previewLimitDraftRef = useRef<string>(String(DEFAULT_TEXT_PREVIEW_LIMIT_MB));
   const [saveUploadToWorkspace, setSaveUploadToWorkspace] = useState(false);
+  // Di WebUI/APK lipat pengaturan teknis lanjutan & suara berbayar agar halaman Sistem bersih.
+  const [advancedExpanded, setAdvancedExpanded] = useState<boolean>(() => isDesktop);
+  const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '';
 
   useEffect(() => {
     if (!isDesktop) {
@@ -359,21 +365,29 @@ const SystemModalContent: React.FC = () => {
     }
   }, [systemInfo, form]);
 
-  const preferenceItems = [
+  const basicPreferenceItems = [
     { key: 'language', label: t('settings.language'), component: <LanguageSwitcher /> },
-    {
-      key: 'startOnBoot',
-      label: t('settings.startOnBoot'),
-      description: startOnBoot.supported ? t('settings.startOnBootDesc') : t('settings.startOnBootUnsupported'),
-      component: (
-        <Switch checked={startOnBoot.enabled} onChange={handleStartOnBootChange} disabled={!startOnBoot.supported} />
-      ),
-    },
-    {
-      key: 'closeToTray',
-      label: t('settings.closeToTray'),
-      component: <Switch checked={closeToTray} onChange={handleCloseToTrayChange} />,
-    },
+    ...(isDesktop
+      ? [
+          {
+            key: 'startOnBoot',
+            label: t('settings.startOnBoot'),
+            description: startOnBoot.supported ? t('settings.startOnBootDesc') : t('settings.startOnBootUnsupported'),
+            component: (
+              <Switch
+                checked={startOnBoot.enabled}
+                onChange={handleStartOnBootChange}
+                disabled={!startOnBoot.supported}
+              />
+            ),
+          },
+          {
+            key: 'closeToTray',
+            label: t('settings.closeToTray'),
+            component: <Switch checked={closeToTray} onChange={handleCloseToTrayChange} />,
+          },
+        ]
+      : []),
     ...(isDesktop && gpuStatus
       ? [
           {
@@ -391,6 +405,9 @@ const SystemModalContent: React.FC = () => {
           },
         ]
       : []),
+  ];
+
+  const advancedPreferenceItems = [
     {
       key: 'promptTimeout',
       label: t('settings.promptTimeout'),
@@ -498,101 +515,168 @@ const SystemModalContent: React.FC = () => {
     [systemInfo, form, saveDirConfigValidate, t]
   );
 
+  const notificationCollapseBlock = (
+    <Collapse
+      bordered={false}
+      activeKey={notificationEnabled ? ['notification'] : []}
+      onChange={(_, keys) => {
+        const shouldExpand = (keys as string[]).includes('notification');
+        if (shouldExpand && !notificationEnabled) {
+          handleNotificationEnabledChange(true);
+        } else if (!shouldExpand && notificationEnabled) {
+          handleNotificationEnabledChange(false);
+        }
+      }}
+      className='[&_.arco-collapse-item]:!border-none [&_.arco-collapse-item-header]:!px-0 [&_.arco-collapse-item-header-title]:!flex-1 [&_.arco-collapse-item-content-box]:!px-0 [&_.arco-collapse-item-content-box]:!pb-0'
+    >
+      <Collapse.Item
+        name='notification'
+        showExpandIcon={false}
+        header={
+          <div className='flex flex-1 items-center justify-between w-full'>
+            <span className='text-14px text-2 ms-12px'>{t('settings.notification')}</span>
+            <Switch
+              checked={notificationEnabled}
+              onClick={(e) => e.stopPropagation()}
+              onChange={handleNotificationEnabledChange}
+            />
+          </div>
+        }
+      >
+        {isDesktop ? (
+          <div className='ps-12px'>
+            <PreferenceRow label={t('settings.cronNotificationEnabled')}>
+              <Switch
+                checked={cronNotificationEnabled}
+                disabled={!notificationEnabled}
+                onChange={handleCronNotificationEnabledChange}
+              />
+            </PreferenceRow>
+          </div>
+        ) : (
+          <BrowserNotificationGrant />
+        )}
+      </Collapse.Item>
+    </Collapse>
+  );
+
+  const generalPreferencesCard = (
+    <div className='px-[12px] md:px-[32px] py-16px bg-2 rd-16px space-y-12px'>
+      <div className='w-full flex flex-col divide-y divide-border-2'>
+        {basicPreferenceItems.map((item) => (
+          <PreferenceRow key={item.key} label={item.label} description={item.description}>
+            {item.component}
+          </PreferenceRow>
+        ))}
+        {isDesktop &&
+          advancedPreferenceItems.map((item) => (
+            <PreferenceRow key={item.key} label={item.label} description={item.description}>
+              {item.component}
+            </PreferenceRow>
+          ))}
+      </div>
+      {notificationCollapseBlock}
+      {isDesktop && (
+        <Form form={form} layout='vertical' className='!mt-32px space-y-16px' onValuesChange={handleValuesChange}>
+          <DirInputItem label={t('settings.workDir')} field='workDir' />
+          <DirInputItem label={t('settings.logDir')} field='logDir' />
+          {error && (
+            <Alert
+              className='mt-16px'
+              type='error'
+              content={
+                <span>
+                  {typeof error === 'string' ? error : JSON.stringify(error)}
+                  <FeedbackButton module='system-settings' className='ms-6px' />
+                </span>
+              }
+            />
+          )}
+        </Form>
+      )}
+    </div>
+  );
+
   return (
     <div className='flex flex-col h-full w-full'>
       {modalContextHolder}
 
       <AionScrollArea className='flex-1 min-h-0 pb-16px' disableOverflow={isPageMode}>
         <div className='space-y-16px'>
-          <div className='px-[12px] md:px-[32px] py-16px bg-2 rd-16px space-y-12px'>
-            <div className='w-full flex flex-col divide-y divide-border-2'>
-              {preferenceItems.map((item) => (
-                <PreferenceRow key={item.key} label={item.label} description={item.description}>
-                  {item.component}
-                </PreferenceRow>
-              ))}
-            </div>
-            {/* Notification settings with collapsible sub-options */}
-            <Collapse
-              bordered={false}
-              activeKey={notificationEnabled ? ['notification'] : []}
-              onChange={(_, keys) => {
-                const shouldExpand = (keys as string[]).includes('notification');
-                if (shouldExpand && !notificationEnabled) {
-                  handleNotificationEnabledChange(true);
-                } else if (!shouldExpand && notificationEnabled) {
-                  handleNotificationEnabledChange(false);
-                }
-              }}
-              className='[&_.arco-collapse-item]:!border-none [&_.arco-collapse-item-header]:!px-0 [&_.arco-collapse-item-header-title]:!flex-1 [&_.arco-collapse-item-content-box]:!px-0 [&_.arco-collapse-item-content-box]:!pb-0'
-            >
-              <Collapse.Item
-                name='notification'
-                showExpandIcon={false}
-                header={
-                  <div className='flex flex-1 items-center justify-between w-full'>
-                    <span className='text-14px text-2 ms-12px'>{t('settings.notification')}</span>
-                    <Switch
-                      checked={notificationEnabled}
-                      onClick={(e) => e.stopPropagation()}
-                      onChange={handleNotificationEnabledChange}
-                    />
+          {isDesktop ? (
+            <>
+              {generalPreferencesCard}
+              <VpsStatusCard />
+              <UsageHistoryCard />
+              <NotifikasiProaktifCard />
+              <CadanganCard />
+              <VoiceInputSection />
+              <BrowserDataSection />
+              <DevSettings />
+            </>
+          ) : (
+            <>
+              {/* WebUI / APK: tampilkan kartu paling berguna dulu di atas */}
+              <VpsStatusCard />
+              <NotifikasiProaktifCard />
+              <CadanganCard />
+              <UsageHistoryCard />
+              {generalPreferencesCard}
+
+              {/* Pengaturan teknis lanjutan + STT berbayar dilipat secara default */}
+              <div className='px-[14px] md:px-[28px] py-12px bg-2 rd-16px' data-testid='system-advanced-card'>
+                <button
+                  type='button'
+                  data-testid='system-advanced-toggle'
+                  aria-expanded={advancedExpanded}
+                  onClick={() => setAdvancedExpanded((prev) => !prev)}
+                  style={{
+                    appearance: 'none',
+                    WebkitAppearance: 'none',
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--color-text-1)',
+                  }}
+                  className='w-full py-4px flex items-center justify-between gap-12px cursor-pointer text-left'
+                >
+                  <div className='min-w-0'>
+                    <div className='text-14px font-600 text-t-primary'>Pengaturan Lanjutan & Suara Berbayar</div>
+                    <div className='text-12px text-t-secondary mt-2px'>
+                      Timeout agen, batas pratinjau, pesan lintas sesi, dan API suara Whisper/Deepgram
+                    </div>
                   </div>
-                }
-              >
-                {isDesktop ? (
-                  <div className='ps-12px'>
-                    <PreferenceRow label={t('settings.cronNotificationEnabled')}>
-                      <Switch
-                        checked={cronNotificationEnabled}
-                        disabled={!notificationEnabled}
-                        onChange={handleCronNotificationEnabledChange}
-                      />
-                    </PreferenceRow>
+                  <Down
+                    theme='outline'
+                    size='16'
+                    fill='currentColor'
+                    className={`shrink-0 text-t-secondary transition-transform duration-150 ${advancedExpanded ? 'rotate-180' : ''}`}
+                  />
+                </button>
+                {advancedExpanded && (
+                  <div className='mt-12px pt-10px border-t border-solid border-border-2 space-y-14px'>
+                    <div className='w-full flex flex-col divide-y divide-border-2'>
+                      {advancedPreferenceItems.map((item) => (
+                        <PreferenceRow key={item.key} label={item.label} description={item.description}>
+                          {item.component}
+                        </PreferenceRow>
+                      ))}
+                    </div>
+                    <VoiceInputSection />
                   </div>
-                ) : (
-                  <BrowserNotificationGrant />
                 )}
-              </Collapse.Item>
-            </Collapse>
-            <Form form={form} layout='vertical' className='!mt-32px space-y-16px' onValuesChange={handleValuesChange}>
-              <DirInputItem label={t('settings.workDir')} field='workDir' />
-              <DirInputItem label={t('settings.logDir')} field='logDir' />
-              {error && (
-                <Alert
-                  className='mt-16px'
-                  type='error'
-                  content={
-                    <span>
-                      {typeof error === 'string' ? error : JSON.stringify(error)}
-                      <FeedbackButton module='system-settings' className='ms-6px' />
-                    </span>
-                  }
-                />
-              )}
-            </Form>
-          </div>
+              </div>
 
-          {/* Status VPS (khusus WebUI peramban) */}
-          <VpsStatusCard />
+              <DevSettings />
 
-          {/* Riwayat pemakaian token & biaya */}
-          <UsageHistoryCard />
-
-          {/* Notifikasi proaktif HP & Telegram (khusus WebUI peramban) */}
-          <NotifikasiProaktifCard />
-
-          {/* Cadangan & pemulihan data Sorbit (khusus WebUI peramban) */}
-          <CadanganCard />
-
-          {/* Voice input (speech-to-text) settings */}
-          <VoiceInputSection />
-
-          {/* In-app browser (Electron desktop only — WebUI uses Peramban Bos) */}
-          {isDesktop && <BrowserDataSection />}
-
-          {/* Developer settings: DevTools + CDP (only visible in dev mode) */}
-          <DevSettings />
+              {/* Info versi ringkas (menggantikan tab Tentang di WebUI/APK) */}
+              <div
+                data-testid='system-version-footer'
+                className='text-center text-12px text-t-tertiary pt-4px pb-8px select-none'
+              >
+                Sorbit {appVersion ? `v${appVersion}` : ''} · Server Pribadi Bos
+              </div>
+            </>
+          )}
         </div>
       </AionScrollArea>
     </div>

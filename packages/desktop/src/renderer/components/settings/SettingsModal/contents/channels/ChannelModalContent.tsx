@@ -12,7 +12,7 @@ import { useModelProviderList } from '@/renderer/hooks/agent/useModelProviderLis
 import type { GoogleModelSelection } from '@/renderer/pages/conversation/platforms/gemini/useGoogleModelSelection';
 import { useGoogleModelSelection } from '@/renderer/pages/conversation/platforms/gemini/useGoogleModelSelection';
 import { Input, InputNumber, Message, Select, Switch } from '@arco-design/web-react';
-import { CheckOne } from '@icon-park/react';
+import { CheckOne, Down } from '@icon-park/react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettingsViewMode } from '../../settingsViewContext';
@@ -42,6 +42,7 @@ type ExtensionFieldSchema = {
 type ExtensionFieldValues = Record<string, Record<string, string | number | boolean>>;
 
 const BUILTIN_CHANNEL_TYPES = new Set(['telegram', 'lark', 'dingtalk', 'weixin', 'wecom', 'slack', 'discord']);
+const SECONDARY_CHANNEL_IDS = new Set(['lark', 'dingtalk', 'weixin']);
 
 /**
  * Internal hook: wraps useGoogleModelSelection with backend-owned channel settings
@@ -152,6 +153,7 @@ const ChannelModalContent: React.FC = () => {
   const [dingtalkPluginStatus, setDingtalkPluginStatus] = useState<IChannelPluginStatus | null>(null);
   const [weixinPluginStatus, setWeixinPluginStatus] = useState<IChannelPluginStatus | null>(null);
   const [wecomPluginStatus, setWecomPluginStatus] = useState<IChannelPluginStatus | null>(null);
+  const [showOtherChannels, setShowOtherChannels] = useState(false);
   const [enableLoading, setEnableLoading] = useState(false);
   const [slackEnableLoading, setSlackEnableLoading] = useState(false);
   const [discordEnableLoading, setDiscordEnableLoading] = useState(false);
@@ -939,7 +941,7 @@ const ChannelModalContent: React.FC = () => {
     return undefined;
   };
   const channelGuideText = t('settings.webui.featureChannelsDesc', {
-    defaultValue: 'Connect Telegram, Lark, and DingTalk to interact with Sorbit from IM apps.',
+    defaultValue: 'Hubungkan Telegram, Discord, atau Slack untuk mengobrol dengan Sorbit dari aplikasi pesan.',
   });
   const channelSetupSteps = [
     t('settings.channels.selectFirst', {
@@ -950,11 +952,18 @@ const ChannelModalContent: React.FC = () => {
     }),
   ];
 
+  // Hapus kartu mati WeCom ("Segera hadir") dan pisahkan saluran utama (Telegram/Discord/Slack) dari saluran regional China.
+  const activeChannels = channels.filter((item) => item.id !== 'wecom');
+  const primaryChannels = activeChannels.filter((item) => !SECONDARY_CHANNEL_IDS.has(item.id));
+  const secondaryChannels = activeChannels.filter((item) => SECONDARY_CHANNEL_IDS.has(item.id));
+  const hasEnabledSecondary = secondaryChannels.some((item) => item.enabled);
+  const otherChannelsOpen = showOtherChannels || hasEnabledSecondary;
+
   return (
     <AionScrollArea className={isPageMode ? 'h-full' : ''}>
-      <div className='px-[12px] md:px-[28px]'>
-        <h2 className='text-20px font-500 text-t-primary m-0'>{t('settings.channels.title', 'Channels')}</h2>
-        <div className='space-y-8px mt-10px'>
+      <div className='px-[4px] md:px-[24px] pb-16px'>
+        <h2 className='text-18px md:text-20px font-600 text-t-primary m-0'>{t('settings.channels.title', 'Channels')}</h2>
+        <div className='space-y-8px mt-8px'>
           <div className='text-13px text-t-secondary leading-relaxed'>{channelGuideText}</div>
           <div className='flex flex-wrap gap-x-12px gap-y-6px'>
             {channelSetupSteps.map((stepLabel, idx) => (
@@ -970,7 +979,7 @@ const ChannelModalContent: React.FC = () => {
         </div>
 
         <div className='space-y-12px mt-12px'>
-          {channels.map((channelConfig) => (
+          {primaryChannels.map((channelConfig) => (
             <ChannelItem
               key={channelConfig.id}
               channel={channelConfig}
@@ -979,6 +988,46 @@ const ChannelModalContent: React.FC = () => {
               onToggleEnabled={getToggleHandler(channelConfig.id)}
             />
           ))}
+
+          {secondaryChannels.length > 0 && (
+            <div className='pt-4px'>
+              <button
+                type='button'
+                data-testid='channels-other-toggle'
+                aria-expanded={otherChannelsOpen}
+                onClick={() => setShowOtherChannels((prev) => !prev)}
+                style={{
+                  appearance: 'none',
+                  WebkitAppearance: 'none',
+                  background: 'var(--color-fill-2)',
+                  borderColor: 'var(--color-border-2)',
+                  color: 'var(--color-text-2)',
+                }}
+                className='w-full px-14px py-10px rd-12px border border-solid cursor-pointer flex items-center justify-between gap-8px text-13px font-500 transition-colors hover:bg-fill-3'
+              >
+                <span>Saluran Lainnya (Lark, DingTalk, WeChat)</span>
+                <Down
+                  theme='outline'
+                  size='15'
+                  fill='currentColor'
+                  className={`shrink-0 transition-transform duration-150 ${otherChannelsOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+              {otherChannelsOpen && (
+                <div className='space-y-12px mt-10px'>
+                  {secondaryChannels.map((channelConfig) => (
+                    <ChannelItem
+                      key={channelConfig.id}
+                      channel={channelConfig}
+                      isCollapsed={collapseKeys[channelConfig.id] || false}
+                      onToggleCollapse={() => handleToggleCollapse(channelConfig.id)}
+                      onToggleEnabled={getToggleHandler(channelConfig.id)}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </AionScrollArea>

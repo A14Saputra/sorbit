@@ -5,17 +5,19 @@
     top: 0;
     z-index: 10;
     display: flex;
-    gap: 8px;
+    gap: 6px;
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
     -ms-overflow-style: none;
-    padding-top: 14px;
-    padding-bottom: 10px;
-    margin-bottom: 12px;
-    background: var(--bg-base);
+    padding-top: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    background: color-mix(in srgb, var(--bg-base) 84%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     /* Petunjuk halus bahwa daftar bisa digeser ke samping. */
-    mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
   }
 
   .settings-mobile-top-nav::-webkit-scrollbar {
@@ -26,18 +28,19 @@
     flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    height: 36px;
-    padding: 0 13px;
+    gap: 5px;
+    height: 32px;
+    padding: 0 11px;
     border-radius: 999px;
     border: 1px solid var(--border-base);
     background: var(--bg-1);
     color: var(--text-secondary);
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 13px;
+    line-height: 18px;
     transition:
       background 0.15s ease,
-      color 0.15s ease;
+      color 0.15s ease,
+      border-color 0.15s ease;
   }
 
   .settings-mobile-top-nav__item:active {
@@ -45,9 +48,9 @@
   }
 
   .settings-mobile-top-nav__item--active {
-    background: var(--bg-active);
+    background: rgba(99, 102, 241, 0.22);
     color: var(--text-primary);
-    border-color: var(--border-base);
+    border-color: rgba(129, 140, 248, 0.48);
     font-weight: 600;
   }
 

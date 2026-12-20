@@ -27,7 +27,7 @@ type TranslateFn = (key: string, options?: { defaultValue?: string }) => string;
 
 /** Nav items for the mobile top bar — drawn from the same list as the desktop sider. */
 export function getBuiltinSettingsNavItems(isDesktop: boolean, t: TranslateFn): NavItem[] {
-  return SETTINGS_TAB_META.filter((tab) => isDesktop || tab.id !== 'pet').map((tab) => {
+  return SETTINGS_TAB_META.filter((tab) => isDesktop || (tab.id !== 'pet' && tab.id !== 'about')).map((tab) => {
     const Icon = tab.id === 'webui' && !isDesktop ? Communication : tab.Icon;
     return {
       id: tab.id,

@@ -76,6 +76,7 @@ describe('navigasi pengaturan', () => {
     );
 
     expect(screen.queryByText('pet.desktopPet')).toBeNull();
+    expect(screen.queryByText('settings.about')).toBeNull();
     expect(screen.getByText('settings.system')).toBeTruthy();
   });
 });
