@@ -124,7 +124,7 @@ const TugasPage: React.FC = () => {
   const daftarTampil = tab === 'aktif' ? daftarAktif : daftarSelesai;
 
   return (
-    <div className='h-full w-full overflow-y-auto px-14px md:px-28px py-16px md:py-24px box-border'>
+    <div className='h-full w-full overflow-y-auto px-14px md:px-28px pt-16px md:pt-24px pb-28px box-border'>
       <div className='max-w-820px mx-auto flex flex-col gap-16px'>
         {/* Header */}
         <div className='flex flex-wrap items-center justify-between gap-10px'>
@@ -172,7 +172,7 @@ const TugasPage: React.FC = () => {
               size='small'
               value={kategoriBaru}
               onChange={(v) => setKategoriBaru(String(v))}
-              style={{ width: 120 }}
+              style={{ flex: '1 1 115px', minWidth: 110 }}
             >
               <Select.Option value='Harian'>Harian</Select.Option>
               <Select.Option value='Freelance'>Freelance</Select.Option>
@@ -183,7 +183,7 @@ const TugasPage: React.FC = () => {
               size='small'
               value={prioritasBaru}
               onChange={(v) => setPrioritasBaru(v as PrioritasTugas)}
-              style={{ width: 112 }}
+              style={{ flex: '1 1 125px', minWidth: 115 }}
             >
               <Select.Option value='tinggi'>Prioritas Tinggi</Select.Option>
               <Select.Option value='sedang'>Sedang</Select.Option>
@@ -194,7 +194,7 @@ const TugasPage: React.FC = () => {
               placeholder='Tenggat (opsional, mis. Besok 12:00)'
               value={tenggatBaru}
               onChange={(v) => setTenggatBaru(v)}
-              style={{ flex: '1 1 150px', minWidth: 140 }}
+              style={{ flex: '2 1 150px', minWidth: 140 }}
             />
             <Button
               type='primary'

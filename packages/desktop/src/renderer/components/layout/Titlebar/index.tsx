@@ -19,6 +19,7 @@ import { isElectronDesktop, isMacOS } from '@/renderer/utils/platform';
 import { IS_DISCONTINUED_BUILD } from '@/renderer/utils/discontinuedBuild';
 import MigrationInviteCapsule from './MigrationInviteCapsule';
 import QuickJumpModal, { openQuickJump } from '../QuickJumpModal';
+import PrivacyLockOverlay from '../PrivacyLockOverlay';
 import './titlebar.css';
 
 interface TitlebarProps {
@@ -455,6 +456,7 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
         {showWindowControls && <WindowControls />}
       </div>
       <QuickJumpModal />
+      <PrivacyLockOverlay />
     </div>
   );
 };

@@ -133,47 +133,58 @@ async function pindaiGaleriBerkas(
       return;
     }
 
+    const subDirs: string[] = [];
+    const fileCandidates: Array<{ fullPath: string; nama: string; ekstensi: string; kategori: KategoriBerkas }> = [];
+
     for (const ent of entries) {
-      if (hasil.length >= maxFiles) break;
       const nama = ent.name;
       if (!nama || nama.startsWith('.')) continue;
       const fullPath = path.join(dir, nama);
 
       if (ent.isDirectory()) {
-        if (FOLDER_LEWATI.has(nama.toLowerCase())) continue;
-        await telusur(fullPath, rootDir, label, depth + 1);
+        if (!FOLDER_LEWATI.has(nama.toLowerCase())) {
+          subDirs.push(fullPath);
+        }
         continue;
       }
 
-      if (!ent.isFile()) continue;
-      if (berkasSensitif(fullPath)) continue;
+      if (!ent.isFile() || berkasSensitif(fullPath)) continue;
       const ekstensi = path.extname(nama).toLowerCase();
       const kategori = EKSTENSI_GALERI[ekstensi];
-      if (!kategori) continue;
-
-      try {
-        const st = await fsp.stat(fullPath);
-        if (!st.isFile()) continue;
-        hasil.push({
-          path: fullPath,
-          nama,
-          ekstensi,
-          kategori,
-          sumber: label,
-          relatif: path.relative(rootDir, fullPath).split(path.sep).join('/'),
-          ukuran: st.size,
-          diubah: st.mtimeMs,
-          dapatPratinjau: PRATINJAU_INLINE.has(ekstensi),
-        });
-      } catch {
-        // Lewati file yang hilang saat dipindai
+      if (kategori) {
+        fileCandidates.push({ fullPath, nama, ekstensi, kategori });
       }
+    }
+
+    await Promise.all(
+      fileCandidates.map(async (item) => {
+        if (hasil.length >= maxFiles) return;
+        try {
+          const st = await fsp.stat(item.fullPath);
+          if (!st.isFile() || hasil.length >= maxFiles) return;
+          hasil.push({
+            path: item.fullPath,
+            nama: item.nama,
+            ekstensi: item.ekstensi,
+            kategori: item.kategori,
+            sumber: label,
+            relatif: path.relative(rootDir, item.fullPath).split(path.sep).join('/'),
+            ukuran: st.size,
+            diubah: st.mtimeMs,
+            dapatPratinjau: PRATINJAU_INLINE.has(item.ekstensi),
+          });
+        } catch {
+          // Lewati file yang hilang saat dipindai
+        }
+      })
+    );
+
+    if (hasil.length < maxFiles && subDirs.length > 0) {
+      await Promise.all(subDirs.map((sub) => telusur(sub, rootDir, label, depth + 1)));
     }
   };
 
-  for (const r of roots) {
-    await telusur(r.dir, r.dir, r.label, 0);
-  }
+  await Promise.all(roots.map((r) => telusur(r.dir, r.dir, r.label, 0)));
 
   hasil.sort((a, b) => b.diubah - a.diubah);
   return hasil;
@@ -229,14 +240,17 @@ export async function validasiJalurBerkas(
   }
   if (berkasSensitif(realTarget)) return null;
 
-  for (const root of allowedRoots) {
-    let realRoot: string;
-    try {
-      realRoot = await fsp.realpath(path.resolve(root));
-    } catch {
-      continue;
-    }
-    if (realTarget === realRoot || realTarget.startsWith(realRoot + path.sep)) {
+  const resolvedRoots = await Promise.all(
+    allowedRoots.map(async (root) => {
+      try {
+        return await fsp.realpath(path.resolve(root));
+      } catch {
+        return null;
+      }
+    })
+  );
+  for (const realRoot of resolvedRoots) {
+    if (realRoot && (realTarget === realRoot || realTarget.startsWith(realRoot + path.sep))) {
       return realTarget;
     }
   }

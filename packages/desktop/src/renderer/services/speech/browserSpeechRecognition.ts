@@ -33,14 +33,11 @@ interface SpeechRecognitionErrorEventLike extends Event {
   error?: string;
 }
 
-interface SpeechRecognitionLike {
+interface SpeechRecognitionLike extends EventTarget {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
   maxAlternatives: number;
-  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
-  onend: (() => void) | null;
   start: () => void;
   stop: () => void;
   abort: () => void;
@@ -100,7 +97,8 @@ export function startBrowserSpeechRecognition(opts: {
     }
   };
 
-  recognition.onresult = (event) => {
+  recognition.addEventListener('result', (rawEvent) => {
+    const event = rawEvent as SpeechRecognitionEventLike;
     let interim = '';
     const finals: string[] = [];
     for (let i = 0; i < event.results.length; i += 1) {
@@ -116,9 +114,10 @@ export function startBrowserSpeechRecognition(opts: {
     finalizedText = finals.join(' ').trim();
     latestCombined = [finalizedText, interim].filter(Boolean).join(' ').trim();
     opts.onUpdate(latestCombined);
-  };
+  });
 
-  recognition.onerror = (event) => {
+  recognition.addEventListener('error', (rawEvent) => {
+    const event = rawEvent as SpeechRecognitionErrorEventLike;
     const err = event.error || '';
     if (err === 'no-speech') {
       return;
@@ -139,11 +138,11 @@ export function startBrowserSpeechRecognition(opts: {
     } else {
       opts.onError('unknown');
     }
-  };
+  });
 
-  recognition.onend = () => {
+  recognition.addEventListener('end', () => {
     emitFinal();
-  };
+  });
 
   try {
     recognition.start();

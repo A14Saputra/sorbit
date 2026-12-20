@@ -84,7 +84,7 @@ const BerkasPage: React.FC = () => {
   }, [kategori, muatDaftar, query]);
 
   return (
-    <div className='h-full w-full overflow-y-auto px-14px md:px-28px py-16px md:py-24px box-border'>
+    <div className='h-full w-full overflow-y-auto px-14px md:px-28px pt-16px md:pt-24px pb-28px box-border'>
       <div className='max-w-920px mx-auto flex flex-col gap-14px'>
         {/* Header */}
         <div className='flex flex-wrap items-center justify-between gap-10px'>
@@ -124,11 +124,12 @@ const BerkasPage: React.FC = () => {
             onChange={(val) => setQuery(val)}
             allowClear
           />
-          <div className='flex items-center gap-6px flex-wrap'>
+          <div className='flex items-center gap-6px overflow-x-auto pb-2px' style={{ WebkitOverflowScrolling: 'touch' }}>
             {KATEGORI_LIST.map((k) => (
               <Button
                 key={k.key}
                 size='small'
+                className='shrink-0'
                 type={kategori === k.key ? 'primary' : 'secondary'}
                 onClick={() => setKategori(k.key)}
               >

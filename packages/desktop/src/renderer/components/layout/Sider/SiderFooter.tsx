@@ -7,7 +7,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Message, Tooltip } from '@arco-design/web-react';
-import { ArrowCircleLeft, CloseOne, DownloadFour, Moon, SettingTwo, SunOne } from '@icon-park/react';
+import { ArrowCircleLeft, CloseOne, DownloadFour, Lock, Moon, SettingTwo, SunOne } from '@icon-park/react';
 import classNames from 'classnames';
 import { iconColors } from '@renderer/styles/colors';
 import { isElectronDesktop } from '@renderer/utils/platform';
@@ -17,6 +17,12 @@ import {
   subscribePwaInstall,
   triggerPwaInstall,
 } from '@renderer/services/registerPwa';
+import {
+  hasPrivacyPin,
+  lockScreen,
+  openPrivacyPinSetup,
+  subscribePrivacyLock,
+} from '@renderer/utils/ui/privacyLock';
 import type { SiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 
 interface SiderFooterProps {
@@ -45,17 +51,34 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
   const { t } = useTranslation();
   const [canInstallPwa, setCanInstallPwa] = useState<boolean>(() => canPromptPwaInstall());
   const [alreadyStandalone, setAlreadyStandalone] = useState<boolean>(() => isStandalonePwa());
+  const [pinConfigured, setPinConfigured] = useState<boolean>(() => hasPrivacyPin());
 
   useEffect(() => {
     setAlreadyStandalone(isStandalonePwa());
     setCanInstallPwa(canPromptPwaInstall());
-    return subscribePwaInstall(() => {
+    const unsubPwa = subscribePwaInstall(() => {
       setAlreadyStandalone(isStandalonePwa());
       setCanInstallPwa(canPromptPwaInstall());
     });
+    const unsubLock = subscribePrivacyLock(() => {
+      setPinConfigured(hasPrivacyPin());
+    });
+    return () => {
+      unsubPwa();
+      unsubLock();
+    };
   }, []);
 
   const showInstallPwa = !isElectronDesktop() && !alreadyStandalone && !isSettings && !collapsed;
+  const showPrivacyLock = !isElectronDesktop() && !isSettings && !collapsed;
+
+  const handleLockClick = () => {
+    if (pinConfigured) {
+      lockScreen();
+      return;
+    }
+    openPrivacyPinSetup();
+  };
 
   const handleInstallPwa = async () => {
     if (canInstallPwa) {
@@ -93,6 +116,37 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
 
   return (
     <div className='shrink-0 sider-footer mt-auto pt-8px pb-8px border-t border-solid border-[var(--color-border-2)] border-s-0 border-e-0 border-b-0'>
+      {showPrivacyLock && (
+        <div className='mb-6px flex items-center gap-4px'>
+          <button
+            type='button'
+            onClick={handleLockClick}
+            data-testid='sider-privacy-lock-btn'
+            className='flex-1 min-w-0 h-34px px-10px rd-8px border-none cursor-pointer flex items-center justify-start gap-8px text-13px font-500 transition-colors bg-fill-2 hover:bg-fill-3 text-t-primary'
+          >
+            <span className='size-22px flex items-center justify-center shrink-0'>
+              <Lock
+                theme='outline'
+                size='15'
+                fill='rgb(var(--primary-6))'
+                className='block leading-none'
+                style={{ lineHeight: 0 }}
+              />
+            </span>
+            <span className='truncate'>{pinConfigured ? 'Kunci Layar' : 'Atur PIN Kunci'}</span>
+          </button>
+          {pinConfigured && (
+            <button
+              type='button'
+              onClick={openPrivacyPinSetup}
+              title='Ubah atau hapus PIN'
+              className='h-34px px-8px rd-8px border-none cursor-pointer text-11px text-t-secondary bg-fill-2 hover:bg-fill-3 shrink-0'
+            >
+              PIN
+            </button>
+          )}
+        </div>
+      )}
       {showInstallPwa && (
         <button
           type='button'

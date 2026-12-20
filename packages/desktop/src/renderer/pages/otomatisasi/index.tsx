@@ -9,7 +9,13 @@ import { Lightning, PlayOne, Refresh, Right } from '@icon-park/react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-type OtomatisasiId = 'pindai-freelance' | 'auto-distill' | 'cek-proyek' | 'briefing-pagi' | 'status-vps';
+type OtomatisasiId =
+  | 'pindai-freelance'
+  | 'auto-distill'
+  | 'cek-proyek'
+  | 'briefing-pagi'
+  | 'watchdog'
+  | 'status-vps';
 
 type PlaybookDef = {
   id: string;
@@ -154,7 +160,9 @@ const OtomatisasiPage: React.FC = () => {
     setProgresPlaybook(awal);
 
     let semuaSukses = true;
-    for (const step of pb.langkah) {
+    const jalankanLangkah = async (idx: number): Promise<void> => {
+      if (idx >= pb.langkah.length) return;
+      const step = pb.langkah[idx];
       const key = `${pb.id}:${step.id}`;
       setProgresPlaybook((prev) => ({ ...prev, [key]: 'berjalan' }));
       try {
@@ -181,7 +189,10 @@ const OtomatisasiPage: React.FC = () => {
         setProgresPlaybook((prev) => ({ ...prev, [key]: 'gagal' }));
         semuaSukses = false;
       }
-    }
+      await jalankanLangkah(idx + 1);
+    };
+
+    await jalankanLangkah(0);
 
     setPlaybookAktif(null);
     if (semuaSukses) {
@@ -193,7 +204,7 @@ const OtomatisasiPage: React.FC = () => {
   };
 
   return (
-    <div className='h-full w-full overflow-y-auto px-14px md:px-28px py-16px md:py-24px box-border'>
+    <div className='h-full w-full overflow-y-auto px-14px md:px-28px pt-16px md:pt-24px pb-28px box-border'>
       <div className='max-w-920px mx-auto flex flex-col gap-16px'>
         {/* Header */}
         <div className='flex flex-wrap items-center justify-between gap-10px'>

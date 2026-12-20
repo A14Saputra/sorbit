@@ -20,7 +20,7 @@ const execFileAsync = promisify(execFile);
 
 export const OTOMATISASI_API_PREFIX = '/otomatisasi-api/';
 
-export type OtomatisasiId = 'pindai-freelance' | 'auto-distill' | 'cek-proyek' | 'briefing-pagi' | 'status-vps';
+export type OtomatisasiId = 'pindai-freelance' | 'auto-distill' | 'cek-proyek' | 'briefing-pagi' | 'watchdog' | 'status-vps';
 
 export type ItemOtomatisasi = {
   id: OtomatisasiId;
@@ -110,6 +110,14 @@ const ALLOWLIST_CONFIG: Record<
     scriptRel: path.join('.hermes', 'scripts', 'sorbit-briefing-pagi.py'),
     timeoutMs: 25_000,
     tautan: '/guid',
+  },
+  watchdog: {
+    nama: 'Penjaga Kesehatan VPS (Watchdog)',
+    deskripsi: 'Memantau layanan inti, pemakaian disk, dan RAM tiap 10 menit lalu mengirim peringatan jika bermasalah.',
+    jadwal: 'Setiap 10 menit',
+    scriptRel: path.join('.hermes', 'scripts', 'sorbit-watchdog.py'),
+    timeoutMs: 15_000,
+    tautan: '/settings/system',
   },
   'status-vps': {
     nama: 'Segarkan Status VPS',
@@ -384,6 +392,37 @@ async function bacaStatusItem(
     }
   }
 
+  if (id === 'watchdog') {
+    const watchdogPath = path.join(homeDir, '.sorbit', 'watchdog.json');
+    try {
+      const raw = await fs.readFile(watchdogPath, 'utf8');
+      const data = JSON.parse(raw) as { waktuWib?: string; sehat?: boolean; ringkasan?: string };
+      return {
+        id,
+        nama: cfg.nama,
+        deskripsi: cfg.deskripsi,
+        jadwal: cfg.jadwal,
+        tersedia,
+        status: data.sehat === false ? 'perlu-tinjau' : 'siap',
+        terakhirJalan: typeof data.waktuWib === 'string' ? data.waktuWib : null,
+        ringkasan: typeof data.ringkasan === 'string' && data.ringkasan ? data.ringkasan : 'VPS terpantau sehat.',
+        tautan: cfg.tautan,
+      };
+    } catch {
+      return {
+        id,
+        nama: cfg.nama,
+        deskripsi: cfg.deskripsi,
+        jadwal: cfg.jadwal,
+        tersedia,
+        status: 'belum-pernah',
+        terakhirJalan: null,
+        ringkasan: 'Belum ada pemeriksaan watchdog tersimpan.',
+        tautan: cfg.tautan,
+      };
+    }
+  }
+
   // status-vps
   const statusVpsPath = path.join(homeDir, 'proyek', 'sorbit', 'out', 'renderer', 'status-vps.json');
   try {
@@ -430,7 +469,7 @@ export async function layaniOtomatisasiApi(
   const sub = url.pathname.slice(OTOMATISASI_API_PREFIX.length);
 
   if (req.method === 'GET' && sub === 'daftar') {
-    const ids: OtomatisasiId[] = ['pindai-freelance', 'auto-distill', 'cek-proyek', 'briefing-pagi', 'status-vps'];
+    const ids: OtomatisasiId[] = ['pindai-freelance', 'auto-distill', 'cek-proyek', 'briefing-pagi', 'watchdog', 'status-vps'];
     const [otomatisasi, layanan] = await Promise.all([
       Promise.all(ids.map((id) => bacaStatusItem(id, homeDir, opts.vaultDir))),
       (opts.cekLayanan ?? cekLayananDefault)(),
