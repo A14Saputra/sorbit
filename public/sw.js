@@ -1,9 +1,9 @@
-// Bumped to v5:
+// Bumped to v6:
 // - Exclude all private/proxied/auth paths (/brankas-api/, /berkas-api/,
 //   /notifikasi-api/, /inbox-api/, /otomatisasi-api/, /catatan-api/, /cadangan-api/, /tim-api/,
 //   /peramban, /unduh/, /login, /logout, /qr-login) from SW caching.
-// - Support Android/PWA notificationclick & push events, plus graceful update prompt.
-const CACHE_NAME = 'sorbit-webui-v5';
+// - Support Android/PWA notificationclick & push events, maskable icon precache, plus graceful update prompt.
+const CACHE_NAME = 'sorbit-webui-v6';
 const NON_CACHEABLE_PATHS = new Set(['/qr-login', '/login', '/logout', '/peramban']);
 const NON_CACHEABLE_PREFIXES = [
   '/api/',
@@ -25,6 +25,7 @@ const PRECACHE_URLS = [
   new URL('./manifest.webmanifest', self.location.href).toString(),
   new URL('./pwa/icon-192.png', self.location.href).toString(),
   new URL('./pwa/icon-512.png', self.location.href).toString(),
+  new URL('./pwa/icon-maskable-512.png', self.location.href).toString(),
 ];
 
 self.addEventListener('install', (event) => {

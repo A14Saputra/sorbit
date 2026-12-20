@@ -1,13 +1,18 @@
 {
+  "id": "./",
   "name": "Sorbit",
   "short_name": "Sorbit",
-  "description": "Sorbit — agen AI milik Bos, untuk browser ponsel dan desktop.",
+  "description": "Sorbit — agen AI serbaguna milik Bos, siap dipakai seperti aplikasi di ponsel dan desktop.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#1e3a8a",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
   "share_target": {
     "action": "./",
     "method": "GET",
@@ -17,16 +22,47 @@
       "url": "share_url"
     }
   },
+  "shortcuts": [
+    {
+      "name": "Chat Baru",
+      "short_name": "Chat Baru",
+      "description": "Buka beranda Sorbit dan mulai obrolan baru",
+      "url": "./#/guid",
+      "icons": [{ "src": "./pwa/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Catatan & Memori",
+      "short_name": "Catatan",
+      "description": "Lihat dan kelola memori jangka panjang AI",
+      "url": "./#/catatan",
+      "icons": [{ "src": "./pwa/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Pusat Otomatisasi",
+      "short_name": "Otomatisasi",
+      "description": "Pantau & jalankan tugas latar belakang Sorbit",
+      "url": "./#/otomatisasi",
+      "icons": [{ "src": "./pwa/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ],
   "icons": [
     {
       "src": "./pwa/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "./pwa/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

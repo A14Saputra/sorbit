@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="application-name" content="Sorbit" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Sorbit" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="theme-color" content="#4E5969" />
+    <meta name="theme-color" content="#0f172a" />
     <link rel="icon" type="image/png" href="./pwa/icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./pwa/icon-180.png" />
@@ -18,7 +18,11 @@
       (function () {
         try {
           var theme = localStorage.getItem('__sorbit_theme') || localStorage.getItem('__aionui_theme');
-          if (theme) document.documentElement.setAttribute('data-theme', theme);
+          if (theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#0f172a');
+          }
         } catch (e) {}
       })();
     </script>
@@ -31,6 +35,11 @@
         margin: 0;
         padding: 0;
         overflow: hidden;
+        overscroll-behavior-y: contain;
+      }
+      html[data-theme='dark'],
+      html[data-theme='dark'] body {
+        background-color: #0f172a;
       }
     </style>
   </head>

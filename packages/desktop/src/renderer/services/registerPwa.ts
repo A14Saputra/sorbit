@@ -12,7 +12,74 @@ const SERVICE_WORKER_URL = './sw.js';
 const LOCALHOST_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const UPDATE_NOTICE_ID = 'sorbit-sw-update-notice';
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
 let updateBannerShown = false;
+let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
+let installListenersAttached = false;
+const installSubscribers = new Set<() => void>();
+
+function notifyInstallSubscribers(): void {
+  for (const fn of installSubscribers) {
+    fn();
+  }
+}
+
+export function isStandalonePwa(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const byMedia =
+      typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
+    const byIOS = typeof navigator !== 'undefined' && (navigator as { standalone?: boolean }).standalone === true;
+    return Boolean(byMedia || byIOS);
+  } catch {
+    return false;
+  }
+}
+
+export function canPromptPwaInstall(): boolean {
+  return deferredInstallPrompt !== null && !isStandalonePwa();
+}
+
+export function subscribePwaInstall(listener: () => void): () => void {
+  installSubscribers.add(listener);
+  return () => {
+    installSubscribers.delete(listener);
+  };
+}
+
+export async function triggerPwaInstall(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
+  if (!deferredInstallPrompt) return 'unavailable';
+  const promptEvent = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  notifyInstallSubscribers();
+  try {
+    await promptEvent.prompt();
+    const choice = await promptEvent.userChoice;
+    return choice.outcome;
+  } catch {
+    return 'dismissed';
+  }
+}
+
+function attachInstallPromptListeners(): void {
+  if (installListenersAttached || typeof window === 'undefined' || isElectronDesktop()) return;
+  installListenersAttached = true;
+
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event as BeforeInstallPromptEvent;
+    notifyInstallSubscribers();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    notifyInstallSubscribers();
+  });
+}
 
 function tampilkanBannerUpdate(waitingWorker?: ServiceWorker | null): void {
   if (updateBannerShown) return;
@@ -61,6 +128,7 @@ function isPwaRegistrationSupported(): boolean {
 }
 
 export async function registerPwa(): Promise<ServiceWorkerRegistration | undefined> {
+  attachInstallPromptListeners();
   if (!isPwaRegistrationSupported()) {
     return undefined;
   }

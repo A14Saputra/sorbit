@@ -4,12 +4,19 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Tooltip } from '@arco-design/web-react';
-import { ArrowCircleLeft, CloseOne, Moon, SettingTwo, SunOne } from '@icon-park/react';
+import { Message, Tooltip } from '@arco-design/web-react';
+import { ArrowCircleLeft, CloseOne, DownloadFour, Moon, SettingTwo, SunOne } from '@icon-park/react';
 import classNames from 'classnames';
 import { iconColors } from '@renderer/styles/colors';
+import { isElectronDesktop } from '@renderer/utils/platform';
+import {
+  canPromptPwaInstall,
+  isStandalonePwa,
+  subscribePwaInstall,
+  triggerPwaInstall,
+} from '@renderer/services/registerPwa';
 import type { SiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 
 interface SiderFooterProps {
@@ -36,6 +43,33 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
   onLogoutClick,
 }) => {
   const { t } = useTranslation();
+  const [canInstallPwa, setCanInstallPwa] = useState<boolean>(() => canPromptPwaInstall());
+  const [alreadyStandalone, setAlreadyStandalone] = useState<boolean>(() => isStandalonePwa());
+
+  useEffect(() => {
+    setAlreadyStandalone(isStandalonePwa());
+    setCanInstallPwa(canPromptPwaInstall());
+    return subscribePwaInstall(() => {
+      setAlreadyStandalone(isStandalonePwa());
+      setCanInstallPwa(canPromptPwaInstall());
+    });
+  }, []);
+
+  const showInstallPwa = !isElectronDesktop() && !alreadyStandalone && !isSettings && !collapsed;
+
+  const handleInstallPwa = async () => {
+    if (canInstallPwa) {
+      const outcome = await triggerPwaInstall();
+      if (outcome === 'accepted') {
+        Message.success('Sorbit sedang dipasang ke layar utama HP!');
+      }
+      return;
+    }
+    Message.info({
+      content: 'Ketuk titik tiga (⋮) di pojok kanan atas Chrome lalu pilih "Instal aplikasi" / "Tambahkan ke layar utama".',
+      duration: 5000,
+    });
+  };
 
   const settingsIcon = isSettings ? (
     <ArrowCircleLeft
@@ -59,6 +93,29 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
 
   return (
     <div className='shrink-0 sider-footer mt-auto pt-8px pb-8px border-t border-solid border-[var(--color-border-2)] border-s-0 border-e-0 border-b-0'>
+      {showInstallPwa && (
+        <button
+          type='button'
+          onClick={() => void handleInstallPwa()}
+          data-testid='sider-install-pwa-btn'
+          className='mb-6px w-full h-34px px-10px rd-8px border-none cursor-pointer flex items-center justify-start gap-8px text-13px font-500 transition-colors'
+          style={{
+            background: 'rgba(99, 102, 241, 0.14)',
+            color: 'var(--text-primary)',
+          }}
+        >
+          <span className='size-22px flex items-center justify-center shrink-0'>
+            <DownloadFour
+              theme='outline'
+              size='16'
+              fill='rgb(var(--primary-6))'
+              className='block leading-none'
+              style={{ lineHeight: 0 }}
+            />
+          </span>
+          <span className='truncate'>Pasang Aplikasi Sorbit</span>
+        </button>
+      )}
       <div className={classNames('flex', collapsed ? 'flex-col gap-2px' : 'items-center gap-2px')}>
         <Tooltip {...siderTooltipProps} content={isSettings ? t('common.back') : t('common.settings')} position='right'>
           <div
