@@ -953,7 +953,36 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
   }
 
   return (
-    <div className='relative flex-1 h-full'>
+    <div className='relative flex-1 h-full flex flex-col min-h-0'>
+      {autoAllowActive && conversationContext?.conversation_id && (
+        <div
+          className='shrink-0 py-4px flex items-center justify-center'
+          data-testid='message-auto-allow-banner'
+        >
+          <div
+            className='inline-flex items-center gap-8px px-12px py-4px rd-999px text-11px max-w-full'
+            style={{
+              background: 'rgba(99, 102, 241, 0.14)',
+              border: '1px solid rgba(99, 102, 241, 0.4)',
+              color: 'var(--text-primary)',
+            }}
+          >
+            <span className='truncate'>✓ Izin otomatis aktif di chat ini</span>
+            <button
+              type='button'
+              className='px-8px py-1px rd-999px text-11px font-500 border-none cursor-pointer shrink-0'
+              style={{
+                background: 'rgba(239, 68, 68, 0.22)',
+                color: 'rgb(var(--danger-6))',
+              }}
+              onClick={() => disableAutoAllowSession(conversationContext.conversation_id)}
+            >
+              Matikan
+            </button>
+          </div>
+        </div>
+      )}
+      <div className='relative flex-1 min-h-0'>
       {/* Use PreviewGroup to wrap all messages for cross-message image preview */}
       <Image.PreviewGroup actionsLayout={['zoomIn', 'zoomOut', 'originalSize', 'rotateLeft', 'rotateRight']}>
         <ImagePreviewContext.Provider value={{ inPreviewGroup: true }}>
@@ -1007,37 +1036,8 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
 
       <SelectionReplyButton messages={list} />
 
-      {autoAllowActive && conversationContext?.conversation_id && (
-        <div
-          className='absolute bottom-8px left-50% transform -translate-x-50% z-30 max-w-[92%]'
-          data-testid='message-auto-allow-banner'
-        >
-          <div
-            className='inline-flex items-center gap-8px px-12px py-5px rd-999px text-11px shadow-sm'
-            style={{
-              background: 'rgba(15, 23, 42, 0.9)',
-              border: '1px solid rgba(99, 102, 241, 0.5)',
-              color: 'var(--text-primary)',
-              backdropFilter: 'blur(6px)',
-            }}
-          >
-            <span>✓ Izin otomatis aktif di chat ini</span>
-            <button
-              type='button'
-              className='px-7px py-1px rd-999px text-11px font-500 border-none cursor-pointer'
-              style={{
-                background: 'rgba(239, 68, 68, 0.2)',
-                color: 'rgb(var(--danger-6))',
-              }}
-              onClick={() => disableAutoAllowSession(conversationContext.conversation_id)}
-            >
-              Matikan
-            </button>
-          </div>
-        </div>
-      )}
-
       <MessageAnchorRail />
+      </div>
     </div>
   );
 };

@@ -39,7 +39,6 @@ const KARTU_EKSTENSI = new Set([
   '.wav',
   '.mp4',
   '.webm',
-  '.html',
 ]);
 
 type InfoBerkas = {
@@ -179,42 +178,122 @@ const LocalFileLink: React.FC<LocalFileLinkProps> = ({ reference, children, onOp
     const extLabel = ekstensi.replace(/^\./, '').toUpperCase() || 'FILE';
     return (
       <span
-        className='inline-flex flex-wrap items-center gap-8px my-4px px-10px py-7px rd-10px bg-fill-2 border border-solid border-[var(--color-border-2)] max-w-full align-middle'
         data-local-file-path={filePath}
         data-testid='sorbit-file-card'
         title={rawReference}
+        style={{
+          display: 'inline-flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          gap: '8px',
+          margin: '4px 2px',
+          padding: '6px 10px',
+          borderRadius: '10px',
+          backgroundColor: 'rgba(148, 163, 184, 0.12)',
+          border: '1px solid rgba(148, 163, 184, 0.24)',
+          maxWidth: '100%',
+          boxSizing: 'border-box',
+          verticalAlign: 'middle',
+          lineHeight: 1.3,
+        }}
       >
-        <span className='inline-flex items-center gap-6px min-w-0 max-w-full'>
-          <span className='inline-flex items-center justify-center w-26px h-26px rd-8px bg-fill-3 text-[rgb(var(--primary-6))] shrink-0'>
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '7px',
+            minWidth: 0,
+            maxWidth: '100%',
+          }}
+        >
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '26px',
+              height: '26px',
+              borderRadius: '7px',
+              backgroundColor: 'rgba(99, 102, 241, 0.18)',
+              color: '#818cf8',
+              flexShrink: 0,
+            }}
+          >
             <FileBadgeSvg />
           </span>
-          <span className='flex flex-col min-w-0 leading-tight'>
+          <span style={{ display: 'inline-flex', flexDirection: 'column', minWidth: 0, lineHeight: 1.25 }}>
             {canOpen ? (
-              <Button
-                type='text'
-                size='mini'
+              <button
+                type='button'
                 aria-label={textLabel}
-                className='!p-0 !h-auto text-left text-13px font-600 text-t-primary truncate max-w-220px'
-                onClick={handleOpen}
+                onClick={(e) => handleOpen(e.nativeEvent)}
+                style={{
+                  padding: 0,
+                  margin: 0,
+                  border: 'none',
+                  background: 'transparent',
+                  color: 'inherit',
+                  font: 'inherit',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  maxWidth: '210px',
+                }}
               >
                 {label}
-              </Button>
+              </button>
             ) : (
-              <span className='text-13px font-600 text-t-primary truncate max-w-220px'>{label}</span>
+              <span
+                style={{
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  color: 'inherit',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  maxWidth: '210px',
+                }}
+              >
+                {label}
+              </span>
             )}
-            <span className='text-11px text-t-tertiary'>
+            <span style={{ fontSize: '11px', opacity: 0.72 }}>
               {extLabel}
               {typeof info?.ukuran === 'number' ? ` · ${formatUkuran(info.ukuran)}` : ''}
             </span>
           </span>
         </span>
-        <span className='inline-flex items-center gap-4px ms-auto shrink-0'>
+        <span
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            marginInlineStart: 'auto',
+            flexShrink: 0,
+          }}
+        >
           <button
             type='button'
             aria-label={`Unduh ${textLabel}`}
-            className='inline-flex items-center gap-4px px-9px py-4px rd-999px border-none cursor-pointer text-12px font-500 text-white'
-            style={{ backgroundColor: 'rgb(var(--primary-6))' }}
             onClick={handleDownload}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              padding: '4px 10px',
+              borderRadius: '999px',
+              border: 'none',
+              backgroundColor: '#4f46e5',
+              color: '#ffffff',
+              fontSize: '12px',
+              fontWeight: 600,
+              lineHeight: 1.3,
+              cursor: 'pointer',
+            }}
           >
             <DownloadSvg />
             <span>Unduh</span>
@@ -223,22 +302,50 @@ const LocalFileLink: React.FC<LocalFileLinkProps> = ({ reference, children, onOp
             <button
               type='button'
               aria-label={`Pratinjau ${textLabel}`}
-              className='inline-flex items-center gap-4px px-8px py-4px rd-999px border border-solid border-[var(--color-border-2)] bg-fill-1 cursor-pointer text-12px text-t-primary'
               onClick={handleInlinePreview}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '4px 9px',
+                borderRadius: '999px',
+                border: '1px solid rgba(148, 163, 184, 0.35)',
+                backgroundColor: 'rgba(148, 163, 184, 0.14)',
+                color: 'inherit',
+                fontSize: '12px',
+                fontWeight: 500,
+                lineHeight: 1.3,
+                cursor: 'pointer',
+              }}
             >
               <EyeSvg />
               <span>Lihat</span>
             </button>
           )}
           <Tooltip content={t('common.copy', { defaultValue: 'Copy' })}>
-            <Button
+            <button
+              type='button'
               aria-label={t('common.copy', { defaultValue: 'Copy' })}
-              type='text'
-              size='mini'
-              className='markdown-local-file-copy !p-1px !w-22px !h-22px flex-shrink-0'
-              icon={<Copy theme='outline' size='14' fill={iconColors.secondary} />}
-              onClick={handleCopy}
-            />
+              className='markdown-local-file-copy'
+              onClick={(e) => handleCopy(e.nativeEvent)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '24px',
+                height: '24px',
+                padding: 0,
+                border: 'none',
+                borderRadius: '6px',
+                background: 'transparent',
+                color: 'inherit',
+                opacity: 0.72,
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              <Copy theme='outline' size='14' fill='currentColor' />
+            </button>
           </Tooltip>
         </span>
       </span>
