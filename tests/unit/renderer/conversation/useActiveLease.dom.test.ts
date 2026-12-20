@@ -96,4 +96,24 @@ describe('useActiveLease', () => {
 
     expect(conversationActiveLease).toHaveBeenCalledTimes(2);
   });
+
+  it('keeps renewing while hidden inside Sorbit Android APK and forwards active target to native bridge', async () => {
+    const setActiveTarget = vi.fn();
+    window.SorbitNative = { isNativeApk: () => true, setActiveTarget };
+    setVisibilityState('hidden');
+
+    const { unmount } = renderHook(() => useActiveLease({ type: 'team', id: 'team-apk' }));
+
+    expect(setActiveTarget).toHaveBeenCalledWith('team', 'team-apk');
+    expect(teamActiveLease).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ACTIVE_LEASE_RENEW_INTERVAL_MS);
+    });
+    expect(teamActiveLease).toHaveBeenCalledTimes(2);
+
+    unmount();
+    expect(setActiveTarget).toHaveBeenLastCalledWith('', '');
+    delete window.SorbitNative;
+  });
 });

@@ -80,4 +80,21 @@ describe('useBrowserNotification', () => {
     emitStream({ type: 'text', conversation_id: 's1', turn_id: 't1' });
     expect(FakeNotification.instances).toHaveLength(0);
   });
+
+  it('uses native Android bridge (SorbitNative.notify) when running inside APK', () => {
+    const nativeNotify = vi.fn(() => true);
+    window.SorbitNative = { isNativeApk: () => true, notify: nativeNotify };
+    try {
+      renderHook(() => useBrowserNotification());
+      emitStream({ type: 'acp_permission', conversation_id: 'c-apk' });
+      expect(nativeNotify).toHaveBeenCalledWith(
+        'Sorbit — Butuh Izin',
+        'settings.browserNotification.bodyConfirmation',
+        '/#/conversation/c-apk'
+      );
+      expect(FakeNotification.instances).toHaveLength(0);
+    } finally {
+      delete window.SorbitNative;
+    }
+  });
 });

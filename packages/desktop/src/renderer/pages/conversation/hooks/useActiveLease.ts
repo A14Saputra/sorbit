@@ -1,5 +1,10 @@
 import { useEffect } from 'react';
 import { ipcBridge } from '@/common';
+import {
+  isSorbitAndroidApk,
+  setNativeActiveTarget,
+  SORBIT_APP_RESUME_EVENT,
+} from '@/renderer/utils/platform/sorbitNativeBridge';
 
 export const ACTIVE_LEASE_RENEW_INTERVAL_MS = 30_000;
 
@@ -9,6 +14,9 @@ export function useActiveLease(target: ActiveLeaseTarget): void {
   useEffect(() => {
     const id = target.id;
     if (!id) return;
+
+    const keepAliveInBackground = isSorbitAndroidApk();
+    setNativeActiveTarget(target.type, id);
 
     let intervalId: ReturnType<typeof setInterval> | undefined;
 
@@ -28,7 +36,7 @@ export function useActiveLease(target: ActiveLeaseTarget): void {
     };
 
     const start = () => {
-      if (document.visibilityState === 'hidden') {
+      if (!keepAliveInBackground && document.visibilityState === 'hidden') {
         stop();
         return;
       }
@@ -38,19 +46,28 @@ export function useActiveLease(target: ActiveLeaseTarget): void {
     };
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
+      if (!keepAliveInBackground && document.visibilityState === 'hidden') {
         stop();
       } else {
         start();
       }
     };
 
+    const handleResume = () => {
+      start();
+    };
+
     start();
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('online', handleResume);
+    window.addEventListener(SORBIT_APP_RESUME_EVENT, handleResume);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('online', handleResume);
+      window.removeEventListener(SORBIT_APP_RESUME_EVENT, handleResume);
       stop();
+      setNativeActiveTarget('', '');
     };
   }, [target.id, target.type]);
 }

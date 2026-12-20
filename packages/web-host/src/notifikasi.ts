@@ -16,6 +16,16 @@ import { sudahMasuk } from './cadangan.js';
 export const NOTIFIKASI_API_PREFIX = '/notifikasi-api/';
 const MAX_BODY_BYTES = 32 * 1024;
 const CONFIG_FILE = 'notifikasi-sorbit.json';
+const QUEUE_FILE = 'notifikasi-antrean.json';
+const MAX_QUEUE_ITEMS = 50;
+
+export type ItemAntreanNotifikasi = {
+  id: number;
+  judul: string;
+  pesan: string;
+  rute?: string;
+  dibuatPada: number;
+};
 
 export type KonfigNotifikasi = {
   aktif: boolean;
@@ -114,6 +124,44 @@ export async function simpanKonfigNotifikasi(dataDir: string, konfig: KonfigNoti
   await fs.mkdir(dataDir, { recursive: true });
   const target = path.join(dataDir, CONFIG_FILE);
   await fs.writeFile(target, JSON.stringify(konfig, null, 2), { mode: 0o600 });
+}
+
+export async function bacaAntreanNotifikasi(dataDir: string): Promise<ItemAntreanNotifikasi[]> {
+  try {
+    const raw = await fs.readFile(path.join(dataDir, QUEUE_FILE), 'utf8');
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is ItemAntreanNotifikasi =>
+        Boolean(item) &&
+        typeof item === 'object' &&
+        typeof (item as ItemAntreanNotifikasi).id === 'number' &&
+        typeof (item as ItemAntreanNotifikasi).judul === 'string' &&
+        typeof (item as ItemAntreanNotifikasi).pesan === 'string'
+    );
+  } catch {
+    return [];
+  }
+}
+
+export async function tambahAntreanNotifikasi(
+  dataDir: string,
+  masukan: { judul: string; pesan: string; rute?: string }
+): Promise<ItemAntreanNotifikasi> {
+  await fs.mkdir(dataDir, { recursive: true });
+  const lama = await bacaAntreanNotifikasi(dataDir);
+  const lastId = lama.length > 0 ? lama[lama.length - 1].id : 0;
+  const sekarang = Date.now();
+  const baru: ItemAntreanNotifikasi = {
+    id: Math.max(sekarang, lastId + 1),
+    judul: masukan.judul.slice(0, 120),
+    pesan: masukan.pesan.slice(0, 600),
+    ...(masukan.rute ? { rute: masukan.rute.slice(0, 240) } : {}),
+    dibuatPada: sekarang,
+  };
+  const berikutnya = [...lama, baru].slice(-MAX_QUEUE_ITEMS);
+  await fs.writeFile(path.join(dataDir, QUEUE_FILE), JSON.stringify(berikutnya, null, 2), { mode: 0o600 });
+  return baru;
 }
 
 export async function kirimNotifikasiEksternal(
@@ -256,30 +304,56 @@ export async function layaniNotifikasiApi(
     return;
   }
 
+  if (req.method === 'GET' && sub === 'antrean') {
+    const sinceParam = Number(url.searchParams.get('since') || '0');
+    const since = Number.isFinite(sinceParam) && sinceParam > 0 ? sinceParam : 0;
+    const semua = await bacaAntreanNotifikasi(dataDir);
+    const latestId = semua.length > 0 ? semua[semua.length - 1].id : 0;
+    const items = since > 0 ? semua.filter((item) => item.id > since) : semua.slice(-10);
+    kirimJson(res, 200, { ok: true, latestId, items });
+    return;
+  }
+
   if (req.method === 'POST' && sub === 'kirim') {
-    let body: { judul?: string; pesan?: string; uji?: boolean };
+    let body: { judul?: string; pesan?: string; rute?: string; uji?: boolean; hanyaAntrean?: boolean };
     try {
-      body = JSON.parse(await bacaBadan(req)) as { judul?: string; pesan?: string; uji?: boolean };
+      body = JSON.parse(await bacaBadan(req)) as {
+        judul?: string;
+        pesan?: string;
+        rute?: string;
+        uji?: boolean;
+        hanyaAntrean?: boolean;
+      };
     } catch {
       kirimJson(res, 400, { error: 'JSON_TIDAK_VALID' });
       return;
     }
 
-    const konfig = await bacaKonfigNotifikasi(dataDir);
-    if (!body.uji && (!konfig.aktif || !konfig.kirimSaatSelesai)) {
-      kirimJson(res, 200, { ok: true, dilewati: true });
+    const judul = (body.judul || 'Sorbit').slice(0, 120);
+    const pesan = (body.pesan || 'Ada kabar baru dari agen Sorbit.').slice(0, 2000);
+    const rute = typeof body.rute === 'string' && body.rute.startsWith('/') ? body.rute.slice(0, 240) : undefined;
+
+    // Selalu simpan ke antrean lokal agar APK Android menerima notifikasi walau Telegram tidak aktif.
+    const tercatat = await tambahAntreanNotifikasi(dataDir, { judul, pesan, rute });
+
+    if (body.hanyaAntrean) {
+      kirimJson(res, 200, { ok: true, antreanId: tercatat.id });
       return;
     }
 
-    const judul = (body.judul || 'Sorbit').slice(0, 120);
-    const pesan = (body.pesan || 'Ada kabar baru dari agen Sorbit.').slice(0, 2000);
+    const konfig = await bacaKonfigNotifikasi(dataDir);
+    if (!body.uji && (!konfig.aktif || !konfig.kirimSaatSelesai)) {
+      kirimJson(res, 200, { ok: true, dilewati: true, antreanId: tercatat.id });
+      return;
+    }
+
     const hasil = await kirimNotifikasiEksternal(konfig, judul, pesan, fetchFn);
 
     konfig.terakhirKirim = Date.now();
     konfig.terakhirStatus = hasil.ok ? `Terkirim (${hasil.kanal.join(', ')})` : hasil.galat || 'Gagal';
     await simpanKonfigNotifikasi(dataDir, konfig);
 
-    kirimJson(res, hasil.ok ? 200 : 400, hasil);
+    kirimJson(res, hasil.ok ? 200 : 400, { ...hasil, antreanId: tercatat.id });
     return;
   }
 

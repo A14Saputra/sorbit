@@ -17,6 +17,7 @@ import { getConversationOrNull } from '@/renderer/pages/conversation/utils/conve
 import { isConversationProcessing } from '@/renderer/pages/conversation/utils/conversationRuntime';
 import { beginConversationTurn, endConversationTurn } from '@/renderer/pages/conversation/utils/conversationTurnClock';
 import { ensureConversationRuntime } from '@/renderer/pages/conversation/utils/ensureConversationRuntime';
+import { setNativeAgentBusy, SORBIT_APP_RESUME_EVENT } from '@/renderer/utils/platform/sorbitNativeBridge';
 import type { ThoughtData } from '@/renderer/components/chat/ThoughtDisplay';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -674,6 +675,75 @@ export const useAcpMessage = (
 
     return () => {
       cancelled = true;
+    };
+  }, [conversation_id]);
+
+  // Beri tahu APK Android native ketika agen aktif bekerja agar Foreground Service menjaga sesi tetap hidup.
+  useEffect(() => {
+    setNativeAgentBusy(running, running ? 'Agen sedang mengerjakan tugas...' : '');
+    return () => {
+      if (running) {
+        setNativeAgentBusy(false, '');
+      }
+    };
+  }, [running]);
+
+  // Saat WebSocket pulih atau pengguna balik dari aplikasi lain, sinkronkan ulang status proses agen dari server.
+  useEffect(() => {
+    let cancelled = false;
+    let hiddenSince: number | null = null;
+    let lastSyncAt = 0;
+
+    const resyncProcessingState = () => {
+      const now = Date.now();
+      if (now - lastSyncAt < 2000) return;
+      lastSyncAt = now;
+      void getConversationOrNull(conversation_id)
+        .then((res) => {
+          if (cancelled || !res) return;
+          const isRunning = isConversationProcessing(res);
+          setRunning(isRunning);
+          runningRef.current = isRunning;
+          setAiProcessing(isRunning);
+          aiProcessingRef.current = isRunning;
+          if (isRunning) {
+            setTurnStartedAtMs(beginConversationTurn(conversation_id));
+          } else {
+            endConversationTurn(conversation_id);
+            setTurnStartedAtMs(null);
+          }
+        })
+        .catch(() => {});
+    };
+
+    const disposeReconnect = ipcBridge.realtime?.reconnected?.on(() => {
+      resyncProcessingState();
+    });
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenSince = Date.now();
+        return;
+      }
+      const elapsed = hiddenSince !== null ? Date.now() - hiddenSince : 0;
+      hiddenSince = null;
+      if (elapsed >= 4000) {
+        resyncProcessingState();
+      }
+    };
+
+    const handleAppResume = () => {
+      resyncProcessingState();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener(SORBIT_APP_RESUME_EVENT, handleAppResume);
+
+    return () => {
+      cancelled = true;
+      disposeReconnect?.();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener(SORBIT_APP_RESUME_EVENT, handleAppResume);
     };
   }, [conversation_id]);
 

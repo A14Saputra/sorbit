@@ -1067,6 +1067,54 @@ export const useMessageLstCache = (key: string) => {
       }
     });
   }, [key, loadMessages]);
+
+  // Sinkronisasi ulang pesan saat WebSocket tersambung kembali atau saat pengguna
+  // balik dari aplikasi lain di HP agar progres agen tidak pernah terlihat "stuck".
+  useEffect(() => {
+    if (!key) {
+      return;
+    }
+
+    let hiddenSince: number | null = null;
+    let lastReloadAt = 0;
+    const triggerResync = () => {
+      const now = Date.now();
+      if (now - lastReloadAt < 2000) return;
+      lastReloadAt = now;
+      void loadMessages().catch((error) => {
+        console.error('[useMessageLstCache] Failed to resync messages after reconnect/resume:', error);
+      });
+    };
+
+    const disposeReconnect = ipcBridge.realtime?.reconnected?.on(() => {
+      triggerResync();
+    });
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenSince = Date.now();
+        return;
+      }
+      const elapsed = hiddenSince !== null ? Date.now() - hiddenSince : 0;
+      hiddenSince = null;
+      if (elapsed >= 4000) {
+        triggerResync();
+      }
+    };
+
+    const handleAppResume = () => {
+      triggerResync();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('sorbit-app-resume', handleAppResume);
+
+    return () => {
+      disposeReconnect?.();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('sorbit-app-resume', handleAppResume);
+    };
+  }, [key, loadMessages]);
 };
 
 export const beforeUpdateMessageList = (fn: (list: TMessage[]) => TMessage[]) => {

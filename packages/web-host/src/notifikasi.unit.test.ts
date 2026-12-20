@@ -84,4 +84,40 @@ describe('notifikasi API (/notifikasi-api/*)', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(String(fetchSpy.mock.calls[0]?.[0])).toContain('https://api.telegram.org/bot123456:ABCDEF-SECRET-TOKEN/sendMessage');
   });
+
+  it('mencatat notifikasi ke antrean APK (/notifikasi-api/antrean) dan memfilter berdasarkan since', async () => {
+    const q1 = await fetch(`http://127.0.0.1:${apiPort}/notifikasi-api/kirim`, {
+      method: 'POST',
+      headers: { cookie: 'aionui-session=ok', 'content-type': 'application/json' },
+      body: JSON.stringify({
+        judul: 'Briefing Pagi',
+        pesan: 'Ringkasan hari ini siap dibaca.',
+        rute: '/#/guid',
+        hanyaAntrean: true,
+      }),
+    });
+    expect(q1.status).toBe(200);
+    const d1 = (await q1.json()) as { ok: boolean; antreanId: number };
+    expect(d1.ok).toBe(true);
+    expect(d1.antreanId).toBeGreaterThan(0);
+
+    const listAll = await fetch(`http://127.0.0.1:${apiPort}/notifikasi-api/antrean`, {
+      headers: { cookie: 'aionui-session=ok' },
+    });
+    expect(listAll.status).toBe(200);
+    const allData = (await listAll.json()) as {
+      ok: boolean;
+      latestId: number;
+      items: Array<{ id: number; judul: string; rute?: string }>;
+    };
+    expect(allData.ok).toBe(true);
+    expect(allData.latestId).toBe(d1.antreanId);
+    expect(allData.items.some((it) => it.judul === 'Briefing Pagi' && it.rute === '/#/guid')).toBe(true);
+
+    const listSince = await fetch(`http://127.0.0.1:${apiPort}/notifikasi-api/antrean?since=${d1.antreanId}`, {
+      headers: { cookie: 'aionui-session=ok' },
+    });
+    const sinceData = (await listSince.json()) as { items: unknown[] };
+    expect(sinceData.items).toHaveLength(0);
+  });
 });

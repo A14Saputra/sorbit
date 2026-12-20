@@ -2,6 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Button, Input, Message, Switch, Tag } from '@arco-design/web-react';
 import { Remind } from '@icon-park/react';
 import { isElectronDesktop } from '@/renderer/utils/platform';
+import {
+  getSorbitNative,
+  SORBIT_APP_RESUME_EVENT,
+} from '@/renderer/utils/platform/sorbitNativeBridge';
 
 type StatusNotif = {
   aktif: boolean;
@@ -17,6 +21,8 @@ type StatusNotif = {
 
 const NotifikasiProaktifCard: React.FC = () => {
   const isElectron = isElectronDesktop();
+  const nativeBridge = getSorbitNative();
+  const isNativeApk = Boolean(nativeBridge);
   const [status, setStatus] = useState<StatusNotif | null>(null);
   const [aktif, setAktif] = useState(false);
   const [telegramToken, setTelegramToken] = useState('');
@@ -29,6 +35,39 @@ const NotifikasiProaktifCard: React.FC = () => {
   const [izinBrowser, setIzinBrowser] = useState<string>(() =>
     typeof window !== 'undefined' && 'Notification' in window ? Notification.permission : 'unsupported'
   );
+  const [nativeNotifOk, setNativeNotifOk] = useState<boolean>(() => {
+    try {
+      return Boolean(nativeBridge?.hasNotificationPermission?.());
+    } catch {
+      return false;
+    }
+  });
+  const [nativeKeepAlive, setNativeKeepAlive] = useState<boolean>(() => {
+    try {
+      return Boolean(nativeBridge?.isKeepAliveEnabled?.());
+    } catch {
+      return true;
+    }
+  });
+  const [batteryUnrestricted, setBatteryUnrestricted] = useState<boolean>(() => {
+    try {
+      return Boolean(nativeBridge?.isIgnoringBatteryOptimizations?.());
+    } catch {
+      return false;
+    }
+  });
+
+  const segarkanStatusNative = useCallback(() => {
+    const b = getSorbitNative();
+    if (!b) return;
+    try {
+      setNativeNotifOk(Boolean(b.hasNotificationPermission?.()));
+      setNativeKeepAlive(Boolean(b.isKeepAliveEnabled?.()));
+      setBatteryUnrestricted(Boolean(b.isIgnoringBatteryOptimizations?.()));
+    } catch {
+      // Abaikan bila fungsi belum tersedia
+    }
+  }, []);
 
   const muatStatus = useCallback(async () => {
     try {
@@ -52,7 +91,59 @@ const NotifikasiProaktifCard: React.FC = () => {
     }
   }, [isElectron, muatStatus]);
 
+  useEffect(() => {
+    if (!isNativeApk) return;
+    const onResume = () => segarkanStatusNative();
+    window.addEventListener(SORBIT_APP_RESUME_EVENT, onResume);
+    document.addEventListener('visibilitychange', onResume);
+    return () => {
+      window.removeEventListener(SORBIT_APP_RESUME_EVENT, onResume);
+      document.removeEventListener('visibilitychange', onResume);
+    };
+  }, [isNativeApk, segarkanStatusNative]);
+
   if (isElectron) return null;
+
+  const tesNotifApk = () => {
+    const b = getSorbitNative();
+    if (!b) return;
+    const punyaIzin = Boolean(b.hasNotificationPermission?.());
+    if (!punyaIzin) {
+      b.requestNotificationPermission?.();
+      Message.info('Izinkan notifikasi Sorbit pada pop-up Android yang muncul.');
+      setTimeout(segarkanStatusNative, 1500);
+      return;
+    }
+    const ok = Boolean(
+      b.notify?.('Sorbit — Tes Notifikasi HP', 'Mantap Bos! Notifikasi asli Android di APK Sorbit sudah aktif.', '/#/guid')
+    );
+    if (ok) {
+      Message.success('Notifikasi tes dikirim ke panel notifikasi HP!');
+    } else {
+      Message.warning('Gagal memunculkan notifikasi. Cek izin notifikasi Sorbit di setelan HP.');
+    }
+  };
+
+  const ubahKeepAliveApk = (checked: boolean) => {
+    const b = getSorbitNative();
+    if (!b) return;
+    try {
+      const hasil = Boolean(b.setKeepAliveEnabled?.(checked));
+      setNativeKeepAlive(hasil);
+      Message.success(
+        hasil
+          ? 'Mode latar belakang aktif — Sorbit tetap jalan walau Bos buka aplikasi lain.'
+          : 'Mode latar belakang dimatikan.'
+      );
+    } catch {
+      Message.error('Gagal mengubah layanan latar belakang APK.');
+    }
+  };
+
+  const bukaSetelanBateraiApk = () => {
+    const b = getSorbitNative();
+    b?.openBatterySettings?.();
+  };
 
   const aktifkanNotifHp = async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
@@ -145,36 +236,85 @@ const NotifikasiProaktifCard: React.FC = () => {
     }
   };
 
+  const statusHpLabel = isNativeApk
+    ? nativeNotifOk
+      ? 'APK: Aktif'
+      : 'APK: Perlu Izin'
+    : izinBrowser === 'granted'
+      ? 'HP: Aktif'
+      : izinBrowser === 'denied'
+        ? 'HP: Diblokir'
+        : 'HP: Belum diizinkan';
+  const statusHpHijau = isNativeApk ? nativeNotifOk : izinBrowser === 'granted';
+
   return (
     <div className='bg-2 rd-16px px-16px md:px-24px py-16px flex flex-col gap-12px'>
       <div className='flex items-center justify-between gap-8px flex-wrap'>
         <div className='flex items-center gap-8px'>
           <Remind theme='outline' size='18' fill='rgb(var(--primary-6))' />
           <div>
-            <div className='text-14px font-600 text-t-primary'>Notifikasi Proaktif (HP & Telegram)</div>
+            <div className='text-14px font-600 text-t-primary'>Notifikasi HP & Latar Belakang</div>
             <div className='text-12px text-t-secondary'>
-              HP tetap menerima kabar saat agen selesai atau laporan pagi keluar, meski tab ditutup.
+              HP tetap menerima kabar & tugas agen tetap berjalan meski Bos membuka aplikasi lain.
             </div>
           </div>
         </div>
-        <Tag color={izinBrowser === 'granted' ? 'green' : 'gray'}>
-          HP: {izinBrowser === 'granted' ? 'Aktif' : izinBrowser === 'denied' ? 'Diblokir' : 'Belum diizinkan'}
-        </Tag>
+        <Tag color={statusHpHijau ? 'green' : 'gray'}>{statusHpLabel}</Tag>
       </div>
 
-      <div className='flex items-center justify-between gap-10px px-12px py-10px rd-10px bg-1 border border-solid border-[var(--color-border-2)]'>
-        <div className='text-12px text-t-secondary'>
-          Notifikasi Chrome Android (lewat Service Worker — bunyi & getar di status bar HP).
+      {isNativeApk ? (
+        <div className='flex flex-col gap-10px px-12px py-12px rd-10px bg-1 border border-solid border-[var(--color-border-2)]'>
+          <div className='flex items-center justify-between gap-10px'>
+            <div className='min-w-0'>
+              <div className='text-13px font-500 text-t-primary'>Notifikasi Android Asli (APK)</div>
+              <div className='text-11px text-t-secondary mt-2px'>
+                Bunyi & getar saat agen selesai, butuh izin, briefing pagi, atau peringatan VPS.
+              </div>
+            </div>
+            <Button size='small' type='primary' onClick={tesNotifApk}>
+              {nativeNotifOk ? 'Tes Notifikasi' : 'Izinkan'}
+            </Button>
+          </div>
+
+          <div className='flex items-center justify-between gap-10px pt-8px border-t border-solid border-[var(--color-border-2)]'>
+            <div className='min-w-0'>
+              <div className='text-13px font-500 text-t-primary'>Jaga Tetap Aktif di Latar Belakang</div>
+              <div className='text-11px text-t-secondary mt-2px'>
+                Mencegah Samsung/Android membekukan Sorbit saat Bos pindah ke aplikasi lain lama.
+              </div>
+            </div>
+            <Switch checked={nativeKeepAlive} onChange={ubahKeepAliveApk} />
+          </div>
+
+          <div className='flex items-center justify-between gap-10px pt-8px border-t border-solid border-[var(--color-border-2)]'>
+            <div className='min-w-0'>
+              <div className='text-13px font-500 text-t-primary'>Bebaskan Optimasi Baterai HP</div>
+              <div className='text-11px text-t-secondary mt-2px'>
+                {batteryUnrestricted
+                  ? 'Sudah bebas dari pembatasan baterai Samsung/Android.'
+                  : 'Disarankan pilih "Tidak dibatasi" agar proses latar belakang tidak dimatikan sistem.'}
+              </div>
+            </div>
+            <Button size='small' type={batteryUnrestricted ? 'secondary' : 'outline'} onClick={bukaSetelanBateraiApk}>
+              {batteryUnrestricted ? 'Sudah Bebas' : 'Atur Baterai'}
+            </Button>
+          </div>
         </div>
-        <Button size='small' type='primary' onClick={() => void aktifkanNotifHp()}>
-          Aktifkan & Tes HP
-        </Button>
-      </div>
+      ) : (
+        <div className='flex items-center justify-between gap-10px px-12px py-10px rd-10px bg-1 border border-solid border-[var(--color-border-2)]'>
+          <div className='text-12px text-t-secondary'>
+            Notifikasi Chrome Android (lewat Service Worker — bunyi & getar di status bar HP).
+          </div>
+          <Button size='small' type='primary' onClick={() => void aktifkanNotifHp()}>
+            Aktifkan & Tes HP
+          </Button>
+        </div>
+      )}
 
       <div className='flex flex-col gap-10px pt-4px border-t border-solid border-[var(--color-border-2)]'>
         <div className='flex items-center justify-between gap-8px'>
           <div>
-            <div className='text-13px font-500 text-t-primary'>Kirim ke Telegram / Webhook saat HP mati</div>
+            <div className='text-13px font-500 text-t-primary'>Kirim ke Telegram / Webhook (Opsional)</div>
             <div className='text-11px text-t-tertiary'>
               {status?.adaTelegram ? `Token tersimpan (${status.tokenMask})` : 'Opsional — isi Bot Token & Chat ID'}
             </div>

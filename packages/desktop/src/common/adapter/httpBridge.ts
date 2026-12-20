@@ -401,6 +401,65 @@ let ws: WebSocket | null = null;
 let wsReconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let wsReconnectAttempt = 0;
 let wsHasOpened = false;
+let wsLifecycleListenersRegistered = false;
+let wsHiddenSinceMs: number | null = null;
+const STALE_BACKGROUND_MS = 10_000;
+
+function forceWsReconnectNow(): void {
+  if (wsReconnectTimer) {
+    clearTimeout(wsReconnectTimer);
+    wsReconnectTimer = null;
+  }
+  wsReconnectAttempt = 0;
+  if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+    const old = ws;
+    ws = null;
+    try {
+      old.close();
+    } catch {
+      // ignore close error on stale socket
+    }
+  }
+  ensureWs();
+}
+
+function registerWsLifecycleListeners(): void {
+  if (wsLifecycleListenersRegistered || typeof window === 'undefined' || typeof document === 'undefined') {
+    return;
+  }
+  wsLifecycleListenersRegistered = true;
+
+  const recoverOnResume = (forceReopen: boolean) => {
+    if (!ws || ws.readyState === WebSocket.CLOSED || ws.readyState === WebSocket.CLOSING) {
+      forceWsReconnectNow();
+      return;
+    }
+    if (forceReopen) {
+      forceWsReconnectNow();
+    }
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      wsHiddenSinceMs = Date.now();
+      return;
+    }
+    const hiddenDuration = wsHiddenSinceMs !== null ? Date.now() - wsHiddenSinceMs : 0;
+    wsHiddenSinceMs = null;
+    // Android/Tailscale dapat memutus TCP setengah terbuka saat lama di latar belakang.
+    recoverOnResume(hiddenDuration >= STALE_BACKGROUND_MS);
+  });
+
+  window.addEventListener('online', () => {
+    recoverOnResume(true);
+  });
+
+  window.addEventListener('sorbit-app-resume', () => {
+    const hiddenDuration = wsHiddenSinceMs !== null ? Date.now() - wsHiddenSinceMs : STALE_BACKGROUND_MS;
+    wsHiddenSinceMs = null;
+    recoverOnResume(hiddenDuration >= STALE_BACKGROUND_MS);
+  });
+}
 
 function dispatchWsEvent(eventName: string, payload: unknown): void {
   const handlers = wsListeners.get(eventName);
@@ -419,6 +478,7 @@ function ensureWs(): void {
     console.debug('[ensureWs] skipped: no window');
     return;
   }
+  registerWsLifecycleListeners();
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
     console.debug('[ensureWs] skipped: already open/connecting, readyState=', ws.readyState);
     return;

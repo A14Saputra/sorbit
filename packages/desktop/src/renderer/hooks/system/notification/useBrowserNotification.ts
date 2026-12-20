@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { ipcBridge } from '@/common';
 import { configService } from '@/common/config/configService';
 import { isElectronDesktop } from '@/renderer/utils/platform';
+import { notifyNativeApk } from '@/renderer/utils/platform/sorbitNativeBridge';
 import { getSnapshotConversationName } from '@/renderer/pages/conversation/GroupedHistory/hooks/useConversationListSync';
 import {
   createBrowserNotificationController,
@@ -19,9 +20,9 @@ import {
 } from './browserNotificationCore';
 
 /**
- * WebUI-only: tampilkan notifikasi browser/HP (mendukung Chrome Android melalui
- * ServiceWorkerRegistration.showNotification) dan kirim notifikasi proaktif
- * Telegram/Webhook opsional saat agen selesai atau meminta persetujuan di latar belakang.
+ * WebUI-only: tampilkan notifikasi native APK Android (`SorbitNative.notify`),
+ * Chrome Android (ServiceWorkerRegistration.showNotification), serta kirim ke
+ * antrean notifikasi server / Telegram / Webhook saat agen selesai atau meminta izin.
  */
 export const useBrowserNotification = (): void => {
   const navigate = useNavigate();
@@ -53,65 +54,72 @@ export const useBrowserNotification = (): void => {
           ? t('settings.browserNotification.bodyTurnCompletedNamed', { name: truncateConversationName(name) })
           : t('settings.browserNotification.bodyTurnCompleted');
       },
-      show: ({ body, conversationId }) => {
-        const targetUrl = conversationId ? `./#/conversation/${conversationId}` : './#/guid';
+      show: ({ body, conversationId, kind }) => {
+        const title = kind === 'confirmation' ? 'Sorbit — Butuh Izin' : 'Sorbit';
+        const targetRoute = conversationId ? `/#/conversation/${conversationId}` : '/#/guid';
+        const targetUrl = `.${targetRoute}`;
 
-        // 1. Notifikasi native HP / desktop (Android Chrome wajib lewat Service Worker).
-        const canShowBrowser =
-          hasNotificationApi &&
-          shouldShowNotification({
-            isElectron: isElectronDesktop(),
-            hasNotificationApi,
-            isSecureContext: window.isSecureContext,
-            permission: Notification.permission as NotificationPermissionState,
-            settingEnabled: configService.get('system.notificationEnabled') !== false,
-            documentHidden: document.hidden,
-          });
+        // 1. Jalur utama di APK Android native (`Sorbit-v1.1+`): notifikasi Android asli.
+        const sentNative = notifyNativeApk(title, body, targetRoute);
 
-        if (canShowBrowser) {
-          if ('serviceWorker' in navigator) {
-            void navigator.serviceWorker.ready
-              .then((reg) =>
-                reg.showNotification('Sorbit', {
-                  body,
-                  icon: './pwa/icon-192.png',
-                  badge: './pwa/icon-192.png',
-                  tag: conversationId ? `sorbit-${conversationId}` : 'sorbit-turn',
-                  data: { url: targetUrl },
-                })
-              )
-              .catch(() => {
-                try {
-                  const notification = new Notification('Sorbit', { body });
-                  notification.onclick = () => {
-                    window.focus();
-                    if (conversationId) void navigate(`/conversation/${conversationId}`);
-                    notification.close();
-                  };
-                } catch {
-                  // Abaikan bila perangkat hanya mendukung SW notification
-                }
-              });
-          } else {
-            try {
-              const notification = new Notification('Sorbit', { body });
-              notification.onclick = () => {
-                window.focus();
-                if (conversationId) void navigate(`/conversation/${conversationId}`);
-                notification.close();
-              };
-            } catch (error) {
-              console.error('[useBrowserNotification] Failed to show notification:', error);
+        // 2. Fallback browser Chrome Android / desktop (lewat Service Worker / Notification API).
+        if (!sentNative) {
+          const canShowBrowser =
+            hasNotificationApi &&
+            shouldShowNotification({
+              isElectron: isElectronDesktop(),
+              hasNotificationApi,
+              isSecureContext: window.isSecureContext,
+              permission: Notification.permission as NotificationPermissionState,
+              settingEnabled: configService.get('system.notificationEnabled') !== false,
+              documentHidden: document.hidden,
+            });
+
+          if (canShowBrowser) {
+            if ('serviceWorker' in navigator) {
+              void navigator.serviceWorker.ready
+                .then((reg) =>
+                  reg.showNotification(title, {
+                    body,
+                    icon: './pwa/icon-192.png',
+                    badge: './pwa/icon-192.png',
+                    tag: conversationId ? `sorbit-${conversationId}` : 'sorbit-turn',
+                    data: { url: targetUrl },
+                  })
+                )
+                .catch(() => {
+                  try {
+                    const notification = new Notification(title, { body });
+                    notification.onclick = () => {
+                      window.focus();
+                      if (conversationId) void navigate(`/conversation/${conversationId}`);
+                      notification.close();
+                    };
+                  } catch {
+                    // Abaikan bila perangkat hanya mendukung SW notification
+                  }
+                });
+            } else {
+              try {
+                const notification = new Notification(title, { body });
+                notification.onclick = () => {
+                  window.focus();
+                  if (conversationId) void navigate(`/conversation/${conversationId}`);
+                  notification.close();
+                };
+              } catch (error) {
+                console.error('[useBrowserNotification] Failed to show notification:', error);
+              }
             }
           }
         }
 
-        // 2. Notifikasi proaktif server (Telegram / Webhook) bila diaktifkan di Pengaturan.
+        // 3. Antrean notifikasi server + Telegram/Webhook opsional (sehingga poller background APK & Telegram tetap menerima).
         void fetch('/notifikasi-api/kirim', {
           method: 'POST',
           credentials: 'include',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ judul: 'Sorbit', pesan: body }),
+          body: JSON.stringify({ judul: title, pesan: body, rute: targetRoute }),
         }).catch((): undefined => undefined);
       },
     });
