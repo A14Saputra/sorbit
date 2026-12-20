@@ -347,49 +347,49 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
                 {toolsExpanded && (
                   <div
                     data-testid='sider-tools-grid'
-                    className='grid grid-cols-2 gap-4px px-4px pt-4px pb-2px'
+                    className='grid grid-cols-2 gap-6px px-4px pt-6px pb-2px'
                   >
                     {[
                       {
                         key: 'catatan',
                         label: 'Catatan',
                         active: pathname.startsWith('/catatan'),
-                        icon: <Notebook theme='outline' size='14' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
+                        icon: <Notebook theme='outline' size='15' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
                         onClick: handleCatatanClick,
                       },
                       {
                         key: 'tugas',
                         label: 'Tugas',
                         active: pathname.startsWith('/tugas'),
-                        icon: <CheckOne theme='outline' size='14' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
+                        icon: <CheckOne theme='outline' size='15' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
                         onClick: handleTugasClick,
                       },
                       {
                         key: 'berkas',
                         label: 'Berkas',
                         active: pathname.startsWith('/berkas'),
-                        icon: <FolderOpen theme='outline' size='14' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
+                        icon: <FolderOpen theme='outline' size='15' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
                         onClick: handleBerkasClick,
                       },
                       {
                         key: 'otomatisasi',
                         label: 'Otomatisasi',
                         active: pathname.startsWith('/otomatisasi'),
-                        icon: <Lightning theme='outline' size='14' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
+                        icon: <Lightning theme='outline' size='15' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
                         onClick: handleOtomatisasiClick,
                       },
                       {
                         key: 'asisten',
                         label: 'Asisten',
                         active: pathname.startsWith('/assistants'),
-                        icon: <Ghost theme='outline' size='14' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
+                        icon: <Ghost theme='outline' size='15' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
                         onClick: handleAssistantClick,
                       },
                       {
                         key: 'jadwal',
                         label: 'Jadwal',
                         active: pathname.startsWith('/scheduled'),
-                        icon: <AlarmClock theme='outline' size='14' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
+                        icon: <AlarmClock theme='outline' size='15' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
                         onClick: handleScheduledClick,
                       },
                     ].map((item) => (
@@ -398,14 +398,21 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
                         type='button'
                         data-testid={`sider-tool-${item.key}`}
                         onClick={item.onClick}
-                        className={classNames(
-                          'h-32px px-8px rd-8px border border-solid cursor-pointer flex items-center gap-6px text-12px font-500 transition-colors min-w-0',
-                          item.active
-                            ? 'bg-[rgba(var(--primary-6),0.18)] border-[rgba(var(--primary-6),0.36)] text-t-primary'
-                            : 'bg-fill-2/60 border-transparent text-t-primary hover:bg-fill-3 active:bg-fill-4'
-                        )}
+                        style={{
+                          appearance: 'none',
+                          WebkitAppearance: 'none',
+                          background: item.active ? 'rgba(99, 102, 241, 0.22)' : 'var(--color-fill-2)',
+                          borderColor: item.active ? 'rgba(129, 140, 248, 0.45)' : 'var(--color-border-2)',
+                          color: 'var(--color-text-1)',
+                        }}
+                        className='h-34px px-10px rd-8px border border-solid cursor-pointer flex items-center gap-7px text-13px font-500 transition-colors min-w-0 hover:bg-fill-3 active:bg-fill-4'
                       >
-                        <span className='shrink-0 text-t-secondary flex items-center justify-center'>{item.icon}</span>
+                        <span
+                          className='shrink-0 flex items-center justify-center'
+                          style={{ color: item.active ? 'rgb(var(--primary-6))' : 'var(--color-text-2)' }}
+                        >
+                          {item.icon}
+                        </span>
                         <span className='truncate'>{item.label}</span>
                       </button>
                     ))}
