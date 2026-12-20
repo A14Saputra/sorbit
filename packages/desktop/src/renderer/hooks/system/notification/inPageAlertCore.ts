@@ -40,7 +40,9 @@ export const playChime = (): void => {
       osc.start(now + i * 0.18);
       osc.stop(now + i * 0.18 + 0.18);
     });
-    window.setTimeout(() => void ctx.close().catch(() => undefined), 700);
+    window.setTimeout((): void => {
+      void ctx.close().catch((): undefined => undefined);
+    }, 700);
   } catch {
     // audio tidak tersedia
   }

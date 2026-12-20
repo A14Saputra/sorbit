@@ -43,6 +43,7 @@ import type { SessionRef } from '@/common/adapter/ipcBridge';
 import CrossSessionDisabledBanner from '@/renderer/components/chat/CrossSessionDisabledBanner';
 import { useCrossSessionMessageEnabled } from '@/renderer/hooks/chat/useCrossSessionMessageEnabled';
 import { emitter, useAddEventListener } from '@/renderer/utils/emitter';
+import { enrichMessageWithMemory } from '@/renderer/utils/chat/sorbitMemory';
 import { localSelectionItems, mergeFileSelectionItems } from '@/renderer/utils/file/fileSelection';
 import { collectChatFileRefs, splitChatFileRefs } from '@/renderer/utils/file/messageFiles';
 import type { ChatFileRef } from '@/common/types/chatFile';
@@ -299,8 +300,9 @@ const AcpSendBox: React.FC<{
 
         markSendStarted();
         setAiProcessing(true);
+        const enrichedInput = await enrichMessageWithMemory(input);
         const result = await ipcBridge.acpConversation.sendMessage.invoke({
-          input,
+          input: enrichedInput,
           conversation_id,
           files,
           // `@@` references. Dropping this here is a silent failure: the agent

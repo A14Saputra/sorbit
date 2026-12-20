@@ -1,10 +1,10 @@
 {
-  "name": "@aionui/desktop",
+  "name": "@sorbit/desktop",
   "version": "0.0.0",
   "private": true,
-  "description": "AionUi desktop Electron application",
+  "description": "Sorbit desktop Electron application",
   "main": "../../out/main/index.js",
   "dependencies": {
-    "@aionui/web-host": "workspace:*"
+    "@sorbit/web-host": "workspace:*"
   }
 }

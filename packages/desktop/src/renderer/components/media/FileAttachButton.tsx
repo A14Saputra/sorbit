@@ -7,7 +7,8 @@
 import type { IConversationMcpStatus, IConversationMcpStatusKind } from '@/common/config/storage';
 import { ipcBridge } from '@/common';
 import { Button, Message, Trigger } from '@arco-design/web-react';
-import { FolderOpen, Lightning, Paperclip, Plus, Right, Shield } from '@icon-park/react';
+import { FolderOpen, Lightning, Notebook, Paperclip, Plus, Right, Shield } from '@icon-park/react';
+import { useSorbitMemoryEnabled } from '@/renderer/utils/chat/sorbitMemory';
 import { useConversationContextSafe } from '@/renderer/hooks/context/ConversationContext';
 import { iconColors } from '@/renderer/styles/colors';
 import { isElectronDesktop } from '@/renderer/utils/platform';
@@ -86,6 +87,7 @@ const FileAttachButton: React.FC<FileAttachButtonProps> = ({
   const [open, setOpen] = useState(false);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [mcpOpen, setMcpOpen] = useState(false);
+  const [memoryEnabled, setMemoryEnabled] = useSorbitMemoryEnabled();
 
   const skillNames = loadedSkills ?? conversationContext?.loadedSkills ?? [];
   const mcpStatuses = buildLoadedMcpStatuses(
@@ -275,6 +277,31 @@ const FileAttachButton: React.FC<FileAttachButtonProps> = ({
           <div style={{ margin: '4px 12px', height: 1, backgroundColor: 'var(--color-border-1, #e5e6eb)' }} />
         </>
       )}
+
+      {/* Memori catatan Bos (aktif di setiap chat, dapat diubah di sini) */}
+      <div className='px-6px'>
+        <MenuItem
+          icon={
+            <Notebook
+              theme={memoryEnabled ? 'filled' : 'outline'}
+              size={15}
+              strokeWidth={2.5}
+              fill={memoryEnabled ? 'var(--color-primary-6)' : 'currentColor'}
+            />
+          }
+          label='Memori catatan'
+          suffix={
+            <span
+              className='text-12px'
+              style={{ color: memoryEnabled ? 'var(--color-primary-6)' : 'var(--color-text-3)' }}
+            >
+              {memoryEnabled ? 'Aktif' : 'Nonaktif'}
+            </span>
+          }
+          onClick={() => setMemoryEnabled(!memoryEnabled)}
+        />
+      </div>
+      <div style={{ margin: '4px 12px', height: 1, backgroundColor: 'var(--color-border-1, #e5e6eb)' }} />
 
       {/* 文件操作最常用，在最下（离 + 最近） */}
       <div className='px-6px'>

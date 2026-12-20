@@ -1,11 +1,12 @@
-appId: com.aionui.app
-productName: AionUi
-executableName: AionUi
-copyright: Copyright © 2024 AionUi
+appId: com.sorbit.app
+productName: Sorbit
+executableName: Sorbit
+copyright: Copyright © 2024-2026 Sorbit
 
 protocols:
-  - name: AionUi Protocol
+  - name: Sorbit Protocol
     schemes:
+      - sorbit
       - aionui
 
 asar:
@@ -175,9 +176,9 @@ linux:
   description: ${description}
   desktop:
     entry:
-      Name: AionUi
+      Name: Sorbit
       Comment: ${description}
-      Icon: AionUi
+      Icon: Sorbit
       Categories: Office;Utility;
       MimeType: x-scheme-handler/aionui;
 
@@ -219,6 +220,6 @@ electronDownload:
 publish:
   provider: github
   owner: iOfficeAI
-  repo: AionUi
+  repo: Sorbit
   publishAutoUpdate: true
   releaseType: release

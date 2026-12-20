@@ -1,12 +1,12 @@
 {
-  "name": "AionUi",
+  "name": "Sorbit",
   "version": "2.2.2",
   "description": "Transform your command-line AI agent into a modern, efficient AI Chat interface.",
   "keywords": [],
   "license": "Apache-2.0",
   "author": {
-    "name": "AionUi",
-    "email": "service@aionui.com"
+    "name": "Sorbit",
+    "email": "sorbit@localhost"
   },
   "workspaces": [
     "packages/*"
@@ -76,7 +76,7 @@
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "^0.18.2",
-    "@aionui/web-host": "workspace:*",
+    "@sorbit/web-host": "workspace:*",
     "@anthropic-ai/sdk": "^0.71.2",
     "@arco-design/web-react": "^2.66.1",
     "@aws-sdk/client-bedrock": "^3.987.0",

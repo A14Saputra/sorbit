@@ -22,7 +22,14 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import serveHandler from 'serve-handler';
-import { CADANGAN_API_PREFIX, layaniCadanganApi } from './cadangan.js';
+import { promisify } from 'node:util';
+import { brotliCompress, constants as zlibConstants, gzip } from 'node:zlib';
+import { bersihkanCacheSesi, CADANGAN_API_PREFIX, layaniCadanganApi, sudahMasuk, sudahMasukHeader } from './cadangan.js';
+import { CATATAN_API, defaultCatatanVault, layaniCatatanApi } from './memori.js';
+import { TIM_API_PREFIX, layaniTimApi } from './tim.js';
+
+const gzipAsync = promisify(gzip);
+const brotliAsync = promisify(brotliCompress);
 
 export type StaticServerOptions = {
   staticDir: string;
@@ -30,7 +37,69 @@ export type StaticServerOptions = {
   port?: number;
   allowRemote?: boolean;
   dataDir?: string;
+  catatanVault?: string;
+  perambanPort?: number;
 };
+
+// Cache LRU terkompresi (br/gzip) untuk aset ber-hash (/assets/*).
+const MAX_CACHE_ASET = 80;
+const cacheAset = new Map<string, Buffer>();
+const EKSTENSI_KOMPRES = new Set(['.js', '.mjs', '.css', '.json', '.svg', '.map', '.html', '.txt', '.wasm']);
+
+type EncodingAset = 'br' | 'gzip' | 'identity';
+
+function terimaEncoding(header: string, nama: 'br' | 'gzip'): boolean {
+  const re = new RegExp(`(?:^|,)\\s*${nama}(?:\\s*;\\s*q=([0-9.]+))?`, 'i');
+  const m = header.match(re);
+  if (!m) return false;
+  return m[1] === undefined || Number.parseFloat(m[1]) > 0;
+}
+
+function pilihEncoding(acceptEncoding: string, dapatKompres: boolean): EncodingAset {
+  if (!dapatKompres || !acceptEncoding) return 'identity';
+  if (terimaEncoding(acceptEncoding, 'br')) return 'br';
+  if (terimaEncoding(acceptEncoding, 'gzip')) return 'gzip';
+  return 'identity';
+}
+
+function ambilCacheAset(kunci: string): Buffer | undefined {
+  const ada = cacheAset.get(kunci);
+  if (!ada) return undefined;
+  cacheAset.delete(kunci);
+  cacheAset.set(kunci, ada);
+  return ada;
+}
+
+function simpanCacheAset(kunci: string, isi: Buffer): void {
+  if (cacheAset.has(kunci)) {
+    cacheAset.delete(kunci);
+  } else if (cacheAset.size >= MAX_CACHE_ASET) {
+    const tertua = cacheAset.keys().next().value;
+    if (tertua !== undefined) cacheAset.delete(tertua);
+  }
+  cacheAset.set(kunci, isi);
+}
+
+const TIPE_ASET: Record<string, string> = {
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.map': 'application/json; charset=utf-8',
+};
+
+function tipeAset(berkas: string): string {
+  return TIPE_ASET[path.extname(berkas).toLowerCase()] ?? 'application/octet-stream';
+}
 
 export type StaticServerHandle = {
   port: number;
@@ -123,112 +192,31 @@ function forwardToLocalPort(req: IncomingMessage, res: ServerResponse, port: num
 const BRANKAS_PREFIX = '/brankas-api/';
 const BRANKAS_PORT = Number(process.env.BRANKAS_PORT || 8799);
 
-// Vault catatan (berkas .md) dibaca dan ditulis langsung oleh halaman Catatan
-// di Sorbit. Tidak ada layanan terpisah: cukup tiga jalur di bawah /catatan-api/.
-const CATATAN_API = '/catatan-api/';
-const CATATAN_VAULT = process.env.CATATAN_VAULT || path.join(os.homedir(), 'catatan-bos');
-const CATATAN_MAX_BYTES = 2 * 1024 * 1024;
-
-/** Ubah jalur relatif dari klien menjadi jalur absolut, atau null bila keluar vault. */
-function catatanPath(rel: string): string | null {
-  const abs = path.resolve(CATATAN_VAULT, rel);
-  return abs === CATATAN_VAULT || abs.startsWith(CATATAN_VAULT + path.sep) ? abs : null;
-}
-
-function kirimJson(res: ServerResponse, kode: number, data: unknown): void {
-  res.writeHead(kode, { 'content-type': 'application/json; charset=utf-8' }).end(JSON.stringify(data));
-}
-
-function bacaBadan(req: IncomingMessage): Promise<string> {
-  return new Promise((resolve, reject) => {
-    let total = 0;
-    const potongan: Buffer[] = [];
-    req.on('data', (c: Buffer) => {
-      total += c.length;
-      if (total > CATATAN_MAX_BYTES) {
-        reject(new Error('TERLALU_BESAR'));
-        req.destroy();
-        return;
-      }
-      potongan.push(c);
-    });
-    req.on('end', () => resolve(Buffer.concat(potongan).toString('utf8')));
-    req.on('error', reject);
-  });
-}
-
-/**
- * /catatan-api/daftar            → semua berkas .md (jalur relatif + waktu ubah)
- * /catatan-api/isi?path=<rel>    → isi satu berkas
- * /catatan-api/simpan            → { path, isi } menulis satu berkas
- */
-async function layaniCatatanApi(req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
-  const aksi = url.pathname.slice(CATATAN_API.length);
-
-  if (aksi === 'daftar' && req.method === 'GET') {
-    const hasil: { path: string; diubah: number }[] = [];
-    const jelajah = async (rel: string): Promise<void> => {
-      const isi = await fs.readdir(path.join(CATATAN_VAULT, rel), { withFileTypes: true });
-      for (const e of isi) {
-        if (e.name.startsWith('.')) continue;
-        const anak = rel ? `${rel}/${e.name}` : e.name;
-        if (e.isDirectory()) await jelajah(anak);
-        else if (e.name.endsWith('.md')) {
-          const st = await fs.stat(path.join(CATATAN_VAULT, anak));
-          hasil.push({ path: anak, diubah: st.mtimeMs });
-        }
-      }
-    };
-    try {
-      await jelajah('');
-    } catch {
-      kirimJson(res, 500, { error: 'VAULT_TIDAK_TERBACA' });
-      return;
-    }
-    kirimJson(res, 200, hasil.sort((a, b) => b.diubah - a.diubah));
-    return;
-  }
-
-  if (aksi === 'isi' && req.method === 'GET') {
-    const abs = catatanPath(url.searchParams.get('path') || '');
-    if (!abs) {
-      kirimJson(res, 400, { error: 'JALUR_TIDAK_SAH' });
-      return;
-    }
-    try {
-      kirimJson(res, 200, { isi: await fs.readFile(abs, 'utf8') });
-    } catch {
-      kirimJson(res, 404, { error: 'TIDAK_DITEMUKAN' });
-    }
-    return;
-  }
-
-  if (aksi === 'simpan' && req.method === 'POST') {
-    const badan = JSON.parse(await bacaBadan(req)) as { path?: string; isi?: string };
-    const abs = catatanPath(badan.path || '');
-    if (!abs || typeof badan.isi !== 'string' || !abs.endsWith('.md')) {
-      kirimJson(res, 400, { error: 'JALUR_TIDAK_SAH' });
-      return;
-    }
-    await fs.mkdir(path.dirname(abs), { recursive: true });
-    await fs.writeFile(abs, badan.isi, 'utf8');
-    kirimJson(res, 200, { ok: true });
-    return;
-  }
-
-  kirimJson(res, 404, { error: 'AKSI_TIDAK_DIKENAL' });
-}
-
 // /peramban/* — sesi Chromium milik Bos (noVNC), untuk halaman yang butuh login.
 const PERAMBAN_PREFIX = '/peramban/';
 const PERAMBAN_PORT = Number(process.env.PERAMBAN_PORT || 6082);
 
 
 // Max bytes we peek before forcing a routing decision. An HTTP request-line
-// on its own is typically < 100 bytes; a full header block is < 2 KB. If we
-// haven't seen a newline after 4 KB the client is sending something weird —
-// hand it to the internal HTTP server and let it return 400.
-const PEEK_LIMIT_BYTES = 4096;
+// on its own is typically < 100 bytes; a full header block is < 2 KB (we allow
+// up to 8 KB when reading Cookie/Authorization for authenticated /peramban WS).
+const PEEK_LIMIT_BYTES = 8192;
+
+function ekstrakHeaderMentah(buf: Buffer): { cookie?: string; authorization?: string } {
+  const sepIdx = buf.indexOf('\r\n\r\n');
+  const kepala = (sepIdx >= 0 ? buf.slice(0, sepIdx) : buf).toString('latin1');
+  let cookie: string | undefined;
+  let authorization: string | undefined;
+  for (const baris of kepala.split('\r\n').slice(1)) {
+    const titik = baris.indexOf(':');
+    if (titik <= 0) continue;
+    const nama = baris.slice(0, titik).trim().toLowerCase();
+    const nilai = baris.slice(titik + 1).trim();
+    if (nama === 'cookie') cookie = cookie ? `${cookie}; ${nilai}` : nilai;
+    else if (nama === 'authorization') authorization = nilai;
+  }
+  return { cookie, authorization };
+}
 
 /**
  * Splice `client` to a TCP endpoint on `targetPort`. Any bytes already read
@@ -288,6 +276,7 @@ function peekWsRoute(buf: Buffer): 'backend' | 'peramban' | false | null {
 
 export async function startStaticServer(opts: StaticServerOptions): Promise<StaticServerHandle> {
   const port = opts.port ?? DEFAULT_PORT;
+  const perambanPort = opts.perambanPort ?? PERAMBAN_PORT;
   const allowRemote = opts.allowRemote === true;
   const host = allowRemote ? '0.0.0.0' : '127.0.0.1';
 
@@ -310,6 +299,9 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       // /api/* — reverse proxy to backend (includes /api/auth/*).
       // /login and /logout are aionui-auth's top-level auth endpoints: proxy them too
       // so WebUI browser clients reach the backend without a path-rewrite.
+      if (req.url === '/logout' || req.url.startsWith('/logout?') || req.url.startsWith('/api/auth/logout')) {
+        bersihkanCacheSesi();
+      }
       if (req.url.startsWith('/api/') || req.url.startsWith('/api?') || req.url === '/login' || req.url === '/logout') {
         forwardToBackend(req, res, opts.backendPort);
         return;
@@ -321,9 +313,10 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
         return;
       }
 
-      // /catatan-api/* — daftar, baca, dan simpan berkas .md di vault catatan.
+      // /catatan-api/* — daftar, baca, cari, simpan, dan konteks memori vault catatan (wajib sudah masuk).
       if (req.url.startsWith(CATATAN_API)) {
-        await layaniCatatanApi(req, res, new URL(req.url, 'http://127.0.0.1'));
+        const vaultDir = opts.catatanVault || defaultCatatanVault();
+        await layaniCatatanApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, vaultDir);
         return;
       }
 
@@ -335,14 +328,101 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
         return;
       }
 
-      // /peramban/* — Chromium milik Bos (noVNC). Prefix dipotong seperti /catatan.
-      if (req.url === '/peramban') {
-        res.writeHead(302, { location: '/peramban/vnc.html?autoconnect=true&resize=scale&path=peramban/websockify' }).end();
+      // /tim-api/* — ganti pemimpin tim (wajib sudah masuk).
+      if (req.url.startsWith(TIM_API_PREFIX)) {
+        const dataDir =
+          opts.dataDir || process.env.AIONUI_DATA_DIR || path.join(os.homedir(), '.aionui-web');
+        await layaniTimApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, dataDir);
         return;
       }
-      if (req.url.startsWith(PERAMBAN_PREFIX)) {
-        forwardToLocalPort(req, res, PERAMBAN_PORT, req.url.slice(PERAMBAN_PREFIX.length - 1));
+
+      // /peramban/* — Chromium milik Bos (noVNC), wajib sudah login Sorbit.
+      if (req.url === '/peramban' || req.url.startsWith(PERAMBAN_PREFIX)) {
+        if (!(await sudahMasuk(req, opts.backendPort))) {
+          const accept = String(req.headers.accept ?? '');
+          if (accept.includes('text/html')) {
+            res.writeHead(302, { location: '/login' }).end();
+          } else {
+            res.writeHead(401, { 'content-type': 'application/json; charset=utf-8' }).end(
+              JSON.stringify({ error: 'PERLU_MASUK' })
+            );
+          }
+          return;
+        }
+        if (req.url === '/peramban') {
+          res.writeHead(302, { location: '/peramban/vnc.html?autoconnect=true&resize=scale&path=peramban/websockify' }).end();
+          return;
+        }
+        forwardToLocalPort(req, res, perambanPort, req.url.slice(PERAMBAN_PREFIX.length - 1));
         return;
+      }
+
+      // Aset ber-hash: kompresi asinkron Brotli/gzip + LRU cache + ETag agar muat di HP cepat & hemat kuota.
+      if ((req.method === 'GET' || req.method === 'HEAD') && req.url.startsWith('/assets/')) {
+        let relatif = '';
+        try {
+          relatif = decodeURIComponent(req.url.split('?')[0].slice('/assets/'.length));
+        } catch {
+          res.writeHead(400, { 'content-type': 'application/json' }).end(JSON.stringify({ error: 'BAD_ASSET_PATH' }));
+          return;
+        }
+        const akar = path.resolve(opts.staticDir);
+        const berkas = path.resolve(akar, 'assets', relatif);
+        if (berkas.startsWith(akar + path.sep)) {
+          try {
+            const st = await fs.stat(berkas);
+            if (!st.isFile()) throw new Error('NOT_FILE');
+            const ekstensi = path.extname(berkas).toLowerCase();
+            const dapatKompres = EKSTENSI_KOMPRES.has(ekstensi) && st.size >= 512;
+            const encoding = pilihEncoding(String(req.headers['accept-encoding'] ?? ''), dapatKompres);
+            const etag = `W/"${st.size}-${Math.trunc(st.mtimeMs)}-${encoding}"`;
+
+            const kepalaDasar: Record<string, string | number> = {
+              'content-type': tipeAset(berkas),
+              'cache-control': 'public, max-age=31536000, immutable',
+              etag,
+              vary: 'accept-encoding',
+            };
+            if (encoding !== 'identity') kepalaDasar['content-encoding'] = encoding;
+
+            const ifNoneMatch = String(req.headers['if-none-match'] ?? '');
+            if (ifNoneMatch === etag || ifNoneMatch.split(',').some((t) => t.trim() === etag)) {
+              res.writeHead(304, kepalaDasar);
+              res.end();
+              return;
+            }
+
+            let badan: Buffer;
+            if (encoding === 'identity') {
+              badan = await fs.readFile(berkas);
+            } else {
+              const kunci = `${berkas}:${st.size}:${Math.trunc(st.mtimeMs)}:${encoding}`;
+              const tersimpan = ambilCacheAset(kunci);
+              if (tersimpan) {
+                badan = tersimpan;
+              } else {
+                const mentah = await fs.readFile(berkas);
+                badan =
+                  encoding === 'br'
+                    ? await brotliAsync(mentah, {
+                        params: {
+                          [zlibConstants.BROTLI_PARAM_QUALITY]: 6,
+                          [zlibConstants.BROTLI_PARAM_MODE]: zlibConstants.BROTLI_MODE_TEXT,
+                        },
+                      })
+                    : await gzipAsync(mentah, { level: 6 });
+                simpanCacheAset(kunci, badan);
+              }
+            }
+
+            kepalaDasar['content-length'] = badan.length;
+            res.writeHead(200, kepalaDasar);
+            res.end(req.method === 'HEAD' ? undefined : badan);
+            return;
+          } catch {
+            // Berkas tidak ada atau tidak terbaca: biarkan serveHandler yang menjawab.
+          }
+        }
       }
 
       // static files + SPA fallback
@@ -350,7 +430,7 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
         public: opts.staticDir,
         rewrites: [{ source: '**', destination: '/index.html' }],
       });
-    } catch (err) {
+    } catch {
       if (!res.headersSent) {
         res.writeHead(500, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ error: 'INTERNAL_ERROR' }));
@@ -391,13 +471,24 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       peeked = Buffer.concat([peeked, chunk]);
       const decision = peekWsRoute(peeked);
       if (decision === null && peeked.length < PEEK_LIMIT_BYTES) return;
+      if (decision === 'peramban') {
+        // Tunggu sampai blok header lengkap (\r\n\r\n) agar Cookie sesi bisa diverifikasi.
+        if (peeked.indexOf('\r\n\r\n') < 0 && peeked.length < PEEK_LIMIT_BYTES) return;
+        cleanup();
+        client.pause();
+        const { cookie, authorization } = ekstrakHeaderMentah(peeked);
+        void sudahMasukHeader(cookie, authorization, opts.backendPort).then((sah) => {
+          if (client.destroyed) return;
+          if (!sah) {
+            client.end('HTTP/1.1 401 Unauthorized\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nPERLU_MASUK');
+            return;
+          }
+          spliceToTcpEndpoint(client, perambanPort, peeked);
+        });
+        return;
+      }
       cleanup();
-      const target =
-        decision === 'backend'
-          ? opts.backendPort
-          : decision === 'peramban'
-            ? PERAMBAN_PORT
-            : internalPort;
+      const target = decision === 'backend' ? opts.backendPort : internalPort;
       spliceToTcpEndpoint(client, target, peeked);
     };
     const onEarlyError = (): void => {

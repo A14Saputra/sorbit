@@ -8,7 +8,8 @@ import { useConversationContextSafe } from '@/renderer/hooks/context/Conversatio
 import { FileService, type FileMetadata } from '@/renderer/services/FileService';
 import { isElectronDesktop } from '@/renderer/utils/platform';
 import { Message } from '@arco-design/web-react';
-import { FolderOpen, FolderUpload, Paperclip } from '@icon-park/react';
+import { FolderOpen, FolderUpload, Notebook, Paperclip } from '@icon-park/react';
+import { useSorbitMemoryEnabled } from '@/renderer/utils/chat/sorbitMemory';
 import React, { useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MobileActionSheetEntry } from './types';
@@ -46,6 +47,7 @@ export const useAttachEntry = ({
   const conversationContext = useConversationContextSafe();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isDesktop = isElectronDesktop();
+  const [memoryEnabled, setMemoryEnabled] = useSorbitMemoryEnabled();
 
   const handleLocalFileChange = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -67,6 +69,22 @@ export const useAttachEntry = ({
   }, []);
 
   const entries = useMemo<MobileActionSheetEntry[]>(() => {
+    const memoryEntry: MobileActionSheetEntry = {
+      key: 'sorbit-memory-toggle',
+      icon: (
+        <Notebook
+          theme={memoryEnabled ? 'filled' : 'outline'}
+          size='16'
+          fill={memoryEnabled ? 'var(--color-primary-6)' : 'currentColor'}
+        />
+      ),
+      label: 'Memori catatan',
+      meta: memoryEnabled ? 'Aktif' : 'Nonaktif',
+      variant: memoryEnabled ? 'primary' : 'muted',
+      dividerBefore: true,
+      onClick: () => setMemoryEnabled(!memoryEnabled),
+    };
+
     if (isDesktop) {
       return [
         {
@@ -77,6 +95,7 @@ export const useAttachEntry = ({
           dividerBefore,
           onClick: () => openFileSelector(),
         },
+        memoryEntry,
       ];
     }
 
@@ -96,8 +115,9 @@ export const useAttachEntry = ({
         variant: 'muted',
         onClick: () => triggerLocalUpload(),
       },
+      memoryEntry,
     ];
-  }, [dividerBefore, isDesktop, openFileSelector, t, triggerLocalUpload]);
+  }, [dividerBefore, isDesktop, memoryEnabled, openFileSelector, setMemoryEnabled, t, triggerLocalUpload]);
 
   const hiddenFileInput = (
     <input

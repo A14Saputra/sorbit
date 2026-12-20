@@ -20,7 +20,7 @@
 }
 
 /* Blok kode */
-[data-theme='dark'] .aionui-markdown pre {
+[data-theme='dark'] .sorbit-markdown pre {
   border: 1px solid rgba(var(--glow-color), 0.18);
   box-shadow: var(--glow-soft);
 }

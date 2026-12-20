@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# AionUi — Ubuntu / Debian 一鍵自動化安裝腳本
+# Sorbit — Ubuntu / Debian 一鍵自動化安裝腳本
 # ============================================================================
 # 功能：
 #   1. 自動偵測系統架構 (amd64 / arm64)
@@ -187,7 +187,7 @@ create_service_script() {
     $SUDO tee "$script_path" > /dev/null << 'SCRIPT_EOF'
 #!/bin/bash
 # ============================================================================
-# AionUi WebUI Headless 服務管理腳本
+# Sorbit WebUI Headless 服務管理腳本
 # 用法: ./start-aionui.sh [start|stop|restart|status|logs]
 # ============================================================================
 

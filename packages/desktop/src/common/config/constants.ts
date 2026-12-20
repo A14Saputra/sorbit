@@ -5,7 +5,7 @@
  */
 
 /**
- * AionUI应用程序共用常量
+ * Sorbit应用程序共用常量
  */
 
 // ===== 应用内浏览器 / In-app browser =====
@@ -66,6 +66,10 @@ export const AIONUI_SESSIONS_END_MARKER = '[[/AION_SESSIONS]]';
 /** 接收侧：跨会话投递时后端加在消息开头的来源块 */
 export const AIONUI_SESSION_MESSAGE_MARKER = '[[AION_SESSION_MESSAGE]]';
 export const AIONUI_SESSION_MESSAGE_END_MARKER = '[[/AION_SESSION_MESSAGE]]';
+
+/** Sorbit: blok konteks memori otomatis dari vault catatan Bos */
+export const SORBIT_MEMORY_MARKER = '[[SORBIT_MEMORI]]';
+export const SORBIT_MEMORY_END_MARKER = '[[/SORBIT_MEMORI]]';
 
 // ===== 媒体类型相关常量 =====
 

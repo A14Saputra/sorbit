@@ -420,4 +420,209 @@ describe('static-server', () => {
     expect(typeof h2.networkUrl === 'string' || h2.networkUrl === undefined).toBe(true);
     await h2.stop();
   });
+
+  it('mewajibkan login pada /peramban HTTP dan WebSocket /peramban/websockify', async () => {
+    const net = await import('node:net');
+    const backend = await startMockBackend((req, res) => {
+      if (req.url === '/api/auth/user') {
+        const ok = req.headers.cookie?.includes('aionui-session=sah');
+        res.writeHead(ok ? 200 : 401, { 'content-type': 'application/json' });
+        res.end(JSON.stringify(ok ? { user: 'bos' } : { error: 'unauthorized' }));
+        return;
+      }
+      res.writeHead(404).end();
+    });
+    stopBackend = backend.close;
+
+    const perambanMock = await startMockBackend((req, res) => {
+      res.writeHead(200, { 'content-type': 'text/plain' });
+      res.end(`peramban:${req.url}`);
+    });
+    const perambanWs = net.createServer((sock) => {
+      sock.once('data', () => {
+        sock.end('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n');
+      });
+    });
+    await new Promise<void>((r) => perambanWs.listen(0, '127.0.0.1', () => r()));
+    const wsPort = (perambanWs.address() as AddressInfo).port;
+
+    try {
+      handle = await startStaticServer({
+        staticDir,
+        backendPort: backend.port,
+        perambanPort: perambanMock.port,
+        port: 0,
+      });
+
+      // Tanpa sesi: JSON API → 401, HTML → redirect /login
+      const rApiNoAuth = await fetch(`${handle.localUrl}/peramban/vnc.html`, { redirect: 'manual' });
+      expect(rApiNoAuth.status).toBe(401);
+
+      const rHtmlNoAuth = await fetch(`${handle.localUrl}/peramban`, {
+        headers: { accept: 'text/html' },
+        redirect: 'manual',
+      });
+      expect(rHtmlNoAuth.status).toBe(302);
+      expect(rHtmlNoAuth.headers.get('location')).toBe('/login');
+
+      // Dengan sesi sah → diteruskan ke peramban
+      const rAuth = await fetch(`${handle.localUrl}/peramban/vnc.html`, {
+        headers: { cookie: 'aionui-session=sah' },
+      });
+      expect(rAuth.status).toBe(200);
+      expect(await rAuth.text()).toBe('peramban:/vnc.html');
+
+      await handle.stop();
+      handle = await startStaticServer({
+        staticDir,
+        backendPort: backend.port,
+        perambanPort: wsPort,
+        port: 0,
+      });
+
+      // Uji raw TCP WebSocket upgrade /peramban/websockify tanpa cookie → 401
+      const kirimWs = (cookieLine: string) =>
+        new Promise<string>((resolve, reject) => {
+          const s = net.connect({ host: '127.0.0.1', port: handle!.port });
+          let out = '';
+          s.on('connect', () => {
+            s.write(
+              `GET /peramban/websockify HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n${cookieLine}\r\n`
+            );
+          });
+          s.on('data', (c) => {
+            out += c.toString('utf8');
+            if (out.includes('\r\n\r\n')) {
+              s.destroy();
+              resolve(out);
+            }
+          });
+          s.on('end', () => resolve(out));
+          s.on('error', reject);
+        });
+
+      const wsNoAuth = await kirimWs('');
+      expect(wsNoAuth).toContain('HTTP/1.1 401');
+
+      const wsWithAuth = await kirimWs('Cookie: aionui-session=sah\r\n');
+      expect(wsWithAuth).toContain('HTTP/1.1 101');
+    } finally {
+      await perambanMock.close();
+      await new Promise<void>((r) => perambanWs.close(() => r()));
+    }
+  });
+
+  it('menyatukan dan men-cache cek sesi /peramban agar tidak memicu 429 dan dibersihkan saat logout', async () => {
+    let authCalls = 0;
+    let sesiAktif = true;
+    const backend = await startMockBackend((req, res) => {
+      if (req.url === '/api/auth/user') {
+        authCalls += 1;
+        const ok = sesiAktif && req.headers.cookie?.includes('aionui-session=burst');
+        setTimeout(() => {
+          res.writeHead(ok ? 200 : 401, { 'content-type': 'application/json' });
+          res.end(ok ? '{"user":"bos"}' : '{"error":"unauth"}');
+        }, 15);
+        return;
+      }
+      if (req.url === '/logout') {
+        sesiAktif = false;
+        res.writeHead(200, { 'content-type': 'application/json' }).end('{"ok":true}');
+        return;
+      }
+      res.writeHead(404).end();
+    });
+    stopBackend = backend.close;
+
+    const perambanMock = await startMockBackend((req, res) => {
+      res.writeHead(200, { 'content-type': 'text/plain' }).end(`ok:${req.url}`);
+    });
+
+    try {
+      handle = await startStaticServer({
+        staticDir,
+        backendPort: backend.port,
+        perambanPort: perambanMock.port,
+        port: 0,
+      });
+
+      // 25 permintaan paralel dengan sesi yang sama harus hanya memanggil /api/auth/user sekali
+      const hasil = await Promise.all(
+        Array.from({ length: 25 }, (_, i) =>
+          fetch(`${handle!.localUrl}/peramban/asset-${i}.js`, {
+            headers: { cookie: 'aionui-session=burst' },
+          })
+        )
+      );
+      expect(hasil.every((r) => r.status === 200)).toBe(true);
+      expect(authCalls).toBe(1);
+
+      // Permintaan susulan masih memakai cache
+      const rLanjut = await fetch(`${handle.localUrl}/peramban/lanjut.js`, {
+        headers: { cookie: 'aionui-session=burst' },
+      });
+      expect(rLanjut.status).toBe(200);
+      expect(authCalls).toBe(1);
+
+      // Setelah /logout, cache langsung dibersihkan dan sesi lama ditolak
+      const rOut = await fetch(`${handle.localUrl}/logout`, { method: 'POST' });
+      expect(rOut.status).toBe(200);
+      const rPascaOut = await fetch(`${handle.localUrl}/peramban/pasca.js`, {
+        headers: { cookie: 'aionui-session=burst' },
+      });
+      expect(rPascaOut.status).toBe(401);
+      expect(authCalls).toBe(2);
+    } finally {
+      await perambanMock.close();
+    }
+  });
+
+  it('menyajikan aset JS dengan Brotli/gzip async, ETag 304, dan melewati kompresi PNG', async () => {
+    const zlib = await import('node:zlib');
+    const besarJs = `const pesan = "${'sorbit-cepat-di-hp-'.repeat(200)}"; console.log(pesan);`;
+    await fs.writeFile(path.join(staticDir, 'assets', 'bundle-besar.js'), besarJs);
+    await fs.writeFile(path.join(staticDir, 'assets', 'ikon.png'), Buffer.alloc(1024, 0x89));
+
+    const backend = await startMockBackend((_req, res) => res.end('ok'));
+    stopBackend = backend.close;
+    handle = await startStaticServer({ staticDir, backendPort: backend.port, port: 0 });
+
+    const reqMentah = (urlPath: string, headers: Record<string, string>) =>
+      new Promise<{ status: number; headers: http.IncomingHttpHeaders; body: Buffer }>((resolve, reject) => {
+        const req = http.request(
+          { hostname: '127.0.0.1', port: handle!.port, path: urlPath, method: 'GET', headers },
+          (res) => {
+            const chunks: Buffer[] = [];
+            res.on('data', (c: Buffer) => chunks.push(c));
+            res.on('end', () => resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) }));
+          }
+        );
+        req.on('error', reject);
+        req.end();
+      });
+
+    const rBr = await reqMentah('/assets/bundle-besar.js', { 'accept-encoding': 'br, gzip' });
+    expect(rBr.status).toBe(200);
+    expect(rBr.headers['content-encoding']).toBe('br');
+    expect(rBr.body.length).toBeLessThan(besarJs.length);
+    expect(zlib.brotliDecompressSync(rBr.body).toString('utf8')).toBe(besarJs);
+    expect(typeof rBr.headers.etag).toBe('string');
+
+    const r304 = await reqMentah('/assets/bundle-besar.js', {
+      'accept-encoding': 'br, gzip',
+      'if-none-match': String(rBr.headers.etag),
+    });
+    expect(r304.status).toBe(304);
+    expect(r304.body.length).toBe(0);
+
+    const rGz = await reqMentah('/assets/bundle-besar.js', { 'accept-encoding': 'gzip' });
+    expect(rGz.status).toBe(200);
+    expect(rGz.headers['content-encoding']).toBe('gzip');
+    expect(zlib.gunzipSync(rGz.body).toString('utf8')).toBe(besarJs);
+
+    const rPng = await reqMentah('/assets/ikon.png', { 'accept-encoding': 'br, gzip' });
+    expect(rPng.status).toBe(200);
+    expect(rPng.headers['content-encoding']).toBeUndefined();
+    expect(rPng.body.length).toBe(1024);
+  });
 });

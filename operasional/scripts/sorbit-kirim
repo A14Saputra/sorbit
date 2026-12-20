@@ -5,6 +5,7 @@ Contoh:
     sorbit-kirim ~/hasil/avatar.png --jam 24
 Keluaran satu baris per berkas: tautan yang bisa dibuka Bos dari HP
 (selama Tailscale aktif) untuk mengunduh berkasnya.
+Berkas lama di kotak unduh (> 7 hari) dibersihkan otomatis tiap kali dijalankan.
 """
 import argparse
 import base64
@@ -18,6 +19,22 @@ import urllib.parse
 DIR = os.path.expanduser('~/.sorbit/unduh')
 SECRET_PATH = os.path.expanduser('~/.sorbit/unduh-secret')
 BASE = os.environ.get('SORBIT_UNDUH_BASE', 'https://sorbit-bos.tailddeeae.ts.net/unduh')
+MAX_UMUR_DETIK = 7 * 86400
+
+
+def bersihkan_lama() -> None:
+    batas = time.time() - MAX_UMUR_DETIK
+    try:
+        for entri in os.scandir(DIR):
+            if not entri.is_file():
+                continue
+            try:
+                if entri.stat().st_mtime < batas:
+                    os.unlink(entri.path)
+            except OSError:
+                continue
+    except OSError:
+        return
 
 
 def secret() -> bytes:
@@ -41,12 +58,15 @@ def main() -> int:
     args = pengurai.parse_args()
 
     os.makedirs(DIR, exist_ok=True)
+    bersihkan_lama()
     for path in args.berkas:
         if not os.path.isfile(path):
             print('tidak ada: %s' % path, file=os.sys.stderr)
             continue
         nama = os.path.basename(path)
-        shutil.copy2(path, os.path.join(DIR, nama))
+        tujuan = os.path.join(DIR, nama)
+        shutil.copy2(path, tujuan)
+        os.utime(tujuan, None)
         exp = int(time.time() + args.jam * 3600)
         print('%s/%d.%s/%s' % (BASE, exp, sign(nama, exp), urllib.parse.quote(nama)))
     return 0

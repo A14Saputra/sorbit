@@ -9,6 +9,7 @@ import type { TMessage } from '@/common/chat/chatLib';
 import type { TConversationRuntimeSummary } from '@/common/config/storage';
 import { parseError, uuid } from '@/common/utils';
 import { emitter } from '@/renderer/utils/emitter';
+import { enrichMessageWithMemory } from '@/renderer/utils/chat/sorbitMemory';
 import { type ChatFileRef, isChatFileRef, uploadFileRef } from '@/common/types/chatFile';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -74,8 +75,9 @@ export const useAcpInitialMessage = ({
         setAiProcessing(true);
 
         void checkAndUpdateTitle(conversation_id, input);
+        const enrichedInput = await enrichMessageWithMemory(input);
         const result = await ipcBridge.acpConversation.sendMessage.invoke({
-          input,
+          input: enrichedInput,
           conversation_id: conversation_id,
           files,
         });

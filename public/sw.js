@@ -1,9 +1,20 @@
-// Bumped from v1: the v1 networkFirst fallback returned OFFLINE_PAGE_URL
-// (index.html) for failed script requests, causing "module script MIME text/html"
-// errors when the server was down or served a different asset hash. The v2
-// activate handler deletes v1, flushing any poisoned cached entries.
-const CACHE_NAME = 'aionui-webui-v2';
-const NON_CACHEABLE_PATHS = new Set(['/qr-login']);
+// Bumped to v3:
+// - Exclude all private/proxied/auth paths (/brankas-api/, /catatan-api/,
+//   /cadangan-api/, /tim-api/, /peramban, /unduh/, /login, /logout, /qr-login)
+//   from SW interception/caching.
+// - Drop forced client.navigate() reload on activate so active AI chat streams
+//   are never interrupted abruptly when Sorbit updates.
+const CACHE_NAME = 'sorbit-webui-v3';
+const NON_CACHEABLE_PATHS = new Set(['/qr-login', '/login', '/logout', '/peramban']);
+const NON_CACHEABLE_PREFIXES = [
+  '/api/',
+  '/brankas-api/',
+  '/catatan-api/',
+  '/cadangan-api/',
+  '/tim-api/',
+  '/peramban/',
+  '/unduh/',
+];
 const OFFLINE_PAGE_URL = new URL('./index.html', self.location.href).toString();
 const PRECACHE_URLS = [
   new URL('./', self.location.href).toString(),
@@ -37,17 +48,6 @@ self.addEventListener('activate', (event) => {
         )
       )
       .then(() => self.clients.claim())
-      // After claim, tell any open WebUI tabs running under the previous SW
-      // to reload so they pick up the fixed fetch handler immediately.
-      // Without this, an already-open tab keeps serving from the old v1 SW
-      // until the user manually refreshes.
-      .then(() =>
-        self.clients.matchAll({ type: 'window' }).then((clients) => {
-          for (const client of clients) {
-            client.navigate(client.url).catch(() => undefined);
-          }
-        })
-      )
   );
 });
 
@@ -61,7 +61,11 @@ function shouldHandleRequest(request) {
     return false;
   }
 
-  return !url.pathname.startsWith('/api/') && !NON_CACHEABLE_PATHS.has(url.pathname);
+  if (NON_CACHEABLE_PATHS.has(url.pathname)) {
+    return false;
+  }
+
+  return !NON_CACHEABLE_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
 }
 
 async function networkFirst(request) {

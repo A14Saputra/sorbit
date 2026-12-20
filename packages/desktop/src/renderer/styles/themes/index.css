@@ -19,3 +19,6 @@
 
 /* Tema aurora: gradien berwarna + animasi lembut */
 @import './aurora.css';
+
+/* Tema kosmik: beranda (bintang, pita cahaya, maskot orb) */
+@import './cosmic.css';

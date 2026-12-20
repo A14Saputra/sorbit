@@ -1,12 +1,12 @@
 # Architecture Overview
 
-AionUi turns command-line AI agents into a desktop chat application. This document
+Sorbit turns command-line AI agents into a desktop chat application. This document
 explains how the pieces fit together, so you know which layer a change belongs in
 before you start writing code.
 
 ## The three runtimes
 
-AionUi is not a single program. Three runtimes cooperate at all times:
+Sorbit is not a single program. Three runtimes cooperate at all times:
 
 | Runtime          | What it is                                 | Where it lives                           |
 | ---------------- | ------------------------------------------ | ---------------------------------------- |
@@ -95,7 +95,7 @@ The repository is a monorepo. Besides `packages/desktop`:
 | Package                   | Purpose                                                                   |
 | ------------------------- | ------------------------------------------------------------------------- |
 | `packages/web-host`       | Serves the WebUI and reverse-proxies to aioncore — no Electron dependency |
-| `packages/web-cli`        | Standalone web runtime launcher, for running AionUi without a desktop     |
+| `packages/web-cli`        | Standalone web runtime launcher, for running Sorbit without a desktop     |
 | `packages/shared-scripts` | Build scripts shared across packages                                      |
 
 The same renderer code therefore runs in two shells: an Electron window, and a browser

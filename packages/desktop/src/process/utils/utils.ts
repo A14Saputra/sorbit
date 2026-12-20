@@ -99,7 +99,7 @@ export const getDataPath = (): string => {
   const rootPath = getElectronPathOrFallback('userData');
   const dataPath = path.join(rootPath, 'aionui');
   // Codex validates writable roots lexically and rejects a symlinked root.
-  // Packaged AionUI therefore passes the real Application Support path to the
+  // Packaged Sorbit therefore passes the real Application Support path to the
   // backend; dev keeps the historical CLI-safe symlink isolation.
   if (getPlatformServices().paths.isPackaged()) {
     return dataPath;
@@ -368,7 +368,7 @@ export async function verifyDirectoryFiles(dir1: string, dir2: string): Promise<
 
     return true;
   } catch (error) {
-    console.warn('[AionUi] Error verifying directory files:', error);
+    console.warn('[Sorbit] Error verifying directory files:', error);
     return false;
   }
 }
@@ -393,8 +393,8 @@ export const copyFilesToDirectory = async (
     try {
       await fs.access(absoluteFilePath);
     } catch (error) {
-      console.warn(`[AionUi] Source file does not exist, skipping: ${absoluteFilePath}`);
-      console.warn(`[AionUi] Original path: ${file}`);
+      console.warn(`[Sorbit] Source file does not exist, skipping: ${absoluteFilePath}`);
+      console.warn(`[Sorbit] Original path: ${file}`);
       // 跳过不存在的文件，而不是抛出错误
       continue;
     }
@@ -425,7 +425,7 @@ export const copyFilesToDirectory = async (
       await fs.copyFile(absoluteFilePath, destPath);
       copiedFiles.push(destPath);
     } catch (error) {
-      console.error(`[AionUi] Failed to copy file from ${absoluteFilePath} to ${destPath}:`, error);
+      console.error(`[Sorbit] Failed to copy file from ${absoluteFilePath} to ${destPath}:`, error);
       // 继续处理其他文件，而不是完全失败
     }
 

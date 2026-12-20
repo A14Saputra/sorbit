@@ -198,7 +198,7 @@ export function getFileExtension(file_name: string): string {
 import { AIONUI_TIMESTAMP_REGEX } from '@/common/config/constants';
 import { formatByteSize } from '@/renderer/services/i18n/format';
 
-// 清理AionUI时间戳后缀，返回原始文件名
+// 清理Sorbit时间戳后缀，返回原始文件名
 export function cleanAionUITimestamp(file_name: string): string {
   return file_name.replace(AIONUI_TIMESTAMP_REGEX, '$1');
 }

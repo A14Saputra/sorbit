@@ -17,6 +17,7 @@ import type {
 import type { AgentModeOption } from '@/renderer/utils/model/agentTypes';
 import type { AgentRuntimeDerivedOption } from '@/renderer/utils/model/agentRuntimeCatalog';
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
+import { useSorbitMemoryEnabled } from '@/renderer/utils/chat/sorbitMemory';
 import { getCleanFileNames, FileService } from '@/renderer/services/FileService';
 import { iconColors } from '@/renderer/styles/colors';
 import { isElectronDesktop } from '@/renderer/utils/platform';
@@ -29,6 +30,7 @@ import {
   FolderOpen,
   FolderUpload,
   Lightning,
+  Notebook,
   Paperclip,
   Plus,
   Shield,
@@ -151,6 +153,7 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
   const layout = useLayoutContext();
   const isMobile = layout?.isMobile ?? false;
   const [isPlusDropdownOpen, setIsPlusDropdownOpen] = useState(false);
+  const [memoryEnabled, setMemoryEnabled] = useSorbitMemoryEnabled();
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [skillQuery, setSkillQuery] = useState('');
   const [mcpQuery, setMcpQuery] = useState('');
@@ -400,9 +403,28 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
       });
     }
 
+    // Memori catatan Bos (aktif di setiap chat, dapat diubah di menu +).
+    entries.push({
+      key: 'sorbit-memory-toggle',
+      icon: (
+        <Notebook
+          theme={memoryEnabled ? 'filled' : 'outline'}
+          size='16'
+          fill={memoryEnabled ? 'var(--color-primary-6)' : 'currentColor'}
+        />
+      ),
+      label: 'Memori catatan',
+      meta: memoryEnabled ? 'Aktif' : 'Nonaktif',
+      variant: memoryEnabled ? 'primary' : 'muted',
+      dividerBefore: true,
+      onClick: () => setMemoryEnabled(!memoryEnabled),
+    });
+
     return entries;
   }, [
     isMobile,
+    memoryEnabled,
+    setMemoryEnabled,
     isGeminiMode,
     modelList,
     current_model,
@@ -559,6 +581,31 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
           </SubmenuSearchList>
         </Menu.SubMenu>
       )}
+      <Menu.Item
+        key='sorbit-memory-toggle'
+        onClick={(e) => {
+          e.stopPropagation();
+          setMemoryEnabled(!memoryEnabled);
+        }}
+      >
+        <div className='flex items-center justify-between gap-12px'>
+          <div className='flex items-center gap-8px'>
+            <Notebook
+              theme={memoryEnabled ? 'filled' : 'outline'}
+              size='16'
+              fill={memoryEnabled ? 'var(--color-primary-6)' : iconColors.secondary}
+              style={{ lineHeight: 0 }}
+            />
+            <span>Memori catatan</span>
+          </div>
+          <span
+            className='text-12px'
+            style={{ color: memoryEnabled ? 'var(--color-primary-6)' : 'var(--color-text-3)' }}
+          >
+            {memoryEnabled ? 'Aktif' : 'Nonaktif'}
+          </span>
+        </div>
+      </Menu.Item>
     </Menu>
   );
 

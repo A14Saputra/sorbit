@@ -24,7 +24,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { startWebHost, terapkanPemulihanTertunda } from '@aionui/web-host';
+import { startWebHost, terapkanPemulihanTertunda } from '@sorbit/web-host';
 import { openBrowserUrl, shouldAutoOpenBrowser } from '../packages/web-cli/src/browser.js';
 
 // Aligned with packages/desktop/src/common/config/constants.ts WEBUI_DEFAULT_PORT.
@@ -51,7 +51,7 @@ const getFlag = (name: string): string | undefined => {
  * Resolve the directory where aioncore persists its SQLite DB.
  *
  * `bun run webui` runs **independently of the Electron desktop app** — it must
- * work on hosts that never installed AionUi.app, and its default work dir must
+ * work on hosts that never installed Sorbit.app, and its default work dir must
  * NOT collide with Electron's.
  *
  *   --data-dir <path>       CLI override (highest priority)
@@ -212,7 +212,7 @@ async function main(): Promise<void> {
   });
   // One working dir for the whole standalone webui: backend SQLite and chat
   // history live here. Admin credentials live in the backend's users table.
-  // This keeps `bun run webui` fully self-contained on hosts without AionUi.app.
+  // This keeps `bun run webui` fully self-contained on hosts without Sorbit.app.
   const workDir = resolveBackendDataDir();
   if (await terapkanPemulihanTertunda(workDir)) {
     console.log('[webui] pemulihan cadangan diterapkan sebelum backend mulai.');

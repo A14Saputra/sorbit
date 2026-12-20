@@ -35,12 +35,16 @@ import { useOpenFileSelector } from '@/renderer/hooks/file/useOpenFileSelector';
 import { appendSpeechTranscript } from '@/renderer/hooks/system/useSpeechInput';
 import { useLiveTranscriptInsertion } from '@/renderer/hooks/system/useLiveTranscriptInsertion';
 import { ArrowRightUp } from '@icon-park/react';
-import { Button, ConfigProvider } from '@arco-design/web-react';
+import { Button, ConfigProvider, Message } from '@arco-design/web-react';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import useSWR from 'swr';
 import styles from './index.module.css';
+import SorbitOrb from './components/SorbitOrb';
+import SorbitQuickShortcuts from './components/SorbitQuickShortcuts';
+import type { SorbitShortcut } from '@/renderer/utils/chat/sorbitShortcuts';
+import { consumeWindowShareTarget } from '@/renderer/utils/chat/shareTarget';
 
 type GuidNavigationState = {
   resetAssistant?: boolean;
@@ -611,6 +615,37 @@ const GuidPage: React.FC = () => {
   );
   const { handleLiveTranscript } = useLiveTranscriptInsertion(guidInput.setInput);
 
+  const pendingAutoSendRef = useRef(false);
+  const handleRunShortcut = useCallback(
+    (shortcut: SorbitShortcut) => {
+      if (shortcut.autoSend && !send.isButtonDisabled) {
+        pendingAutoSendRef.current = true;
+        guidInput.setInput(shortcut.prompt);
+      } else {
+        pendingAutoSendRef.current = false;
+        guidInput.setInput(shortcut.prompt);
+        guidInput.handleTextareaFocus();
+      }
+    },
+    [guidInput, send.isButtonDisabled]
+  );
+
+  useEffect(() => {
+    if (!pendingAutoSendRef.current) return;
+    if (!guidInput.input.trim() || send.isButtonDisabled) return;
+    pendingAutoSendRef.current = false;
+    send.sendMessageHandler();
+  }, [guidInput.input, send]);
+
+  // Tangkap kiriman "Bagikan → Sorbit" dari HP Android (PWA Share Target)
+  useEffect(() => {
+    const shared = consumeWindowShareTarget(location.search);
+    if (!shared) return;
+    guidInput.setInput(shared.formattedPrompt);
+    guidInput.handleTextareaFocus();
+    Message.info('Kiriman dari HP masuk ke kotak chat — tinggal tekan kirim.');
+  }, [location.search, guidInput]);
+
   // Build the action row
   const actionRowNode = (
     <GuidActionRow
@@ -678,7 +713,13 @@ const GuidPage: React.FC = () => {
       <div ref={guidContainerRef} className={styles.guidContainer}>
         <div className={styles.guidLayout}>
           <div className={styles.heroHeader}>
-            <p className='text-2xl font-semibold mb-0 text-t-primary text-center'>{sapaan}</p>
+            <div className='flex flex-col items-center gap-6px'>
+              <SorbitOrb />
+              <p className='text-2xl font-semibold mb-0 text-t-primary text-center'>{sapaan}</p>
+              <p className='text-14px mb-0 text-t-tertiary text-center'>
+                {t('guid.greeting.next', { defaultValue: 'Mau mulai apa hari ini?' })}
+              </p>
+            </div>
           </div>
 
           <AssistantSelectionArea
@@ -711,6 +752,8 @@ const GuidPage: React.FC = () => {
             onSelectWorkspace={(dir) => guidInput.setDir(dir)}
             onClearWorkspace={() => guidInput.setDir('')}
           />
+
+          <SorbitQuickShortcuts onRunShortcut={handleRunShortcut} disabled={guidInput.loading} />
 
           {selectedAssistantPrompts.length > 0 ? (
             <div className='mt-18px w-full animate-fade-in ps-20px'>

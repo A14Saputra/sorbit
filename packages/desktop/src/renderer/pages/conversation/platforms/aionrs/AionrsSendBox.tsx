@@ -44,6 +44,7 @@ import type { SessionRef } from '@/common/adapter/ipcBridge';
 import CrossSessionDisabledBanner from '@/renderer/components/chat/CrossSessionDisabledBanner';
 import { useCrossSessionMessageEnabled } from '@/renderer/hooks/chat/useCrossSessionMessageEnabled';
 import { emitter, useAddEventListener } from '@/renderer/utils/emitter';
+import { enrichMessageWithMemory } from '@/renderer/utils/chat/sorbitMemory';
 import { type ChatFileRef, isChatFileRef, uploadFileRef } from '@/common/types/chatFile';
 import { localSelectionItems, mergeFileSelectionItems } from '@/renderer/utils/file/fileSelection';
 import { collectChatFileRefs, splitChatFileRefs } from '@/renderer/utils/file/messageFiles';
@@ -275,8 +276,9 @@ const AionrsSendBox: React.FC<{
 
         markSendStarted();
         setWaitingResponse(true);
+        const enrichedInput = await enrichMessageWithMemory(input);
         const res = await ipcBridge.conversation.sendMessage.invoke({
-          input,
+          input: enrichedInput,
           conversation_id,
           files,
           // `@@` references. Omitting this makes the whole feature silently

@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Jalankan helper Sorbit memakai lingkungan proses agen (nilai tidak pernah dicetak)."""
-import os, subprocess, sys
+import os, re, subprocess, sys
 
+# Pilih proses agen milik percakapan ini (folder kerja .../hermes-temp-<id>),
+# kalau tidak ketemu baru pakai proses pertama yang cocok.
+m = re.search(r'temp-([0-9a-f]{8})', os.getcwd())
+ingin = m.group(1) if m else None
 env = None
+cadangan = None
 for pid in os.listdir('/proc'):
     if not pid.isdigit():
         continue
@@ -16,8 +21,13 @@ for pid in os.listdir('/proc'):
             k, v = item.split(b'=', 1)
             data[k.decode()] = v.decode(errors='replace')
     if 'AIONUI_HELPER_BIN' in data and 'AIONUI_BASE_URL' in data and 'AIONUI_CONVERSATION_ID' in data:
-        env = data
-        break
+        if ingin and data['AIONUI_CONVERSATION_ID'].startswith(ingin):
+            env = data
+            break
+        if cadangan is None:
+            cadangan = data
+if env is None:
+    env = cadangan
 if env is None:
     print('lingkungan Sorbit tidak ditemukan', file=sys.stderr)
     raise SystemExit(2)

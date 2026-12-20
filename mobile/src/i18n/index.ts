@@ -4,7 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import enUS from './locales/en-US.json';
 
-const LANGUAGE_KEY = 'aionui_language';
+const LANGUAGE_KEY = 'sorbit_language';
 
 const resources = {
   'en-US': { translation: enUS },

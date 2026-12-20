@@ -12,10 +12,11 @@ import { useConversationContextSafe } from '@/renderer/hooks/context/Conversatio
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
 import { useLocalFilePreview } from '@/renderer/pages/conversation/Preview/hooks/useLocalFilePreview';
 import { iconColors } from '@/renderer/styles/colors';
-import { Alert, Message, Tooltip } from '@arco-design/web-react';
-import { Copy } from '@icon-park/react';
+import { Alert, Dropdown, Menu, Message, Tooltip } from '@arco-design/web-react';
+import { Copy, Notebook } from '@icon-park/react';
 import classNames from 'classnames';
 import React, { useMemo, useState } from 'react';
+import { useInRouterContext, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { copyText } from '@/renderer/utils/ui/clipboard';
 import CollapsibleContent from '@renderer/components/chat/CollapsibleContent';
@@ -25,6 +26,8 @@ import MarkdownView from '@renderer/components/Markdown';
 import { stripThinkTags, hasThinkTags } from '@renderer/utils/chat/thinkTagFilter';
 import { buildTurnClipboardText } from '@renderer/utils/chat/turnCopy';
 import { stripSkillSuggest, hasSkillSuggest } from '@renderer/utils/chat/skillSuggestParser';
+import { parseMemoryBlock } from '@/renderer/utils/chat/sorbitMemory';
+import SaveToMemoryModal from '@/renderer/components/chat/SaveToMemoryModal';
 import { isForkEnabled } from '@/common/chat/forkConversation';
 import { useForkConversation } from '@/renderer/hooks/chat/useForkConversation';
 import ForkBranchIcon from '@renderer/components/base/ForkBranchIcon';
@@ -95,6 +98,81 @@ const useFormatContent = (content: string) => {
   }, [content]);
 };
 
+const MemoryBadgeInner: React.FC<{
+  sources: Array<{ path: string; label: string }>;
+  isUserMessage: boolean;
+}> = ({ sources, isUserMessage }) => {
+  const navigate = useNavigate();
+  const bukaCatatan = (jalur: string) => {
+    void navigate(`/catatan?path=${encodeURIComponent(jalur)}`);
+  };
+
+  const badge = (
+    <button
+      type='button'
+      className={classNames(
+        'mb-4px inline-flex items-center gap-4px px-8px py-2px rd-999px text-11px text-t-secondary select-none border-none cursor-pointer hover:bg-fill-3 active:bg-fill-4 transition-colors',
+        { 'self-end': isUserMessage }
+      )}
+      style={{ background: 'var(--color-fill-2)' }}
+      data-testid='message-memory-badge'
+      onClick={sources.length === 1 ? () => bukaCatatan(sources[0].path) : undefined}
+    >
+      <Notebook theme='outline' size='12' fill='currentColor' />
+      <span>{sources.length === 1 ? `Memori: ${sources[0].label}` : `Memori: ${sources.length} catatan`}</span>
+    </button>
+  );
+
+  if (sources.length === 1) {
+    return <Tooltip content={`Buka catatan: ${sources[0].label}`}>{badge}</Tooltip>;
+  }
+
+  return (
+    <Dropdown
+      trigger='click'
+      position={isUserMessage ? 'br' : 'bl'}
+      droplist={
+        <Menu>
+          {sources.map((s) => (
+            <Menu.Item key={s.path} onClick={() => bukaCatatan(s.path)}>
+              <div className='flex items-center gap-6px text-12px'>
+                <Notebook theme='outline' size='13' fill='currentColor' />
+                <span>{s.label}</span>
+              </div>
+            </Menu.Item>
+          ))}
+        </Menu>
+      }
+    >
+      {badge}
+    </Dropdown>
+  );
+};
+
+const MemorySourcesBadge: React.FC<{
+  sources: Array<{ path: string; label: string }>;
+  isUserMessage: boolean;
+}> = ({ sources, isUserMessage }) => {
+  const inRouter = useInRouterContext();
+  if (sources.length === 0) return null;
+  if (!inRouter) {
+    return (
+      <div
+        className={classNames(
+          'mb-4px inline-flex items-center gap-4px px-8px py-2px rd-999px text-11px text-t-secondary select-none',
+          { 'self-end': isUserMessage }
+        )}
+        style={{ background: 'var(--color-fill-2)' }}
+        data-testid='message-memory-badge'
+      >
+        <Notebook theme='outline' size='12' fill='currentColor' />
+        <span>{sources.length === 1 ? `Memori: ${sources[0].label}` : `Memori: ${sources.length} catatan`}</span>
+      </div>
+    );
+  }
+  return <MemoryBadgeInner sources={sources} isUserMessage={isUserMessage} />;
+};
+
 const MessageText: React.FC<{
   message: IMessageText;
   showCopyRow?: boolean;
@@ -124,6 +202,7 @@ const MessageText: React.FC<{
 
   const { t } = useTranslation();
   const [showCopyAlert, setShowCopyAlert] = useState(false);
+  const [memoryModalOpen, setMemoryModalOpen] = useState(false);
   const isUserMessage = message.position === 'right';
   // Delivered-but-not-yet-consumed marker for messages sent mid-turn to a
   // supporting backend (claude/codex). The message already reached the
@@ -146,9 +225,13 @@ const MessageText: React.FC<{
     () => (isUserMessage ? parseSessionsBlock(text) : { text, sessions: [] }),
     [isUserMessage, text]
   );
-  const { text: visibleText, source: deliverySource } = useMemo(
+  const { text: textWithoutDelivery, source: deliverySource } = useMemo(
     () => (isUserMessage ? parseSessionMessageBlock(textWithoutMentions) : { text: textWithoutMentions, source: null }),
     [isUserMessage, textWithoutMentions]
+  );
+  const { text: visibleText, sources: memorySources } = useMemo(
+    () => (isUserMessage ? parseMemoryBlock(textWithoutDelivery) : { text: textWithoutDelivery, sources: [] }),
+    [isUserMessage, textWithoutDelivery]
   );
   const contextResetNotice = useMemo(
     () => (isTeammateMessage && senderName === 'team_system' ? parseTeamContextResetNotice(text) : null),
@@ -179,6 +262,11 @@ const MessageText: React.FC<{
     return null;
   }
 
+  const getMessageActionText = () => {
+    const baseText = shouldRenderPlainText ? renderedText : json ? JSON.stringify(data, null, 2) : renderedText;
+    return turnTexts?.length ? buildTurnClipboardText(turnTexts) : baseText;
+  };
+
   const handleCopy = () => {
     const baseText = shouldRenderPlainText ? renderedText : json ? JSON.stringify(data, null, 2) : renderedText;
     const fileList = files.length ? `Files:\n${files.map((path) => `- ${path}`).join('\n')}\n\n` : '';
@@ -206,6 +294,19 @@ const MessageText: React.FC<{
       </div>
     </Tooltip>
   );
+
+  const saveMemoryButton = !contextResetNotice ? (
+    <Tooltip content='Simpan ke Memori'>
+      <div
+        className='p-4px rd-4px cursor-pointer hover:bg-3 transition-colors opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'
+        onClick={() => setMemoryModalOpen(true)}
+        style={{ lineHeight: 0 }}
+        data-testid='message-save-memory-button'
+      >
+        <Notebook theme='outline' size='16' fill={iconColors.secondary} />
+      </div>
+    </Tooltip>
+  ) : null;
 
   // Fork entry point: only when the agent declares the capability, and only on
   // messages the backend can actually fork at (any message for at_turn/codex,
@@ -291,6 +392,7 @@ const MessageText: React.FC<{
             ))}
           </div>
         )}
+        <MemorySourcesBadge sources={memorySources} isUserMessage={isUserMessage} />
         {files.length > 0 && (
           <div className={classNames('mt-6px min-w-0 max-w-full', { 'self-end': isUserMessage })}>
             {resolvedFiles.length === 1 ? (
@@ -361,6 +463,7 @@ const MessageText: React.FC<{
             })}
           >
             {copyButton}
+            {saveMemoryButton}
             {forkButton}
             {message.created_at && (
               <span className='text-12px text-t-secondary opacity-0 group-hover:opacity-100 transition-opacity select-none'>
@@ -369,7 +472,25 @@ const MessageText: React.FC<{
             )}
           </div>
         )}
+        {isMobile && showCopyRow && !isUserMessage && !contextResetNotice && (
+          <div className='mt-4px flex items-center'>
+            <button
+              type='button'
+              className='inline-flex items-center gap-4px px-6px py-2px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-65 active:opacity-100 active:bg-fill-2'
+              onClick={() => setMemoryModalOpen(true)}
+              data-testid='message-save-memory-mobile-button'
+            >
+              <Notebook theme='outline' size='12' fill='currentColor' />
+              <span>Simpan ke memori</span>
+            </button>
+          </div>
+        )}
       </div>
+      <SaveToMemoryModal
+        visible={memoryModalOpen}
+        initialText={memoryModalOpen ? getMessageActionText() : ''}
+        onClose={() => setMemoryModalOpen(false)}
+      />
       {showCopyAlert && (
         <Alert
           type='success'

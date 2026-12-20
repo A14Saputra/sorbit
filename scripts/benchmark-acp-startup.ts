@@ -86,7 +86,7 @@ function agentPillByBackend(backend: string) {
 
 function getLogFilePath(): string {
   const today = new Date().toISOString().slice(0, 10);
-  // Dev mode uses "AionUi-Dev", production uses "AionUi"
+  // Dev mode uses "AionUi-Dev", production uses "Sorbit"
   const devPath = path.join(os.homedir(), 'Library', 'Logs', 'AionUi-Dev', `${today}.log`);
   const prodPath = path.join(os.homedir(), 'Library', 'Logs', 'AionUi', `${today}.log`);
   return fs.existsSync(devPath) ? devPath : prodPath;

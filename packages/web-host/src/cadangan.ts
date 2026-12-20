@@ -11,6 +11,8 @@
  */
 
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
 import fs from 'node:fs/promises';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import os from 'node:os';
@@ -21,6 +23,7 @@ const execFileAsync = promisify(execFile);
 
 export const CADANGAN_API_PREFIX = '/cadangan-api/';
 const MAX_UNGGAH_BYTES = 64 * 1024 * 1024;
+const MAX_EKSTRAK_BYTES = 512 * 1024 * 1024;
 const NAMA_DB = 'aionui-backend.db';
 const DIR_TERTUNDA = '.pulihkan-tertunda';
 
@@ -32,12 +35,48 @@ function kirimJson(res: ServerResponse, kode: number, data: unknown): void {
   res.writeHead(kode, { 'content-type': 'application/json; charset=utf-8' }).end(JSON.stringify(data));
 }
 
-/** Verifikasi sesi dengan meneruskan cookie/auth ke backend `/api/auth/user`. */
-export function sudahMasuk(req: IncomingMessage, backendPort: number): Promise<boolean> {
-  return new Promise((resolve) => {
+const AUTH_CACHE_TTL_MS = 15_000;
+const AUTH_CACHE_MAX = 64;
+const cacheSesiSah = new Map<string, number>();
+const sedangCekSesi = new Map<string, Promise<boolean>>();
+
+function kunciSesi(cookie: string | undefined, authorization: string | undefined, backendPort: number): string {
+  const h = createHash('sha256');
+  h.update(String(backendPort));
+  h.update('\0');
+  h.update(typeof cookie === 'string' ? cookie : '');
+  h.update('\0');
+  h.update(typeof authorization === 'string' ? authorization : '');
+  return h.digest('hex');
+}
+
+/** Bersihkan cache verifikasi sesi (mis. saat pengguna keluar lewat /logout). */
+export function bersihkanCacheSesi(): void {
+  cacheSesiSah.clear();
+}
+
+/** Verifikasi sesi dengan meneruskan header cookie/authorization ke backend `/api/auth/user`.
+ *  Menyatukan cek serentak dan men-cache sesi sah singkat agar muatan banyak aset
+ *  (seperti noVNC di `/peramban/*`) tidak memicu rate limit 429 pada `/api/auth/user`. */
+export function sudahMasukHeader(
+  cookie: string | undefined,
+  authorization: string | undefined,
+  backendPort: number
+): Promise<boolean> {
+  const kunci = kunciSesi(cookie, authorization, backendPort);
+  const sekarang = Date.now();
+  const kadaluarsa = cacheSesiSah.get(kunci);
+  if (kadaluarsa !== undefined) {
+    if (kadaluarsa > sekarang) return Promise.resolve(true);
+    cacheSesiSah.delete(kunci);
+  }
+  const berjalan = sedangCekSesi.get(kunci);
+  if (berjalan) return berjalan;
+
+  const janji = new Promise<boolean>((resolve) => {
     const headers: Record<string, string> = {};
-    if (typeof req.headers.cookie === 'string') headers.cookie = req.headers.cookie;
-    if (typeof req.headers.authorization === 'string') headers.authorization = req.headers.authorization;
+    if (typeof cookie === 'string' && cookie.length > 0) headers.cookie = cookie;
+    if (typeof authorization === 'string' && authorization.length > 0) headers.authorization = authorization;
     const cek = http.request(
       { hostname: '127.0.0.1', port: backendPort, path: '/api/auth/user', method: 'GET', headers, timeout: 5000 },
       (r) => {
@@ -51,7 +90,32 @@ export function sudahMasuk(req: IncomingMessage, backendPort: number): Promise<b
     });
     cek.on('error', () => resolve(false));
     cek.end();
-  });
+  })
+    .then((sah) => {
+      if (sah) {
+        if (cacheSesiSah.size >= AUTH_CACHE_MAX) {
+          const pertama = cacheSesiSah.keys().next().value;
+          if (pertama !== undefined) cacheSesiSah.delete(pertama);
+        }
+        cacheSesiSah.set(kunci, Date.now() + AUTH_CACHE_TTL_MS);
+      }
+      return sah;
+    })
+    .finally(() => {
+      sedangCekSesi.delete(kunci);
+    });
+
+  sedangCekSesi.set(kunci, janji);
+  return janji;
+}
+
+/** Verifikasi sesi dengan meneruskan cookie/auth dari IncomingMessage ke backend `/api/auth/user`. */
+export function sudahMasuk(req: IncomingMessage, backendPort: number): Promise<boolean> {
+  return sudahMasukHeader(
+    typeof req.headers.cookie === 'string' ? req.headers.cookie : undefined,
+    typeof req.headers.authorization === 'string' ? req.headers.authorization : undefined,
+    backendPort
+  );
 }
 
 function bacaBadanBiner(req: IncomingMessage, batasBytes: number): Promise<Buffer> {
@@ -81,14 +145,15 @@ async function adaBerkas(p: string): Promise<boolean> {
   }
 }
 
-/** Buat arsip `.tar.gz` cadangan aman (WAL-safe) dan kembalikan isinya sebagai Buffer. */
-export async function buatArsipCadangan(dataDir: string): Promise<Buffer> {
+/** Buat arsip `.tar.gz` cadangan aman (WAL-safe) ke berkas sementara, siap di-stream. */
+async function buatArsipCadanganBerkas(dataDir: string): Promise<{ arsipPath: string; ukuran: number; bersihkan: () => Promise<void> }> {
   const dbAsal = path.join(dataDir, NAMA_DB);
   if (!(await adaBerkas(dbAsal))) {
     throw new Error('DB_TIDAK_DITEMUKAN');
   }
 
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'sorbit-cadangan-'));
+  const bersihkan = () => fs.rm(tmpDir, { recursive: true, force: true });
   try {
     const dbSalinan = path.join(tmpDir, NAMA_DB);
     // Salin memakai sqlite3.backup agar transaksi di file -wal ikut terbawa utuh.
@@ -111,9 +176,21 @@ export async function buatArsipCadangan(dataDir: string): Promise<Buffer> {
       }
     }
     await execFileAsync('tar', argTar, { timeout: 60_000 });
+    const st = await fs.stat(arsipPath);
+    return { arsipPath, ukuran: st.size, bersihkan };
+  } catch (err) {
+    await bersihkan();
+    throw err;
+  }
+}
+
+/** Buat arsip `.tar.gz` cadangan aman (WAL-safe) dan kembalikan isinya sebagai Buffer. */
+export async function buatArsipCadangan(dataDir: string): Promise<Buffer> {
+  const { arsipPath, bersihkan } = await buatArsipCadanganBerkas(dataDir);
+  try {
     return await fs.readFile(arsipPath);
   } finally {
-    await fs.rm(tmpDir, { recursive: true, force: true });
+    await bersihkan();
   }
 }
 
@@ -131,7 +208,7 @@ export async function siapkanPemulihan(dataDir: string, arsip: Buffer): Promise<
     await fs.writeFile(arsipPath, arsip);
     await fs.mkdir(ekstrakDir, { recursive: true });
 
-    // Validasi & ekstrak dengan Python tarfile agar path traversal dan symlink tertolak sejak awal.
+    // Validasi & ekstrak dengan Python tarfile agar path traversal, symlink, dan zip-bomb tertolak sejak awal.
     await execFileAsync(
       'python3',
       [
@@ -139,6 +216,8 @@ export async function siapkanPemulihan(dataDir: string, arsip: Buffer): Promise<
         `import os, sqlite3, sys, tarfile
 arsip, tujuan = sys.argv[1], os.path.abspath(sys.argv[2])
 diizinkan = set(sys.argv[3].split(','))
+batas_total = int(sys.argv[4])
+total_ekstrak = 0
 with tarfile.open(arsip, 'r:gz') as tf:
     for m in tf.getmembers():
         if m.issym() or m.islnk() or m.isdev():
@@ -160,7 +239,14 @@ with tarfile.open(arsip, 'r:gz') as tf:
             os.makedirs(os.path.dirname(target), exist_ok=True)
             src = tf.extractfile(m)
             with open(target, 'wb') as out:
-                out.write(src.read())
+                while True:
+                    potong = src.read(65536)
+                    if not potong:
+                        break
+                    total_ekstrak += len(potong)
+                    if total_ekstrak > batas_total:
+                        raise ValueError('ukuran hasil ekstraksi melebihi batas aman')
+                    out.write(potong)
 db = os.path.join(tujuan, 'aionui-backend.db')
 if not os.path.isfile(db):
     raise ValueError('aionui-backend.db tidak ditemukan dalam arsip')
@@ -172,6 +258,7 @@ if not res or res[0] != 'ok':
         arsipPath,
         ekstrakDir,
         Array.from(BERKAS_DIZINKAN).join(','),
+        String(MAX_EKSTRAK_BYTES),
       ],
       { timeout: 60_000 }
     );
@@ -244,15 +331,25 @@ export async function layaniCadanganApi(
 
   if (aksi === 'unduh' && req.method === 'GET') {
     try {
-      const buf = await buatArsipCadangan(dataDir);
+      const { arsipPath, ukuran, bersihkan } = await buatArsipCadanganBerkas(dataDir);
       const tgl = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, (m) => (m === 'T' ? '-' : ''));
       res.writeHead(200, {
         'content-type': 'application/gzip',
         'content-disposition': `attachment; filename="sorbit-cadangan-${tgl}.tar.gz"`,
-        'content-length': String(buf.length),
+        'content-length': String(ukuran),
         'cache-control': 'no-store',
       });
-      res.end(buf);
+      const stream = createReadStream(arsipPath);
+      const selesai = () => {
+        void bersihkan();
+      };
+      stream.once('error', () => {
+        res.destroy();
+        selesai();
+      });
+      res.once('close', selesai);
+      res.once('finish', selesai);
+      stream.pipe(res);
     } catch (galat) {
       kirimJson(res, 500, { error: galat instanceof Error ? galat.message : 'GAGAL_CADANGAN' });
     }

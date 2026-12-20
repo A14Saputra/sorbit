@@ -64,7 +64,7 @@ jobs:
                 issue_number,
                 body: [
                   CLAIM_MARKER,
-                  '🎁 This issue is part of the **AionUi × Kimi contributor campaign** — merge 3 campaign PRs, get a free Kimi Allegretto plan ($39/mo value).',
+                  '🎁 This issue is part of the **Sorbit × Kimi contributor campaign** — merge 3 campaign PRs, get a free Kimi Allegretto plan ($39/mo value).',
                   '',
                   '**To claim this issue:**',
                   '1. Comment below with your fix approach (a brief plan is enough)',

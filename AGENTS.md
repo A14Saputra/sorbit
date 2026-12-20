@@ -1,4 +1,4 @@
-# AionUi - Project Guide
+# Sorbit - Project Guide
 
 All contributors (human and AI) must follow [CONTRIBUTING.md](CONTRIBUTING.md) before opening a PR. ([Chinese version](CONTRIBUTING.zh.md))
 
@@ -162,3 +162,20 @@ When opening a PR, fill in the PR body using [.github/pull_request_template.md](
 - Setelah perubahan terverifikasi, dorong arsip dengan `sorbit-dorong "pesan"`.
 - Tampilan **HP dan desktop sama penting**. Jangan menyetel hanya untuk layar sempit; setiap perubahan tata letak diperiksa pada dua ukuran (390×844 dan 1280×800).
 - Bos mengizinkan pemasangan alat bantu (npm/apt) asalkan **selalu minta konfirmasi lebih dulu** dan menjelaskan kegunaannya. Jangan memasang apa pun tanpa persetujuan pada giliran itu.
+
+## Perintah verifikasi cepat (Sorbit)
+
+| Keperluan | Perintah | Catatan |
+|---|---|---|
+| Uji tipe | `PATH=$HOME/.bun/bin:$PATH NODE_OPTIONS=--max-old-space-size=4096 bunx tsc --noEmit -p tsconfig.json` | Abaikan 2 galat lama di `inPageAlertCore.ts` |
+| Lint | `bun run lint` | oxlint; 0 galat wajib |
+| Build renderer | `PATH=$HOME/.bun/bin:$PATH NODE_OPTIONS=--max-old-space-size=4096 bun run package` | ±1 menit |
+| Uji unit | `NODE_ENV=test bunx vitest run tests/unit/<berkas>` | Pilih berkas yang terkait perubahan |
+| Muat ulang layanan | `~/.hermes/scripts/sorbit-restart-aman.sh 20` | Jangan `systemctl restart` langsung: agen ikut mati |
+
+## MCP terpasang (17 Des 2026)
+
+- **Filesystem proyek** — baca/tulis berkas di `~/proyek` dan `~/catatan-bos` (lewat `bunx @modelcontextprotocol/server-filesystem`).
+- **Git Sorbit** — status/diff/log repo `~/proyek/sorbit` (lewat `uvx mcp-server-git`, dibatasi pada repo itu).
+
+Keduanya aktif di Pengaturan > MCP. Untuk mengubah cakupan folder, ubah argumen server di halaman itu, jangan menyunting basis data langsung.

@@ -303,6 +303,33 @@ const TeamAgentActions: React.FC<{
     teamTarget,
   ]);
 
+  const confirmJadikanKetua = useCallback(() => {
+    Modal.confirm({
+      title: 'Jadikan Ketua Tim',
+      content: `Jadikan "${assistant.assistant_name}" sebagai ketua tim? Perubahan berlaku saat tim dijalankan ulang.`,
+      okText: 'Jadikan Ketua',
+      cancelText: 'Batal',
+      onOk: async () => {
+        try {
+          const res = await fetch('/tim-api/ganti-ketua', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ team_id, slot_id: assistant.slot_id }),
+          });
+          const data = (await res.json().catch(() => ({}))) as { ok?: boolean };
+          if (res.ok && data.ok) {
+            Message.success('Ketua tim diganti. Berlaku saat tim dijalankan ulang.');
+            await onRuntimeChanged();
+          } else {
+            Message.error('Gagal mengganti ketua tim.');
+          }
+        } catch {
+          Message.error('Gagal mengganti ketua tim.');
+        }
+      },
+    });
+  }, [assistant.assistant_name, assistant.slot_id, onRuntimeChanged, team_id]);
+
   const actionContent = (title: string, description: string, reason?: string) => (
     <Tooltip content={reason} disabled={!reason} position='right'>
       <div className='flex min-w-220px flex-col py-2px'>
@@ -316,6 +343,7 @@ const TeamAgentActions: React.FC<{
       onClickMenuItem={(key) => {
         if (key === 'reconnect') confirmReconnect();
         if (key === 'context-reset') confirmContextReset();
+        if (key === 'jadikan-ketua') confirmJadikanKetua();
       }}
     >
       <Menu.Item key='reconnect' disabled={reconnectDisabled || restarting || resetting}>
@@ -335,6 +363,9 @@ const TeamAgentActions: React.FC<{
           t('team.agentActions.contextReset.description'),
           contextResetDisabledReason
         )}
+      </Menu.Item>
+      <Menu.Item key='jadikan-ketua' disabled={restarting || resetting}>
+        {actionContent('Jadikan Ketua Tim', 'Jadikan anggota ini sebagai pemimpin tim.')}
       </Menu.Item>
     </Menu>
   );
