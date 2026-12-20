@@ -6,6 +6,7 @@
 
 import type { IMessageAcpPermission } from '@/common/chat/chatLib';
 import { conversation } from '@/common/adapter/ipcBridge';
+import { markPermissionResolved } from '@/renderer/utils/chat/permissionSession';
 import {
   classifyAcpPermission,
   normalizePermissionOperationKind,
@@ -53,6 +54,10 @@ const MessageAcpPermission: React.FC<MessageAcpPermissionProps> = React.memo(({ 
     [message.conversation_id, message.id, toolCallId]
   );
 
+  const handleResolved = useCallback(() => {
+    markPermissionResolved(message.id);
+  }, [message.id]);
+
   if (!tool_call) {
     return null;
   }
@@ -92,6 +97,9 @@ const MessageAcpPermission: React.FC<MessageAcpPermissionProps> = React.memo(({ 
       detailLabelKey={command ? undefined : 'messages.requestDetails'}
       options={panelOptions}
       onConfirm={handleConfirm}
+      conversationId={message.conversation_id}
+      confirmReject
+      onResolved={handleResolved}
     />
   );
 });

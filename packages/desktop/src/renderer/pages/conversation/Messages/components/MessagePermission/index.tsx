@@ -6,6 +6,7 @@
 
 import { ipcBridge } from '@/common';
 import type { IMessagePermission } from '@/common/chat/chatLib';
+import { markPermissionResolved } from '@/renderer/utils/chat/permissionSession';
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PermissionRequestPanel } from './PermissionRequestPanel';
@@ -56,6 +57,10 @@ const MessagePermission: React.FC<MessagePermissionProps> = React.memo(({ messag
     [call_id, message.conversation_id, message.msg_id]
   );
 
+  const handleResolved = useCallback(() => {
+    markPermissionResolved(message.id);
+  }, [message.id]);
+
   return (
     <PermissionRequestPanel
       requestKey={`${message.id}:${call_id}`}
@@ -66,6 +71,9 @@ const MessagePermission: React.FC<MessagePermissionProps> = React.memo(({ messag
       detail={command_type}
       options={panelOptions}
       onConfirm={handleConfirm}
+      conversationId={message.conversation_id}
+      confirmReject
+      onResolved={handleResolved}
     />
   );
 });

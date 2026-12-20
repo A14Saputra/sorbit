@@ -17,6 +17,13 @@ import { useConversationRuntimeView } from '@/renderer/pages/conversation/runtim
 import { getChatSurfaceWidthClass } from '@/renderer/pages/conversation/utils/chatSurfaceWidth';
 import { iconColors } from '@/renderer/styles/colors';
 import { CHAT_MESSAGE_JUMP_EVENT, type ChatMessageJumpDetail } from '@/renderer/utils/chat/chatMinimapEvents';
+import {
+  disableAutoAllowSession,
+  getResolvedPermissionsSnapshot,
+  isAutoAllowSession,
+  subscribeAutoAllowSession,
+  subscribeResolvedPermissions,
+} from '@/renderer/utils/chat/permissionSession';
 import { collectAiCopyRows, type TurnCopyItem } from '@/renderer/utils/chat/turnCopy';
 import { Image } from '@arco-design/web-react';
 import { Down } from '@icon-park/react';
@@ -367,7 +374,28 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
   const locationState = (location.state || {}) as ConversationLocationState;
   const targetMessageId = locationState.targetMessageId;
   const [highlightedMessageId, setHighlightedMessageId] = useState<string | undefined>();
+  const [resolvedPermissions, setResolvedPermissions] = useState<ReadonlySet<string>>(() =>
+    getResolvedPermissionsSnapshot()
+  );
+  const [autoAllowActive, setAutoAllowActive] = useState<boolean>(() =>
+    isAutoAllowSession(conversationContext?.conversation_id)
+  );
   const handledTargetKeyRef = useRef<string>('');
+
+  useEffect(() => {
+    setResolvedPermissions(getResolvedPermissionsSnapshot());
+    return subscribeResolvedPermissions(() => {
+      setResolvedPermissions(getResolvedPermissionsSnapshot());
+    });
+  }, []);
+
+  useEffect(() => {
+    const cid = conversationContext?.conversation_id;
+    setAutoAllowActive(isAutoAllowSession(cid));
+    return subscribeAutoAllowSession(() => {
+      setAutoAllowActive(isAutoAllowSession(cid));
+    });
+  }, [conversationContext?.conversation_id]);
   const loadingTargetKeyRef = useRef<string>('');
   const scrollerElementRef = useRef<HTMLDivElement | null>(null);
   const contentElementRef = useRef<HTMLDivElement | null>(null);
@@ -420,6 +448,19 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
       result.push(message);
     };
 
+    // Indeks pesan user terakhir & teks AI non-kosong terakhir untuk mendeteksi
+    // kartu izin historis yang sudah lewat setelah reload/giliran selesai.
+    let lastUserIndex = -1;
+    let lastAiTextIndex = -1;
+    for (let i = 0, len = list.length; i < len; i++) {
+      const m = list[i];
+      if (m.hidden) continue;
+      if (m.position === 'right') lastUserIndex = i;
+      if (m.position === 'left' && m.type === 'text' && m.content.content?.trim()) {
+        lastAiTextIndex = i;
+      }
+    }
+
     for (let i = 0, len = list.length; i < len; i++) {
       const message = list[i];
       // Skip hidden and available_commands messages
@@ -428,6 +469,17 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
       // A plan renders in ConversationPlanBar, never in the stream. Filtered
       // here rather than rendered as null: a null row still occupies a slot.
       if (message.type === 'plan') continue;
+      // Kartu izin yang sudah dijawab (atau dari giliran lama sebelum pesan
+      // user baru / jawaban akhir AI yang sudah tuntas) langsung hilang agar
+      // tidak menumpuk dan tidak memecah kartu "Pemikiran & langkah".
+      if (message.type === 'acp_permission' || message.type === 'permission') {
+        const sudahDijawab = resolvedPermissions.has(message.id);
+        const dariGiliranLama = i < lastUserIndex;
+        const sudahLewatJawabanAkhir = !isProcessing && i < lastAiTextIndex;
+        if (sudahDijawab || dariGiliranLama || sudahLewatJawabanAkhir) {
+          continue;
+        }
+      }
       if (message.type === 'tool_group') {
         const writeFileResults = message.content.flatMap((item) =>
           item.name === 'WriteFile' && isWriteFileResult(item.result_display) ? [item.result_display] : []
@@ -608,7 +660,7 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
     return [...result, ...visibleArtifacts].toSorted(
       (a, b) => getProcessedItemCreatedAt(a) - getProcessedItemCreatedAt(b)
     );
-  }, [artifacts, list]);
+  }, [artifacts, isProcessing, list, resolvedPermissions]);
 
   // An AI reply can be split into several messages (thinking / multiple text /
   // tool blocks). The hover copy + timestamp row should appear once per turn,
@@ -954,6 +1006,36 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
       )}
 
       <SelectionReplyButton messages={list} />
+
+      {autoAllowActive && conversationContext?.conversation_id && (
+        <div
+          className='absolute bottom-8px left-50% transform -translate-x-50% z-30 max-w-[92%]'
+          data-testid='message-auto-allow-banner'
+        >
+          <div
+            className='inline-flex items-center gap-8px px-12px py-5px rd-999px text-11px shadow-sm'
+            style={{
+              background: 'rgba(15, 23, 42, 0.9)',
+              border: '1px solid rgba(99, 102, 241, 0.5)',
+              color: 'var(--text-primary)',
+              backdropFilter: 'blur(6px)',
+            }}
+          >
+            <span>✓ Izin otomatis aktif di chat ini</span>
+            <button
+              type='button'
+              className='px-7px py-1px rd-999px text-11px font-500 border-none cursor-pointer'
+              style={{
+                background: 'rgba(239, 68, 68, 0.2)',
+                color: 'rgb(var(--danger-6))',
+              }}
+              onClick={() => disableAutoAllowSession(conversationContext.conversation_id)}
+            >
+              Matikan
+            </button>
+          </div>
+        </div>
+      )}
 
       <MessageAnchorRail />
     </div>

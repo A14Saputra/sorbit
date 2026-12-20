@@ -159,6 +159,8 @@ describe('permission message adapters', () => {
 
     expect(screen.getByText('Fetch package metadata')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('message-acp-permission-option-option_0'));
+    // Reject options require explicit confirmation before submitting
+    fireEvent.click(screen.getByTestId('message-acp-permission-reject-confirm-submit'));
 
     expect(acpInvoke).toHaveBeenCalledWith({
       confirm_key: 'option_0',

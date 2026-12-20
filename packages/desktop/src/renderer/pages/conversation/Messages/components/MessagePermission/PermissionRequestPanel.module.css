@@ -207,6 +207,68 @@
   background: var(--color-success-light-1);
 }
 
+.autoAllowButton:global(.arco-btn) {
+  display: flex;
+  width: 100%;
+  height: auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(99, 102, 241, 0.45);
+  background: rgba(99, 102, 241, 0.14);
+  color: var(--color-text-1);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: normal;
+  text-align: center;
+}
+
+.autoAllowButton:global(.arco-btn):not(:disabled):hover {
+  background: rgba(99, 102, 241, 0.24);
+  border-color: rgba(99, 102, 241, 0.65);
+}
+
+.rejectWarningBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(239, 68, 68, 0.65);
+  background: rgba(239, 68, 68, 0.12);
+}
+
+.rejectWarningHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: rgb(var(--danger-6));
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.rejectWarningDesc {
+  color: var(--color-text-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.rejectWarningActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rejectWarningActions > :global(.arco-btn) {
+  flex: 1 1 120px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
 @container (max-width: 420px) {
   .titleRow {
     flex-wrap: wrap;

@@ -7,8 +7,15 @@
 import { Button, Card, Typography } from '@arco-design/web-react';
 import { Attention, CheckOne } from '@icon-park/react';
 import classNames from 'classnames';
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  enableAutoAllowSession,
+  isAutoAllowSession,
+  isRejectOption,
+  pickAllowOption,
+  subscribeAutoAllowSession,
+} from '@/renderer/utils/chat/permissionSession';
 import styles from './PermissionRequestPanel.module.css';
 import {
   getPermissionOptionsIdentity,
@@ -30,6 +37,12 @@ type PermissionRequestPanelProps = {
   detailLabelKey?: string;
   options: PermissionPanelOption[];
   onConfirm: (optionValue: string) => Promise<void>;
+  /** Conversation ID to scope "Izinkan semua di chat ini" auto-allow behavior. */
+  conversationId?: string;
+  /** Require a serious confirmation warning before sending Deny/Reject. */
+  confirmReject?: boolean;
+  /** Invoked after a response is successfully sent so the list can dismiss the card. */
+  onResolved?: () => void;
 };
 
 export const PermissionRequestPanel: React.FC<PermissionRequestPanelProps> = ({
@@ -42,6 +55,9 @@ export const PermissionRequestPanel: React.FC<PermissionRequestPanelProps> = ({
   detailLabelKey,
   options,
   onConfirm,
+  conversationId,
+  confirmReject = false,
+  onResolved,
 }) => {
   const { t } = useTranslation();
   const optionsIdentity = getPermissionOptionsIdentity(options);
@@ -49,31 +65,41 @@ export const PermissionRequestPanel: React.FC<PermissionRequestPanelProps> = ({
   const [hasResponded, setHasResponded] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
+  const [pendingRejectOption, setPendingRejectOption] = useState<PermissionPanelOption | null>(null);
+  const [autoAllowActive, setAutoAllowActive] = useState<boolean>(() => isAutoAllowSession(conversationId));
   const respondingRef = useRef(false);
   const requestEpochRef = useRef(0);
   const optionsEpochRef = useRef(0);
+  const autoSubmittedKeyRef = useRef<string | null>(null);
   const optionsLabelId = useId();
+
+  const bestAllowOption = useMemo(() => pickAllowOption(options), [options]);
+
+  useEffect(() => {
+    setAutoAllowActive(isAutoAllowSession(conversationId));
+    return subscribeAutoAllowSession(() => {
+      setAutoAllowActive(isAutoAllowSession(conversationId));
+    });
+  }, [conversationId]);
 
   useEffect(() => {
     requestEpochRef.current += 1;
     respondingRef.current = false;
+    autoSubmittedKeyRef.current = null;
     setIsResponding(false);
     setHasResponded(false);
     setHasError(false);
     setSubmittingId(null);
+    setPendingRejectOption(null);
   }, [requestKey]);
 
   useEffect(() => {
     optionsEpochRef.current += 1;
     setHasError(false);
     setHasResponded(false);
+    setPendingRejectOption(null);
   }, [optionsIdentity]);
 
-  // Every option submits on a single click (allow/reject, once or always,
-  // plus neutral) — there is no separate confirm step. The in-flight guard
-  // (respondingRef) drops double-clicks and clicks during submission, and the
-  // request/option epoch guards ignore results that resolve after the request
-  // or the option set has changed underneath us.
   const submitOption = useCallback(
     async (option: PermissionPanelOption) => {
       if (respondingRef.current || hasResponded || option.disabled) return;
@@ -83,12 +109,14 @@ export const PermissionRequestPanel: React.FC<PermissionRequestPanelProps> = ({
       respondingRef.current = true;
       setIsResponding(true);
       setSubmittingId(option.id);
+      setPendingRejectOption(null);
       setHasError(false);
 
       try {
         await onConfirm(option.value);
         if (requestEpochRef.current === requestEpoch && optionsEpochRef.current === optionsEpoch) {
           setHasResponded(true);
+          onResolved?.();
         }
       } catch {
         if (requestEpochRef.current === requestEpoch && optionsEpochRef.current === optionsEpoch) {
@@ -102,8 +130,33 @@ export const PermissionRequestPanel: React.FC<PermissionRequestPanelProps> = ({
         }
       }
     },
-    [hasResponded, onConfirm]
+    [hasResponded, onConfirm, onResolved]
   );
+
+  // Auto-approve subsequent permission prompts in the same conversation once
+  // Bos opted into "Izinkan semua di chat ini".
+  useEffect(() => {
+    if (!autoAllowActive || !bestAllowOption || hasResponded || hasError) return;
+    const dedupKey = `${requestKey}:${optionsIdentity}`;
+    if (autoSubmittedKeyRef.current === dedupKey) return;
+    autoSubmittedKeyRef.current = dedupKey;
+    void submitOption(bestAllowOption);
+  }, [autoAllowActive, bestAllowOption, hasError, hasResponded, optionsIdentity, requestKey, submitOption]);
+
+  const handleOptionClick = (option: PermissionPanelOption) => {
+    if (respondingRef.current || hasResponded || option.disabled) return;
+    if (confirmReject && isRejectOption(option)) {
+      setPendingRejectOption(option);
+      return;
+    }
+    void submitOption(option);
+  };
+
+  const handleAllowAllForSession = () => {
+    if (!conversationId || !bestAllowOption || respondingRef.current || hasResponded) return;
+    enableAutoAllowSession(conversationId);
+    void submitOption(bestAllowOption);
+  };
 
   return (
     <Card className={styles.card} bordered={false} data-testid={`${testIdPrefix}-card`}>
@@ -125,7 +178,45 @@ export const PermissionRequestPanel: React.FC<PermissionRequestPanelProps> = ({
           </div>
         )}
 
-        {!hasResponded && (
+        {!hasResponded && pendingRejectOption && (
+          <div
+            className={styles.rejectWarningBox}
+            role='alertdialog'
+            aria-live='assertive'
+            data-testid={`${testIdPrefix}-reject-confirm`}
+          >
+            <div className={styles.rejectWarningHeader}>
+              <Attention theme='filled' size='18' aria-hidden='true' style={{ flexShrink: 0, marginTop: 1 }} />
+              <span>Peringatan: Yakin mau menolak izin ini?</span>
+            </div>
+            <div className={styles.rejectWarningDesc}>
+              Jika memilih <strong>{pendingRejectOption.label}</strong>, agen tidak bisa menjalankan langkah ini dan
+              proses yang sedang berjalan bisa terhenti atau gagal. Ketuk <strong>Batal</strong> bila tadi tidak
+              sengaja tertekan.
+            </div>
+            <div className={styles.rejectWarningActions}>
+              <Button
+                type='secondary'
+                disabled={isResponding}
+                data-testid={`${testIdPrefix}-reject-cancel`}
+                onClick={() => setPendingRejectOption(null)}
+              >
+                Batal (Kembali)
+              </Button>
+              <Button
+                type='primary'
+                status='danger'
+                loading={isResponding}
+                data-testid={`${testIdPrefix}-reject-confirm-submit`}
+                onClick={() => void submitOption(pendingRejectOption)}
+              >
+                Ya, Tolak Izin
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {!hasResponded && !pendingRejectOption && (
           <>
             <fieldset className={styles.optionsFieldset} disabled={isResponding}>
               <legend id={optionsLabelId} className={styles.optionsLegend}>
@@ -146,7 +237,7 @@ export const PermissionRequestPanel: React.FC<PermissionRequestPanelProps> = ({
                       data-disabled={Boolean(option.disabled || isResponding)}
                       disabled={option.disabled || isResponding}
                       loading={submittingId === option.id}
-                      onClick={() => void submitOption(option)}
+                      onClick={() => handleOptionClick(option)}
                     >
                       <span className={styles.optionLabel}>{option.label}</span>
                     </Button>
@@ -156,6 +247,17 @@ export const PermissionRequestPanel: React.FC<PermissionRequestPanelProps> = ({
                 <Text className={styles.emptyState}>{t('messages.noOptionsAvailable')}</Text>
               )}
             </fieldset>
+
+            {conversationId && bestAllowOption && !autoAllowActive && (
+              <Button
+                className={styles.autoAllowButton}
+                disabled={isResponding}
+                data-testid={`${testIdPrefix}-allow-all-session`}
+                onClick={handleAllowAllForSession}
+              >
+                Izinkan semua di chat ini (Cukup sekali)
+              </Button>
+            )}
 
             {hasError && (
               <div
