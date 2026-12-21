@@ -13,7 +13,7 @@ import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
 import { useLocalFilePreview } from '@/renderer/pages/conversation/Preview/hooks/useLocalFilePreview';
 import { iconColors } from '@/renderer/styles/colors';
 import { Alert, Dropdown, Menu, Message, Tooltip } from '@arco-design/web-react';
-import { Copy, Notebook } from '@icon-park/react';
+import { Checklist, Copy, Notebook } from '@icon-park/react';
 import classNames from 'classnames';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useInRouterContext, useNavigate } from 'react-router-dom';
@@ -27,7 +27,13 @@ import { stripThinkTags, hasThinkTags } from '@renderer/utils/chat/thinkTagFilte
 import { buildTurnClipboardText } from '@renderer/utils/chat/turnCopy';
 import { stripSkillSuggest, hasSkillSuggest } from '@renderer/utils/chat/skillSuggestParser';
 import { parseMemoryBlock } from '@/renderer/utils/chat/sorbitMemory';
-import { extractQuickReplies } from '@/renderer/utils/chat/quickReplies';
+import { extractPlanModeMessage } from '@/renderer/utils/chat/planMode';
+import {
+  extractDecisionCard,
+  extractQuickReplies,
+  stripDecisionBlock,
+} from '@/renderer/utils/chat/quickReplies';
+import DecisionCard from './DecisionCard';
 import {
   getActiveReadAloudId,
   isReadAloudSupported,
@@ -248,15 +254,19 @@ const MessageText: React.FC<{
     () => (isUserMessage ? parseSessionMessageBlock(textWithoutMentions) : { text: textWithoutMentions, source: null }),
     [isUserMessage, textWithoutMentions]
   );
-  const { text: visibleText, sources: memorySources } = useMemo(
+  const { text: textWithoutMemory, sources: memorySources } = useMemo(
     () => (isUserMessage ? parseMemoryBlock(textWithoutDelivery) : { text: textWithoutDelivery, sources: [] }),
     [isUserMessage, textWithoutDelivery]
+  );
+  const { isPlanMode: isPlanModeMessage, cleanText: visibleText } = useMemo(
+    () => (isUserMessage ? extractPlanModeMessage(textWithoutMemory) : { isPlanMode: false, cleanText: textWithoutMemory }),
+    [isUserMessage, textWithoutMemory]
   );
   const contextResetNotice = useMemo(
     () => (isTeammateMessage && senderName === 'team_system' ? parseTeamContextResetNotice(text) : null),
     [isTeammateMessage, senderName, text]
   );
-  const renderedText = contextResetNotice
+  const rawAssistantOrUserText = contextResetNotice
     ? t(
         contextResetNotice.runtime_status === 'ready'
           ? 'team.systemNotice.contextResetSuccess'
@@ -264,6 +274,10 @@ const MessageText: React.FC<{
         { memberName: contextResetNotice.member_name }
       )
     : visibleText;
+  const renderedText = useMemo(
+    () => (!isUserMessage && !contextResetNotice ? stripDecisionBlock(rawAssistantOrUserText) : rawAssistantOrUserText),
+    [contextResetNotice, isUserMessage, rawAssistantOrUserText]
+  );
   const { data, json } = useFormatContent(renderedText);
   const shouldRenderPlainText = isUserMessage || Boolean(contextResetNotice);
   const conversationContext = useConversationContextSafe();
@@ -276,13 +290,21 @@ const MessageText: React.FC<{
     [conversationContext?.workspace, files]
   );
 
-  const quickReplies = useMemo(() => {
+  const decisionCard = useMemo(() => {
     if (!isLastMessage || !showCopyRow || isUserMessage || contextResetNotice || json) {
+      return null;
+    }
+    const sourceText = turnTexts?.length ? buildTurnClipboardText(turnTexts) : rawAssistantOrUserText;
+    return extractDecisionCard(sourceText);
+  }, [contextResetNotice, isLastMessage, isUserMessage, json, rawAssistantOrUserText, showCopyRow, turnTexts]);
+
+  const quickReplies = useMemo(() => {
+    if (decisionCard || !isLastMessage || !showCopyRow || isUserMessage || contextResetNotice || json) {
       return [];
     }
-    const sourceText = turnTexts?.length ? buildTurnClipboardText(turnTexts) : renderedText;
+    const sourceText = turnTexts?.length ? buildTurnClipboardText(turnTexts) : rawAssistantOrUserText;
     return extractQuickReplies(sourceText);
-  }, [contextResetNotice, isLastMessage, isUserMessage, json, renderedText, showCopyRow, turnTexts]);
+  }, [contextResetNotice, decisionCard, isLastMessage, isUserMessage, json, rawAssistantOrUserText, showCopyRow, turnTexts]);
 
   // 过滤空内容，避免渲染空DOM
   if (!message.content.content || (typeof message.content.content === 'string' && !message.content.content.trim())) {
@@ -568,6 +590,22 @@ const MessageText: React.FC<{
           </div>
         )}
         <MemorySourcesBadge sources={memorySources} isUserMessage={isUserMessage} />
+        {isUserMessage && isPlanModeMessage && (
+          <div className='mb-4px self-end'>
+            <span
+              data-testid='message-plan-mode-badge'
+              className='inline-flex items-center gap-4px px-8px py-2px rd-999px text-11px font-600 border border-solid'
+              style={{
+                background: 'var(--sorbit-accent-bg, rgba(139, 92, 246, 0.16))',
+                borderColor: 'var(--sorbit-accent-border, rgba(139, 92, 246, 0.42))',
+                color: 'var(--sorbit-accent-text, rgb(var(--primary-6)))',
+              }}
+            >
+              <Checklist theme='outline' size='11' fill='currentColor' />
+              <span>Mode Rencana</span>
+            </span>
+          </div>
+        )}
         {files.length > 0 && (
           <div className={classNames('mt-6px min-w-0 max-w-full', { 'self-end': isUserMessage })}>
             {resolvedFiles.length === 1 ? (
@@ -626,6 +664,20 @@ const MessageText: React.FC<{
           <div className='text-12px text-t-secondary mt-4px select-none' data-testid='message-status-badge'>
             {t('messages.delivery.pending', { defaultValue: 'Unread' })}
           </div>
+        )}
+        {decisionCard && (
+          <DecisionCard
+            card={decisionCard}
+            selectedId={sentQuickReplyId}
+            onSelect={({ id, value }) => {
+              setSentQuickReplyId(id);
+              emitter.emit(
+                'sendbox.quickReply',
+                { text: value, autoSend: true },
+                conversationContext?.conversation_id
+              );
+            }}
+          />
         )}
         {quickReplies.length > 0 && (
           <div

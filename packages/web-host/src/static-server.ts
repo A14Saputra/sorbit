@@ -30,6 +30,7 @@ import { INBOX_API_PREFIX, layaniInboxApi } from './inbox.js';
 import { CATATAN_API, defaultCatatanVault, layaniCatatanApi } from './memori.js';
 import { layaniNotifikasiApi, NOTIFIKASI_API_PREFIX } from './notifikasi.js';
 import { layaniOtomatisasiApi, OTOMATISASI_API_PREFIX } from './otomatisasi.js';
+import { layaniRollbackApi, ROLLBACK_API_PREFIX } from './rollback.js';
 import { layaniTugasApi, TUGAS_API_PREFIX } from './tugas.js';
 import { TIM_API_PREFIX, layaniTimApi } from './tim.js';
 
@@ -327,6 +328,12 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       // /berkas-api/* — info & unduh berkas hasil kerja agen dengan 1 ketuk (wajib sudah masuk).
       if (req.url.startsWith(BERKAS_API_PREFIX)) {
         await layaniBerkasApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort);
+        return;
+      }
+
+      // /rollback-api/* — Undo/kembalikan perubahan berkas 1-ketuk dari giliran agen (wajib sudah masuk).
+      if (req.url.startsWith(ROLLBACK_API_PREFIX)) {
+        await layaniRollbackApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort);
         return;
       }
 

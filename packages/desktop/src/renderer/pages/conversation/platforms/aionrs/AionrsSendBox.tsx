@@ -27,6 +27,8 @@ import { createSetUploadFile, useSendBoxFiles } from '@/renderer/hooks/chat/useS
 import { useSlashCommands } from '@/renderer/hooks/chat/useSlashCommands';
 import { useOpenFileSelector } from '@/renderer/hooks/file/useOpenFileSelector';
 import { useLatestRef } from '@/renderer/hooks/ui/useLatestRef';
+import { useSafeNavigate } from '@/renderer/hooks/ui/useSafeNavigate';
+import { loadLatestConversationMessages } from '@/renderer/utils/chat/messagePagination';
 import {
   useConversationCommandQueue,
   type ConversationCommandQueueItem,
@@ -44,13 +46,20 @@ import type { SessionRef } from '@/common/adapter/ipcBridge';
 import CrossSessionDisabledBanner from '@/renderer/components/chat/CrossSessionDisabledBanner';
 import { useCrossSessionMessageEnabled } from '@/renderer/hooks/chat/useCrossSessionMessageEnabled';
 import { emitter, useAddEventListener } from '@/renderer/utils/emitter';
+import { buildCompactCommand, buildHandoffPrompt } from '@/renderer/utils/chat/contextHandoff';
+import {
+  applyPlanModeDirective,
+  loadPlanMode,
+  PLAN_MODE_EXECUTE_PROMPT,
+  savePlanMode,
+} from '@/renderer/utils/chat/planMode';
 import { enrichMessageWithMemory } from '@/renderer/utils/chat/sorbitMemory';
 import { type ChatFileRef, isChatFileRef, uploadFileRef } from '@/common/types/chatFile';
 import { localSelectionItems, mergeFileSelectionItems } from '@/renderer/utils/file/fileSelection';
 import { collectChatFileRefs, splitChatFileRefs } from '@/renderer/utils/file/messageFiles';
 import type { AgentModeOption } from '@/renderer/utils/model/agentTypes';
 import { Button, Message, Tag } from '@arco-design/web-react';
-import { Brain, Lightning, MagicHat, Shield } from '@icon-park/react';
+import { Brain, Lightning, MagicHat, ReduceOne, SendOne, Shield } from '@icon-park/react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { classifyConversationBusyError } from '../conversationBusyError';
@@ -386,12 +395,26 @@ const AionrsSendBox: React.FC<{
   // read it — every send path has to both forward and release it.
   const [selectedSessions, setSelectedSessions] = useState<SessionRef[]>([]);
   const { enabled: crossSessionEnabled } = useCrossSessionMessageEnabled();
+  const safeNavigate = useSafeNavigate();
+  const [planMode, setPlanMode] = useState<boolean>(() => loadPlanMode(conversation_id));
+
+  useEffect(() => {
+    setPlanMode(loadPlanMode(conversation_id));
+  }, [conversation_id]);
+
+  const handleTogglePlanMode = useCallback(() => {
+    setPlanMode((prev) => {
+      const next = !prev;
+      savePlanMode(conversation_id, next);
+      return next;
+    });
+  }, [conversation_id]);
 
   // aionrs backends never support mid-turn delivery: while the agent is
   // replying, sending is hard-blocked with a toast instead of implicitly
   // enqueuing. The only way to queue a message while busy is the explicit
   // "add to queue" entry (handleAddToQueue below).
-  const onSendHandler = async (message: string): Promise<void | false> => {
+  const onSendHandler = async (message: string, opts?: { skipPlanDirective?: boolean }): Promise<void | false> => {
     if (isBusy) {
       Message.warning(
         t('conversation.commandQueue.midturnBlocked', {
@@ -402,13 +425,47 @@ const AionrsSendBox: React.FC<{
       return false;
     }
 
+    const effectiveInput = opts?.skipPlanDirective ? message : applyPlanModeDirective(message, planMode);
     const filesToSend = collectChatFileRefs(uploadFile, atPath);
     const sessions = selectedSessions.length > 0 ? selectedSessions : undefined;
     clearFiles();
     setSelectedSessions([]);
     emitter.emit('aionrs.selected.file.clear');
-    await executeCommand({ input: message, files: filesToSend, sessions });
+    await executeCommand({ input: effectiveInput, files: filesToSend, sessions });
   };
+
+  const handleExecutePlan = useCallback(() => {
+    setPlanMode(false);
+    savePlanMode(conversation_id, false);
+    const draft = content.trim();
+    if (draft) {
+      setContent('');
+      void onSendHandler(draft, { skipPlanDirective: true });
+      return;
+    }
+    void onSendHandler(PLAN_MODE_EXECUTE_PROMPT, { skipPlanDirective: true });
+  }, [content, conversation_id, onSendHandler, setContent]);
+
+  const handleCompactContext = useCallback(() => {
+    const cmd = buildCompactCommand(slash_commands);
+    void onSendHandler(cmd, { skipPlanDirective: true });
+  }, [onSendHandler, slash_commands]);
+
+  const handleHandoffToNewChat = useCallback(async () => {
+    let recentMessages: Awaited<ReturnType<typeof loadLatestConversationMessages>>['items'] = [];
+    try {
+      const page = await loadLatestConversationMessages(conversation_id, { limit: 12 });
+      recentMessages = page?.items ?? [];
+    } catch {
+      recentMessages = [];
+    }
+    const prefillPrompt = buildHandoffPrompt(recentMessages, {
+      workspace: conversationContext?.workspace,
+      agentName: agent_name || 'AionCLI',
+    });
+    safeNavigate('/guid', { state: { prefillPrompt, focusPrefill: true } });
+    Message.success('Ringkasan konteks disiapkan untuk chat baru.');
+  }, [agent_name, conversationContext?.workspace, conversation_id, safeNavigate]);
 
   const quickReplyStateRef = useLatestRef({ onSendHandler, isBusy });
 
@@ -669,11 +726,29 @@ const AionrsSendBox: React.FC<{
       });
     }
 
+    entries.push(
+      {
+        key: 'compact-context',
+        icon: <ReduceOne theme='outline' size='16' />,
+        label: 'Ringkas Sesi (/compact)',
+        dividerBefore: entries.length > 0,
+        onClick: handleCompactContext,
+      },
+      {
+        key: 'handoff-chat',
+        icon: <SendOne theme='outline' size='16' />,
+        label: 'Estafet ke Chat Baru',
+        onClick: () => void handleHandoffToNewChat(),
+      }
+    );
+
     return entries;
   }, [
     attachEntries,
     currentMode,
     dynamicModes,
+    handleCompactContext,
+    handleHandoffToNewChat,
     handleSheetModeChange,
     handleSheetModelSelect,
     isMobile,
@@ -883,6 +958,9 @@ const AionrsSendBox: React.FC<{
           </>
         }
         onSend={onSendHandler}
+        planMode={planMode}
+        onTogglePlanMode={handleTogglePlanMode}
+        onExecutePlan={handleExecutePlan}
         slash_commands={slash_commands}
         onSlashBuiltinCommand={onSlashBuiltinCommand}
         onAddToDraft={handleAddToQueue}

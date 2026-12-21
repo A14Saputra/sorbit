@@ -5,7 +5,8 @@
  */
 
 import { Popover } from '@arco-design/web-react';
-import React, { useMemo } from 'react';
+import { ReduceOne, SendOne } from '@icon-park/react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { TokenUsageCost, TokenUsageData } from '@/common/config/storage';
@@ -21,6 +22,12 @@ interface ContextUsageIndicatorProps {
   context_limit: number;
   className?: string;
   size?: number;
+  /** Ringkas sesi aktif (/compact) agar jendela konteks kembali lega */
+  onCompact?: () => void;
+  /** Bawa ringkasan percakapan ke chat baru dengan konteks 0% */
+  onHandoff?: () => void;
+  /** Nonaktifkan tombol aksi saat agen sedang sibuk dan tidak mendukung mid-turn */
+  actionsDisabled?: boolean;
 }
 
 const ContextUsageIndicator: React.FC<ContextUsageIndicatorProps> = ({
@@ -28,9 +35,13 @@ const ContextUsageIndicator: React.FC<ContextUsageIndicatorProps> = ({
   context_limit,
   className = '',
   size = 20,
+  onCompact,
+  onHandoff,
+  actionsDisabled = false,
 }) => {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
+  const [popupVisible, setPopupVisible] = useState(false);
 
   const hasWindow = context_limit > 0;
 
@@ -85,9 +96,7 @@ const ContextUsageIndicator: React.FC<ContextUsageIndicatorProps> = ({
   };
 
   // 背景圆环颜色 - 适配深浅主题
-  const getTrackColor = () => {
-    return 'var(--color-fill-3)';
-  };
+  const trackColor = 'var(--color-fill-3)';
 
   const breakdown = tokenUsage.breakdown;
   const breakdownParts: string[] = [];
@@ -132,19 +141,77 @@ const ContextUsageIndicator: React.FC<ContextUsageIndicatorProps> = ({
     </>
   );
 
+  const hasActions = Boolean(onCompact || onHandoff);
+
+  const actionsSection = hasActions ? (
+    <div className='mt-10px pt-8px border-t border-solid border-[var(--color-border-2)] flex flex-col gap-6px'>
+      {(isDanger || isWarning) && (
+        <div
+          className='text-11px px-8px py-4px rd-6px'
+          style={{
+            background: isDanger ? 'rgba(239, 68, 68, 0.14)' : 'rgba(245, 158, 11, 0.14)',
+            color: isDanger ? 'rgb(var(--danger-6))' : 'rgb(var(--warning-6))',
+          }}
+        >
+          {isDanger
+            ? 'Konteks hampir penuh — ringkas atau estafet sekarang'
+            : 'Konteks mulai padat — bisa diringkas agar tetap cepat'}
+        </div>
+      )}
+      {onCompact && (
+        <button
+          type='button'
+          disabled={actionsDisabled}
+          data-testid='context-usage-compact-btn'
+          className='w-full h-30px px-10px rd-8px border border-solid text-12px font-600 cursor-pointer flex items-center justify-center gap-6px transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+          style={{
+            appearance: 'none',
+            WebkitAppearance: 'none',
+            background: 'var(--sorbit-accent-bg, rgba(139, 92, 246, 0.16))',
+            borderColor: 'var(--sorbit-accent-border, rgba(139, 92, 246, 0.44))',
+            color: 'var(--sorbit-accent-text, rgb(var(--primary-6)))',
+          }}
+          onClick={() => {
+            setPopupVisible(false);
+            onCompact();
+          }}
+        >
+          <ReduceOne theme='outline' size='13' fill='currentColor' />
+          <span>Ringkas Sesi (/compact)</span>
+        </button>
+      )}
+      {onHandoff && (
+        <button
+          type='button'
+          data-testid='context-usage-handoff-btn'
+          className='w-full h-30px px-10px rd-8px border border-solid border-[var(--color-border-2)] bg-fill-2 text-12px font-500 text-t-primary hover:bg-fill-3 cursor-pointer flex items-center justify-center gap-6px transition-colors'
+          style={{ appearance: 'none', WebkitAppearance: 'none' }}
+          onClick={() => {
+            setPopupVisible(false);
+            onHandoff();
+          }}
+        >
+          <SendOne theme='outline' size='13' fill='currentColor' />
+          <span>Estafet ke Chat Baru</span>
+        </button>
+      )}
+    </div>
+  ) : null;
+
   // Percentages are only honest against an agent-reported window size —
   // never substitute a hardcoded per-model default here. Without a window
   // the popover reports the raw count and says the window is unknown.
   const popoverContent = hasWindow ? (
-    <div className='p-8px min-w-160px'>
+    <div className='p-8px min-w-190px max-w-260px'>
       <div className='text-14px font-medium text-t-primary'>
         {formatPercentage(percentage, locale)} · {displayTotal} / {displayLimit}{' '}
         {t('conversation.contextUsage.contextUsed', 'context used')}
       </div>
       {details}
+      {actionsSection}
     </div>
   ) : (
-    <div className='p-8px min-w-160px'>
+    <div className='p-8px min-w-190px max-w-260px'>
       <div className='text-14px font-medium text-t-primary'>
         {t('conversation.contextUsage.tokensUsed', '{{tokens}} tokens used', { tokens: displayTotal })}
       </div>
@@ -152,14 +219,31 @@ const ContextUsageIndicator: React.FC<ContextUsageIndicatorProps> = ({
         {t('conversation.contextUsage.windowUnknown', 'Context window size unknown')}
       </div>
       {details}
+      {actionsSection}
     </div>
   );
 
   return (
-    <Popover content={popoverContent} position='top' trigger='hover' className='context-usage-popover'>
+    <Popover
+      content={popoverContent}
+      position='top'
+      trigger={['hover', 'click']}
+      popupVisible={popupVisible}
+      onVisibleChange={setPopupVisible}
+      className='context-usage-popover'
+    >
       <div
+        role='button'
+        tabIndex={0}
+        aria-label='Info & ringkas konteks'
         className={`context-usage-indicator cursor-pointer flex items-center justify-center ${className}`}
         style={{ width: 32, height: 32 }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setPopupVisible((v) => !v);
+          }
+        }}
       >
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: 'rotate(-90deg)' }}>
           {/* 背景圆环 */}
@@ -168,7 +252,7 @@ const ContextUsageIndicator: React.FC<ContextUsageIndicatorProps> = ({
             cy={size / 2}
             r={radius}
             fill='none'
-            stroke={getTrackColor()}
+            stroke={trackColor}
             strokeWidth={strokeWidth}
           />
           {/* 进度圆环 — only when the denominator is known; otherwise the hollow track alone signals "count available, window unknown" */}

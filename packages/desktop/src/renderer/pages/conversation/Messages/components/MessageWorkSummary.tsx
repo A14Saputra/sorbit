@@ -11,10 +11,15 @@
 import type { IMessageAcpToolCall, IMessageText, IMessageThinking, TMessage } from '@/common/chat/chatLib';
 import type { NormalizedToolCall, ToolMessage } from '@/common/chat/normalizeToolCall';
 import { hasRunningToolMessages, normalizeToolMessages } from '@/common/chat/normalizeToolCall';
-import type { FileChangeInfo } from '@/renderer/utils/file/diffUtils';
-import { Spin } from '@arco-design/web-react';
-import { Checklist, Right } from '@icon-park/react';
-import React, { useMemo, useState } from 'react';
+import FileChangesPanel, { type FileChangeItem } from '@/renderer/components/base/FileChangesPanel';
+import { usePreviewLauncher } from '@/renderer/hooks/file/usePreviewLauncher';
+import { diffColors } from '@/renderer/styles/colors';
+import { extractContentFromDiff, type FileChangeInfo } from '@/renderer/utils/file/diffUtils';
+import { collectTurnFileChanges, pulihkanBerkas, type RawDiffSource } from '@/renderer/utils/file/fileRollback';
+import { getFileTypeInfo } from '@/renderer/utils/file/fileType';
+import { Message, Modal, Spin } from '@arco-design/web-react';
+import { Checklist, Right, Undo } from '@icon-park/react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import MessageAcpToolCall from '../acp/MessageAcpToolCall';
 import MessageFileChanges from '../MessageFileChanges';
@@ -58,11 +63,135 @@ const MessageWorkSummary: React.FC<{
   entries?: WorkSummaryEntry[];
 }> = ({ messages, entries }) => {
   const { t } = useTranslation();
+  const { launchPreview } = usePreviewLauncher();
 
   const normalizedEntries = useMemo<WorkSummaryEntry[]>(() => {
     if (entries && entries.length > 0) return entries;
     return messages.map((message) => ({ kind: 'message', message }));
   }, [entries, messages]);
+
+  const turnDiffSummary = useMemo(() => {
+    const sources: RawDiffSource[] = [];
+    for (const entry of normalizedEntries) {
+      if (entry.kind === 'acp_diff') {
+        const content = entry.message.content?.update?.content;
+        if (Array.isArray(content)) {
+          sources.push({ kind: 'acp_diff', acpItems: content });
+        }
+      } else if (entry.kind === 'file_changes') {
+        sources.push({ kind: 'file_changes', fileChanges: entry.diffs });
+      }
+    }
+    return collectTurnFileChanges(sources);
+  }, [normalizedEntries]);
+
+  const [diffExpanded, setDiffExpanded] = useState(false);
+  const [undonePaths, setUndonePaths] = useState<Set<string>>(() => new Set());
+  const [undoingPaths, setUndoingPaths] = useState<Set<string>>(() => new Set());
+
+  const runRollbackItems = useCallback(
+    async (targets: typeof turnDiffSummary.items) => {
+      if (targets.length === 0) return;
+      const targetPaths = targets.map((item) => item.path);
+      setUndoingPaths((prev) => new Set([...prev, ...targetPaths]));
+      try {
+        const result = await pulihkanBerkas(
+          targets.map((item) => ({
+            path: item.path,
+            oldText: item.oldText,
+            wasCreated: item.wasCreated,
+          }))
+        );
+        if (result.dipulihkan.length > 0) {
+          setUndonePaths((prev) => new Set([...prev, ...result.dipulihkan]));
+        }
+        if (result.ok) {
+          Message.success(
+            result.dipulihkan.length === 1
+              ? `Berkas ${targets[0]?.fileName ?? ''} berhasil dikembalikan.`
+              : `${result.dipulihkan.length} berkas berhasil dikembalikan.`
+          );
+        } else if (result.dipulihkan.length > 0 && result.gagal.length > 0) {
+          Message.warning(
+            `${result.dipulihkan.length} berkas dikembalikan, ${result.gagal.length} gagal (${result.gagal[0]?.alasan}).`
+          );
+        } else {
+          Message.error(result.error || result.gagal[0]?.alasan || 'Gagal mengembalikan berkas.');
+        }
+      } finally {
+        setUndoingPaths((prev) => {
+          const next = new Set(prev);
+          for (const p of targetPaths) next.delete(p);
+          return next;
+        });
+      }
+    },
+    []
+  );
+
+  const confirmAndUndo = useCallback(
+    (targets: typeof turnDiffSummary.items) => {
+      const remaining = targets.filter((item) => !undonePaths.has(item.path));
+      if (remaining.length === 0) return;
+      const names = remaining.map((item) => item.fileName).join(', ');
+      Modal.confirm({
+        title: remaining.length === 1 ? 'Kembalikan 1 berkas?' : `Kembalikan ${remaining.length} berkas?`,
+        content: `Perubahan pada ${names} akan dikembalikan ke kondisi sebelum giliran ini (salinan cadangan otomatis disimpan di ~/.sorbit/rollback-snapshots).`,
+        okText: 'Kembalikan',
+        cancelText: 'Batal',
+        okButtonProps: { status: 'warning' },
+        onOk: () => runRollbackItems(remaining),
+      });
+    },
+    [runRollbackItems, undonePaths]
+  );
+
+  const handleTurnFileClick = useCallback(
+    (file: FileChangeItem) => {
+      const match = turnDiffSummary.items.find((item) => item.path === file.fullPath);
+      if (!match) return;
+      const { contentType, editable, language } = getFileTypeInfo(match.fileName);
+      void launchPreview({
+        relativePath: match.path,
+        file_name: match.fileName,
+        contentType,
+        editable,
+        language,
+        fallbackContent: editable ? extractContentFromDiff(match.diff) : undefined,
+        diffContent: match.diff,
+      });
+    },
+    [launchPreview, turnDiffSummary.items]
+  );
+
+  const handleTurnDiffClick = useCallback(
+    (file: FileChangeItem) => {
+      const match = turnDiffSummary.items.find((item) => item.path === file.fullPath);
+      if (!match) return;
+      void launchPreview({
+        file_name: match.fileName,
+        contentType: 'diff',
+        editable: false,
+        language: 'diff',
+        diffContent: match.diff,
+      });
+    },
+    [launchPreview, turnDiffSummary.items]
+  );
+
+  const panelFiles = useMemo<FileChangeItem[]>(
+    () =>
+      turnDiffSummary.items.map((item) => ({
+        file_name: item.fileName,
+        fullPath: item.path,
+        insertions: item.insertions,
+        deletions: item.deletions,
+      })),
+    [turnDiffSummary.items]
+  );
+
+  const allUndone = turnDiffSummary.items.length > 0 && turnDiffSummary.items.every((item) => undonePaths.has(item.path));
+  const anyUndoing = turnDiffSummary.items.some((item) => undoingPaths.has(item.path));
 
   const blocks = useMemo<WorkBlock[]>(() => {
     const result: WorkBlock[] = [];
@@ -232,6 +361,92 @@ const MessageWorkSummary: React.FC<{
               </div>
             );
           })}
+        </div>
+      )}
+      {!live && turnDiffSummary.items.length > 0 && (
+        <div
+          className='mt-6px rd-10px border border-solid border-[var(--color-border-2)] overflow-hidden'
+          style={{ background: 'var(--dialog-fill-0, var(--color-fill-2))' }}
+          data-testid='work-summary-diff-bar'
+        >
+          <div className='flex items-center justify-between gap-8px px-10px py-7px'>
+            <button
+              type='button'
+              className='flex items-center gap-6px min-w-0 bg-transparent border-none p-0 cursor-pointer text-left'
+              style={{ appearance: 'none', WebkitAppearance: 'none', color: 'var(--color-text-1)' }}
+              onClick={() => setDiffExpanded((v) => !v)}
+              data-testid='work-summary-diff-toggle'
+            >
+              <span
+                className='w-7px h-7px rd-full shrink-0'
+                style={{ backgroundColor: allUndone ? 'var(--color-text-3)' : diffColors.addition }}
+              />
+              <span className='text-12px font-600 text-t-primary truncate'>
+                {turnDiffSummary.items.length} berkas diubah
+              </span>
+              {(turnDiffSummary.totalInsertions > 0 || turnDiffSummary.totalDeletions > 0) && (
+                <span className='inline-flex items-center gap-4px text-11px font-mono font-600 shrink-0'>
+                  {turnDiffSummary.totalInsertions > 0 && (
+                    <span style={{ color: diffColors.addition }}>+{turnDiffSummary.totalInsertions}</span>
+                  )}
+                  {turnDiffSummary.totalDeletions > 0 && (
+                    <span style={{ color: diffColors.deletion }}>-{turnDiffSummary.totalDeletions}</span>
+                  )}
+                </span>
+              )}
+            </button>
+
+            <div className='flex items-center gap-6px shrink-0'>
+              <button
+                type='button'
+                className='px-8px h-24px rd-6px text-11px font-500 border border-solid border-[var(--color-border-2)] bg-transparent text-t-secondary hover:text-t-primary hover:bg-fill-3 cursor-pointer'
+                style={{ appearance: 'none', WebkitAppearance: 'none' }}
+                onClick={() => setDiffExpanded((v) => !v)}
+              >
+                {diffExpanded ? 'Tutup Diff' : 'Lihat Diff'}
+              </button>
+              <button
+                type='button'
+                disabled={allUndone || anyUndoing}
+                data-testid='work-summary-undo-all-btn'
+                className='inline-flex items-center gap-4px px-8px h-24px rd-6px text-11px font-600 border border-solid cursor-pointer disabled:opacity-55 disabled:cursor-default'
+                style={{
+                  appearance: 'none',
+                  WebkitAppearance: 'none',
+                  background: allUndone
+                    ? 'var(--color-fill-2)'
+                    : 'var(--sorbit-accent-bg, rgba(139, 92, 246, 0.16))',
+                  borderColor: allUndone
+                    ? 'var(--color-border-2)'
+                    : 'var(--sorbit-accent-border, rgba(139, 92, 246, 0.42))',
+                  color: allUndone ? 'var(--color-text-3)' : 'var(--sorbit-accent-text, rgb(var(--primary-6)))',
+                }}
+                onClick={() => confirmAndUndo(turnDiffSummary.items)}
+              >
+                <Undo theme='outline' size='12' fill='currentColor' />
+                <span>{allUndone ? 'Dikembalikan ✓' : anyUndoing ? 'Memulihkan...' : 'Undo'}</span>
+              </button>
+            </div>
+          </div>
+
+          {diffExpanded && (
+            <div className='border-t border-solid border-[var(--color-border-2)]'>
+              <FileChangesPanel
+                title={`${panelFiles.length} berkas diubah`}
+                files={panelFiles}
+                defaultExpanded
+                onFileClick={handleTurnFileClick}
+                onDiffClick={handleTurnDiffClick}
+                onUndoClick={(file) => {
+                  const found = turnDiffSummary.items.find((item) => item.path === file.fullPath);
+                  if (found) confirmAndUndo([found]);
+                }}
+                undonePaths={undonePaths}
+                undoingPaths={undoingPaths}
+                className='!border-none !rounded-0'
+              />
+            </div>
+          )}
         </div>
       )}
     </div>

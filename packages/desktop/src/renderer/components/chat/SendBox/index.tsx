@@ -53,7 +53,7 @@ import { blurActiveElement, shouldBlockMobileInputFocus } from '@/renderer/utils
 import { isPlatformPrimaryModifier } from '@/renderer/utils/ui/keyboardShortcuts';
 import { isMacOS } from '@/renderer/utils/platform';
 import { Button, Input, Message, Tag, Tooltip } from '@arco-design/web-react';
-import { CloseSmall, Plus, Quote } from '@icon-park/react';
+import { Checklist, CloseSmall, Plus, Quote } from '@icon-park/react';
 import { chatFileRefKey } from '@/common/types/chatFile';
 import type { SlashCommandItem } from '@/common/chat/slash/types';
 import { buildSkillSlashCommands, mergeSlashCommands } from '@/common/chat/slash/mergeSlashCommands';
@@ -303,6 +303,12 @@ const SendBox: React.FC<{
    * sits above both the box's surface and a preceding ThoughtDisplay bar.
    */
   topRightOverlay?: React.ReactNode;
+  /** Mode Rencana (Baca Saja) aktif: agen menyusun rencana tanpa mengubah berkas */
+  planMode?: boolean;
+  /** Toggle sakelar cepat Mode Rencana vs Mode Eksekusi */
+  onTogglePlanMode?: () => void;
+  /** Beralih ke Mode Eksekusi dan langsung jalankan rencana */
+  onExecutePlan?: () => void;
 }> = ({
   onSend,
   onStop,
@@ -345,6 +351,9 @@ const SendBox: React.FC<{
   active = true,
   onFocused,
   topRightOverlay,
+  planMode = false,
+  onTogglePlanMode,
+  onExecutePlan,
 }) => {
   const layout = useLayoutContext();
   const isMobile = layout?.isMobile ?? false;
@@ -2170,6 +2179,58 @@ const SendBox: React.FC<{
           )}
         </div>
         <UploadProgressBar source='sendbox' />
+        {planMode && onTogglePlanMode && (
+          <div
+            data-testid='sendbox-plan-mode-banner'
+            className='mb-6px px-10px py-5px rd-10px border border-solid flex items-center justify-between gap-8px text-11px'
+            style={{
+              background: 'var(--sorbit-accent-bg, rgba(139, 92, 246, 0.14))',
+              borderColor: 'var(--sorbit-accent-border, rgba(139, 92, 246, 0.4))',
+              color: 'var(--color-text-1)',
+            }}
+          >
+            <div className='flex items-center gap-6px min-w-0'>
+              <Checklist
+                theme='outline'
+                size='13'
+                fill='var(--sorbit-accent-text, rgb(var(--primary-6)))'
+                className='shrink-0'
+              />
+              <span className='truncate'>
+                <strong style={{ color: 'var(--sorbit-accent-text, rgb(var(--primary-6)))' }}>Mode Rencana</strong>
+                {' · Analisis & susun rencana dulu tanpa ubah berkas'}
+              </span>
+            </div>
+            <div className='flex items-center gap-4px shrink-0'>
+              {onExecutePlan && (
+                <button
+                  type='button'
+                  data-testid='sendbox-plan-execute-btn'
+                  className='px-8px h-22px rd-999px border border-solid text-11px font-600 cursor-pointer transition-colors'
+                  style={{
+                    appearance: 'none',
+                    WebkitAppearance: 'none',
+                    background: 'var(--sorbit-accent-bg-strong, rgba(139, 92, 246, 0.24))',
+                    borderColor: 'var(--sorbit-accent-border, rgba(139, 92, 246, 0.5))',
+                    color: 'var(--sorbit-accent-text, rgb(var(--primary-6)))',
+                  }}
+                  onClick={onExecutePlan}
+                >
+                  Gas · Eksekusi
+                </button>
+              )}
+              <button
+                type='button'
+                aria-label='Keluar dari Mode Rencana'
+                className='inline-flex items-center justify-center w-20px h-20px rd-full border-none bg-transparent text-t-secondary hover:text-t-primary cursor-pointer'
+                style={{ appearance: 'none', WebkitAppearance: 'none' }}
+                onClick={onTogglePlanMode}
+              >
+                <CloseSmall theme='outline' size='13' fill='currentColor' />
+              </button>
+            </div>
+          </div>
+        )}
         <div
           className={isSingleLine ? 'flex items-center gap-2 w-full min-w-0 overflow-hidden' : 'w-full overflow-hidden'}
         >
@@ -2197,6 +2258,34 @@ const SendBox: React.FC<{
                     /
                   </button>
                 </Tooltip>
+                {onTogglePlanMode && (
+                  <Tooltip content={planMode ? 'Mode Rencana aktif (klik untuk Mode Eksekusi)' : 'Aktifkan Mode Rencana (baca saja, tanpa ubah berkas)'}>
+                    <button
+                      type='button'
+                      aria-pressed={planMode}
+                      aria-label='Sakelar Mode Rencana'
+                      data-testid='sendbox-plan-mode-btn'
+                      className='inline-flex items-center gap-4px h-28px px-8px rd-full border border-solid cursor-pointer text-11px font-500 transition-colors shrink-0'
+                      style={{
+                        appearance: 'none',
+                        WebkitAppearance: 'none',
+                        background: planMode
+                          ? 'var(--sorbit-accent-bg-strong, rgba(139, 92, 246, 0.22))'
+                          : 'var(--color-fill-2)',
+                        borderColor: planMode
+                          ? 'var(--sorbit-accent-border, rgba(139, 92, 246, 0.5))'
+                          : 'var(--color-border-2)',
+                        color: planMode
+                          ? 'var(--sorbit-accent-text, rgb(var(--primary-6)))'
+                          : 'var(--color-text-2)',
+                      }}
+                      onClick={onTogglePlanMode}
+                    >
+                      <Checklist theme='outline' size='12' fill='currentColor' />
+                      <span>Rencana</span>
+                    </button>
+                  </Tooltip>
+                )}
               </span>
             </div>
           )}
@@ -2313,6 +2402,34 @@ const SendBox: React.FC<{
                     /
                   </button>
                 </Tooltip>
+                {onTogglePlanMode && (
+                  <Tooltip content={planMode ? 'Mode Rencana aktif (klik untuk Mode Eksekusi)' : 'Aktifkan Mode Rencana (baca saja, tanpa ubah berkas)'}>
+                    <button
+                      type='button'
+                      aria-pressed={planMode}
+                      aria-label='Sakelar Mode Rencana'
+                      data-testid='sendbox-plan-mode-btn'
+                      className='inline-flex items-center gap-4px h-28px px-8px rd-full border border-solid cursor-pointer text-11px font-500 transition-colors shrink-0'
+                      style={{
+                        appearance: 'none',
+                        WebkitAppearance: 'none',
+                        background: planMode
+                          ? 'var(--sorbit-accent-bg-strong, rgba(139, 92, 246, 0.22))'
+                          : 'var(--color-fill-2)',
+                        borderColor: planMode
+                          ? 'var(--sorbit-accent-border, rgba(139, 92, 246, 0.5))'
+                          : 'var(--color-border-2)',
+                        color: planMode
+                          ? 'var(--sorbit-accent-text, rgb(var(--primary-6)))'
+                          : 'var(--color-text-2)',
+                      }}
+                      onClick={onTogglePlanMode}
+                    >
+                      <Checklist theme='outline' size='12' fill='currentColor' />
+                      <span>Rencana</span>
+                    </button>
+                  </Tooltip>
+                )}
               </span>
             </div>
             <div className='sendbox-actions flex items-center gap-6px'>

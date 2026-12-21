@@ -6,7 +6,7 @@
 
 import classNames from 'classnames';
 import React, { useState } from 'react';
-import { Down, PreviewOpen } from '@icon-park/react';
+import { Down, PreviewOpen, Undo } from '@icon-park/react';
 import { diffColors, iconColors } from '@/renderer/styles/colors';
 import { useTranslation } from 'react-i18next';
 
@@ -38,23 +38,25 @@ export interface FileChangesPanelProps {
   onFileClick?: (file: FileChangeItem) => void;
   /** 点击变更统计的回调（+8/-3 数字触发，打开 diff 对比）/ Callback when change stats are clicked (opens diff view) */
   onDiffClick?: (file: FileChangeItem) => void;
+  /** Kembalikan (Undo) 1 berkas ke kondisi sebelum giliran agen */
+  onUndoClick?: (file: FileChangeItem) => void;
+  /** Jalur berkas yang sudah berhasil dikembalikan */
+  undonePaths?: ReadonlySet<string>;
+  /** Jalur berkas yang sedang dipulihkan */
+  undoingPaths?: ReadonlySet<string>;
   /** 额外的类名 / Additional class name */
   className?: string;
 }
 
-/**
- * 文件变更面板组件
- * File changes panel component
- *
- * 用于显示会话中生成/修改的文件列表，支持展开收起
- * Used to display generated/modified files in conversation, supports expand/collapse
- */
 const FileChangesPanel: React.FC<FileChangesPanelProps> = ({
   title,
   files,
   defaultExpanded = true,
   onFileClick,
   onDiffClick,
+  onUndoClick,
+  undonePaths,
+  undoingPaths,
   className,
 }) => {
   const { t } = useTranslation();
@@ -108,6 +110,27 @@ const FileChangesPanel: React.FC<FileChangesPanelProps> = ({
               <PreviewOpen className='line-height-8px' theme='outline' size='14' fill={iconColors.secondary} />
               {t('preview.preview')}
             </span>
+            {onUndoClick && (
+              <button
+                type='button'
+                disabled={undonePaths?.has(file.fullPath) || undoingPaths?.has(file.fullPath)}
+                className='inline-flex items-center gap-4px text-12px rd-6px px-6px py-2px border border-solid border-[var(--color-border-2)] bg-transparent text-t-secondary hover:text-t-primary hover:bg-fill-3 cursor-pointer disabled:opacity-55 disabled:cursor-default'
+                style={{ appearance: 'none', WebkitAppearance: 'none' }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onUndoClick(file);
+                }}
+              >
+                <Undo theme='outline' size='12' fill='currentColor' />
+                <span>
+                  {undonePaths?.has(file.fullPath)
+                    ? 'Pulih ✓'
+                    : undoingPaths?.has(file.fullPath)
+                      ? '...'
+                      : 'Undo'}
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -193,6 +216,27 @@ const FileChangesPanel: React.FC<FileChangesPanelProps> = ({
                   <PreviewOpen className='line-height-8px' theme='outline' size='14' fill={iconColors.secondary} />
                   {t('preview.preview')}
                 </span>
+                {onUndoClick && (
+                  <button
+                    type='button'
+                    disabled={undonePaths?.has(file.fullPath) || undoingPaths?.has(file.fullPath)}
+                    className='shrink-0 inline-flex items-center gap-4px text-11px rd-6px px-6px py-2px border border-solid border-[var(--color-border-2)] bg-transparent text-t-secondary hover:text-t-primary hover:bg-fill-3 cursor-pointer disabled:opacity-55 disabled:cursor-default'
+                    style={{ appearance: 'none', WebkitAppearance: 'none' }}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onUndoClick(file);
+                    }}
+                  >
+                    <Undo theme='outline' size='12' fill='currentColor' />
+                    <span>
+                      {undonePaths?.has(file.fullPath)
+                        ? 'Pulih ✓'
+                        : undoingPaths?.has(file.fullPath)
+                          ? '...'
+                          : 'Undo'}
+                    </span>
+                  </button>
+                )}
               </div>
             </div>
           ))}
