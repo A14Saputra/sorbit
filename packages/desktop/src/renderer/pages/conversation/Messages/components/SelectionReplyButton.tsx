@@ -6,6 +6,7 @@
 
 import type { TMessage } from '@/common/chat/chatLib';
 import { emitter } from '@/renderer/utils/emitter';
+import { useConversationContextSafe } from '@/renderer/hooks/context/ConversationContext';
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
 import { useOptionalPreviewContext } from '@/renderer/pages/conversation/Preview/context/PreviewContext';
 import { isElectronDesktop, openExternalUrl } from '@/renderer/utils/platform';
@@ -80,6 +81,7 @@ const BUTTON_HEIGHT = 32;
 
 const SelectionReplyButton: React.FC<{ messages: TMessage[] }> = ({ messages }) => {
   const { t } = useTranslation();
+  const conversationContext = useConversationContextSafe();
   const layout = useLayoutContext();
   const preview = useOptionalPreviewContext();
   const isMobile = layout?.isMobile ?? false;
@@ -191,6 +193,8 @@ const SelectionReplyButton: React.FC<{ messages: TMessage[] }> = ({ messages }) 
             messageId: pos.msgId,
             content: pos.text,
             position: pos.msgPos as 'left' | 'right' | 'center' | 'pop',
+            conversationId: conversationContext?.conversation_id,
+            senderLabel: pos.msgPos === 'right' ? 'Anda' : 'Agen',
           });
           dismiss();
         }}

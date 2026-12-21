@@ -14,6 +14,10 @@ export type ReplyQuote = {
   messageId: string;
   content: string;
   position: 'left' | 'right' | 'center' | 'pop';
+  /** ID percakapan target agar balasan di mode Tim tidak bocor ke kotak ketik agen lain. */
+  conversationId?: string;
+  /** Label pengirim kutipan, misalnya "Antigravity (Pro)" atau "Anda". */
+  senderLabel?: string;
 };
 
 interface EventTypes {

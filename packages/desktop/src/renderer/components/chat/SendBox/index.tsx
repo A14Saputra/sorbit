@@ -43,6 +43,7 @@ import { reconcileSessionRefs } from './sessionMentionReconcile';
 import { getLastAssistantText } from '@/renderer/utils/chat/getLastAssistantText';
 import { formatRelativeTime } from '@/renderer/utils/chat/relativeTime';
 import { emitter, type ReplyQuote, useAddEventListener } from '@/renderer/utils/emitter';
+import { formatReplyQuotePrompt } from '@/renderer/utils/chat/replyQuote';
 import { mergeFileSelectionItems, type FileSelectionItem } from '@/renderer/utils/file/fileSelection';
 import type { FileOrFolderItem } from '@/renderer/utils/file/fileTypes';
 import { filterWorkspaceMentionItems, workspaceMentionItemFromListing } from '@/renderer/utils/file/workspaceMentions';
@@ -53,7 +54,7 @@ import { blurActiveElement, shouldBlockMobileInputFocus } from '@/renderer/utils
 import { isPlatformPrimaryModifier } from '@/renderer/utils/ui/keyboardShortcuts';
 import { isMacOS } from '@/renderer/utils/platform';
 import { Button, Input, Message, Tag, Tooltip } from '@arco-design/web-react';
-import { Checklist, CloseSmall, Plus, Quote } from '@icon-park/react';
+import { Checklist, CloseSmall, Plus } from '@icon-park/react';
 import { chatFileRefKey } from '@/common/types/chatFile';
 import type { SlashCommandItem } from '@/common/chat/slash/types';
 import { buildSkillSlashCommands, mergeSlashCommands } from '@/common/chat/slash/mergeSlashCommands';
@@ -405,9 +406,27 @@ const SendBox: React.FC<{
   const fetchedAtFileSessionKeyRef = useRef<string | null>(null);
   const highlightScrollRef = useRef<HTMLDivElement>(null);
 
-  // Listen for reply events from message actions
-  useAddEventListener('sendbox.reply', (quote) => setReplyQuote(quote), []);
+  // Listen for reply events from message actions (scoped per conversation in team mode)
+  useAddEventListener(
+    'sendbox.reply',
+    (quote) => {
+      const currentConvId = conversationContext?.conversation_id;
+      if (quote.conversationId && currentConvId && quote.conversationId !== currentConvId) {
+        return;
+      }
+      setReplyQuote(quote);
+      requestAnimationFrame(() => {
+        const textarea = containerRef.current?.querySelector('textarea');
+        textarea?.focus();
+      });
+    },
+    [conversationContext?.conversation_id]
+  );
   useAddEventListener('sendbox.reply.clear', () => setReplyQuote(null), []);
+
+  useEffect(() => {
+    setReplyQuote(null);
+  }, [conversationContext?.conversation_id]);
 
   // 集成预览面板的"添加到聊天"功能 / Integrate preview panel's "Add to chat" functionality
   const { setSendBoxHandler, domSnippets, removeDomSnippet, clearDomSnippets } = usePreviewContext();
@@ -1664,13 +1683,9 @@ const SendBox: React.FC<{
     // 构建消息内容 / Build message content
     let finalMessage = input;
 
-    // Prepend reply quote as blockquote
+    // Prepend reply quote as clean blockquote with sender header
     if (replyQuote) {
-      const quotedLines = replyQuote.content
-        .split('\n')
-        .map((line) => `> ${line}`)
-        .join('\n');
-      finalMessage = `${quotedLines}\n\n${finalMessage}`;
+      finalMessage = formatReplyQuotePrompt(replyQuote, finalMessage);
     }
 
     // 如果有 DOM 片段，附加完整 HTML / If has DOM snippets, append full HTML
@@ -2115,22 +2130,40 @@ const SendBox: React.FC<{
         <div style={{ width: '100%' }}>
           {prefix}
           {context}
-          {/* Reply quote preview */}
+          {/* Reply quote preview (Refined Cosmic Glass) */}
           {replyQuote && (
-            <div className='flex items-start gap-10px mb-8px px-12px py-10px rd-10px bg-fill-1 b-1 b-solid b-border-2'>
-              <div className='flex-shrink-0 mt-2px' style={{ lineHeight: 0 }}>
-                <Quote theme='filled' size='16' fill='rgb(var(--primary-6))' />
+            <div
+              data-testid='sendbox-reply-preview'
+              className='flex items-start gap-10px mb-8px px-10px py-8px rd-10px border border-solid border-[var(--color-border-2)]'
+              style={{
+                background: 'var(--color-fill-2)',
+              }}
+            >
+              <span
+                className='self-stretch w-3px rd-full shrink-0 my-1px'
+                style={{ background: 'rgb(var(--sorbit-accent-rgb, 139, 92, 246))' }}
+              />
+              <div className='flex-1 min-w-0'>
+                <div
+                  className='text-11px font-600 leading-tight truncate'
+                  style={{ color: 'var(--sorbit-accent-text, rgb(var(--primary-6)))' }}
+                >
+                  Membalas {replyQuote.senderLabel || (replyQuote.position === 'right' ? 'Anda' : 'Agen')}
+                </div>
+                <div className='mt-2px text-12px text-t-secondary line-clamp-2 leading-snug whitespace-pre-wrap break-words'>
+                  {replyQuote.content}
+                </div>
               </div>
-              <div className='flex-1 min-w-0 text-13px text-t-primary line-clamp-3 lh-20px whitespace-pre-wrap break-all'>
-                {replyQuote.content}
-              </div>
-              <div
-                className='flex-shrink-0 mt-2px p-2px rd-full cursor-pointer hover:bg-fill-3 transition-colors'
+              <button
+                type='button'
+                aria-label='Batalkan balasan'
+                data-testid='sendbox-reply-clear-btn'
+                className='flex-shrink-0 w-22px h-22px rd-full border-none bg-transparent text-t-tertiary hover:text-t-primary hover:bg-fill-3 cursor-pointer flex items-center justify-center transition-colors'
+                style={{ appearance: 'none', WebkitAppearance: 'none' }}
                 onClick={() => setReplyQuote(null)}
-                style={{ lineHeight: 0 }}
               >
-                <CloseSmall theme='outline' size='14' />
-              </div>
+                <CloseSmall theme='outline' size='14' fill='currentColor' />
+              </button>
             </div>
           )}
           {/* DOM 片段标签 / DOM snippet tags */}

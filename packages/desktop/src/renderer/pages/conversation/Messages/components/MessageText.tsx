@@ -28,12 +28,14 @@ import { buildTurnClipboardText } from '@renderer/utils/chat/turnCopy';
 import { stripSkillSuggest, hasSkillSuggest } from '@renderer/utils/chat/skillSuggestParser';
 import { parseMemoryBlock } from '@/renderer/utils/chat/sorbitMemory';
 import { extractPlanModeMessage } from '@/renderer/utils/chat/planMode';
+import { buildReplyExcerpt, parseReplyQuoteMessage } from '@/renderer/utils/chat/replyQuote';
 import {
   extractDecisionCard,
   extractQuickReplies,
   stripDecisionBlock,
 } from '@/renderer/utils/chat/quickReplies';
 import DecisionCard from './DecisionCard';
+import SwipeToReplyWrapper from './SwipeToReplyWrapper';
 import {
   getActiveReadAloudId,
   isReadAloudSupported,
@@ -258,9 +260,13 @@ const MessageText: React.FC<{
     () => (isUserMessage ? parseMemoryBlock(textWithoutDelivery) : { text: textWithoutDelivery, sources: [] }),
     [isUserMessage, textWithoutDelivery]
   );
-  const { isPlanMode: isPlanModeMessage, cleanText: visibleText } = useMemo(
+  const { isPlanMode: isPlanModeMessage, cleanText: textAfterPlanMode } = useMemo(
     () => (isUserMessage ? extractPlanModeMessage(textWithoutMemory) : { isPlanMode: false, cleanText: textWithoutMemory }),
     [isUserMessage, textWithoutMemory]
+  );
+  const { quote: userReplyQuote, bodyText: visibleText } = useMemo(
+    () => (isUserMessage ? parseReplyQuoteMessage(textAfterPlanMode) : { quote: null, bodyText: textAfterPlanMode }),
+    [isUserMessage, textAfterPlanMode]
   );
   const contextResetNotice = useMemo(
     () => (isTeammateMessage && senderName === 'team_system' ? parseTeamContextResetNotice(text) : null),
@@ -531,9 +537,52 @@ const MessageText: React.FC<{
   // 团队 teammate 消息：按发送者会话取身份色，做气泡左色条 + 彩色发送者名；非团队场景为 undefined。
   const teammateColor = useTeammateColor(isTeammateMessage ? senderConversationId : undefined);
 
+  const handleReplyMessage = () => {
+    const excerpt = buildReplyExcerpt(getMessageActionText());
+    if (!excerpt) return;
+    emitter.emit('sendbox.reply', {
+      messageId: message.id,
+      content: excerpt,
+      position: message.position || (isUserMessage ? 'right' : 'left'),
+      conversationId: conversationContext?.conversation_id,
+      senderLabel: isUserMessage ? 'Anda' : displaySenderName || 'Agen',
+    });
+  };
+
+  const replyArrowSvg = (
+    <svg width='14' height='14' viewBox='0 0 24 24' fill='none' aria-hidden='true'>
+      <path d='M9 14L4 9L9 4' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round' />
+      <path
+        d='M20 20V13C20 10.7909 18.2091 9 16 9H4'
+        stroke='currentColor'
+        strokeWidth='2'
+        strokeLinecap='round'
+        strokeLinejoin='round'
+      />
+    </svg>
+  );
+
+  const replyDesktopButton = !contextResetNotice ? (
+    <Tooltip content='Balas pesan ini'>
+      <div
+        className='p-4px rd-4px cursor-pointer hover:bg-3 transition-colors text-t-secondary opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'
+        onClick={handleReplyMessage}
+        style={{ lineHeight: 0 }}
+        data-testid='message-reply-button'
+      >
+        {replyArrowSvg}
+      </div>
+    </Tooltip>
+  ) : null;
+
   return (
     <>
-      <div className={classNames('min-w-0 flex flex-col group', isUserMessage ? 'items-end' : 'items-start')}>
+      <SwipeToReplyWrapper
+        enabled={isMobile && !contextResetNotice}
+        onReply={handleReplyMessage}
+        className='min-w-0'
+      >
+        <div className={classNames('min-w-0 flex flex-col group', isUserMessage ? 'items-end' : 'items-start')}>
         {cronMeta && <MessageCronBadge meta={cronMeta} />}
         {isTeammateMessage && displaySenderName && (
           <div className='flex items-center gap-6px mb-4px'>
@@ -640,9 +689,37 @@ const MessageText: React.FC<{
         >
           {/* JSON 内容使用折叠组件 Use CollapsibleContent for JSON content */}
           {shouldRenderPlainText ? (
-            <div className='whitespace-pre-wrap [overflow-wrap:anywhere]' data-testid='message-text-content'>
-              {renderedText}
-            </div>
+            <>
+              {isUserMessage && userReplyQuote && (
+                <div
+                  data-testid='message-reply-quote-card'
+                  className='mb-6px px-9px py-6px rd-8px flex items-start gap-8px'
+                  style={{
+                    background: 'rgba(5, 8, 20, 0.34)',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                  }}
+                >
+                  <span
+                    className='self-stretch w-2.5px rd-full shrink-0 my-1px'
+                    style={{ background: 'rgb(var(--sorbit-accent-rgb, 139, 92, 246))' }}
+                  />
+                  <div className='min-w-0 flex-1'>
+                    <div
+                      className='text-11px font-600 leading-tight truncate'
+                      style={{ color: 'var(--sorbit-accent-text, #c4b5fd)' }}
+                    >
+                      Membalas {userReplyQuote.senderLabel}
+                    </div>
+                    <div className='mt-2px text-12px opacity-80 line-clamp-2 leading-snug whitespace-pre-wrap [overflow-wrap:anywhere]'>
+                      {userReplyQuote.content}
+                    </div>
+                  </div>
+                </div>
+              )}
+              <div className='whitespace-pre-wrap [overflow-wrap:anywhere]' data-testid='message-text-content'>
+                {renderedText}
+              </div>
+            </>
           ) : json ? (
             <CollapsibleContent maxHeight={200} defaultCollapsed={true}>
               <div data-testid='message-text-content'>
@@ -726,6 +803,7 @@ const MessageText: React.FC<{
               'flex-row-reverse': isUserMessage,
             })}
           >
+            {replyDesktopButton}
             {copyButton}
             {readAloudButton}
             {shareButton}
@@ -745,6 +823,16 @@ const MessageText: React.FC<{
             className='mt-4px flex items-center gap-4px flex-nowrap overflow-x-auto max-w-full [scrollbar-width:none]'
             data-testid='message-mobile-actions'
           >
+            <button
+              type='button'
+              className='shrink-0 whitespace-nowrap inline-flex items-center gap-4px px-6px py-3px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-75 active:opacity-100 active:bg-fill-2'
+              onClick={handleReplyMessage}
+              aria-label='Balas pesan ini'
+              data-testid='message-reply-mobile-button'
+            >
+              {replyArrowSvg}
+              <span>Balas</span>
+            </button>
             <button
               type='button'
               className='shrink-0 whitespace-nowrap inline-flex items-center gap-4px px-6px py-3px rd-6px text-11px text-t-secondary bg-transparent border-none cursor-pointer opacity-70 active:opacity-100 active:bg-fill-2'
@@ -804,7 +892,8 @@ const MessageText: React.FC<{
             </Dropdown>
           </div>
         )}
-      </div>
+        </div>
+      </SwipeToReplyWrapper>
       <SaveToMemoryModal
         visible={memoryModalOpen}
         initialText={memoryModalOpen ? getMessageActionText() : ''}
