@@ -107,7 +107,7 @@ function CodeBlock(props: CodeBlockProps) {
   // Inline code (single line)
   if (!String(children).includes('\n')) {
     return (
-      <code {...rest} className={className} style={{ fontWeight: 'bold' }}>
+      <code {...rest} className={className} style={{ fontWeight: 500 }}>
         {children}
       </code>
     );

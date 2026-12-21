@@ -42,8 +42,12 @@ const AuroraPaletteSelect: React.FC = () => {
             aria-pressed={selected}
             className='text-left p-8px rd-12px cursor-pointer flex flex-col gap-8px transition-all bg-fill-1'
             style={{
-              border: selected ? '1.5px solid rgb(var(--primary-6, 96 165 250))' : '1.5px solid var(--color-border-2)',
-              boxShadow: selected ? '0 0 14px rgba(99, 102, 241, 0.25)' : 'none',
+              appearance: 'none',
+              WebkitAppearance: 'none',
+              border: selected
+                ? '1.5px solid var(--sorbit-accent-border, rgba(139, 92, 246, 0.55))'
+                : '1.5px solid var(--color-border-2)',
+              boxShadow: selected ? '0 0 16px rgba(var(--sorbit-accent-rgb, 139, 92, 246), 0.22)' : 'none',
             }}
           >
             <div
@@ -59,7 +63,14 @@ const AuroraPaletteSelect: React.FC = () => {
                 style={{ background: p.swatch, border: '1px solid rgba(255,255,255,0.5)' }}
               />
               {selected && (
-                <span className='ms-auto px-6px py-1px rd-999px text-10px font-600 text-white bg-[rgb(var(--primary-6))]'>
+                <span
+                  className='ms-auto px-7px py-1px rd-999px text-10px font-600'
+                  style={{
+                    background: 'rgba(7, 11, 24, 0.82)',
+                    border: '1px solid var(--sorbit-accent-border, rgba(139, 92, 246, 0.5))',
+                    color: 'var(--sorbit-accent-text, #c4b5fd)',
+                  }}
+                >
                   Aktif
                 </span>
               )}

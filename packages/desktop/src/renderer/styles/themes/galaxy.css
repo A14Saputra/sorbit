@@ -1,24 +1,27 @@
 /* Sorbit — 3 Preset Tema Galaxy (Deep Nebula Glass, Cosmic AMOLED Aurora, Golden Milky Way).
-   Aktif pada data-theme="dark" lewat atribut data-aurora="nebula" | "amoled" | "milkyway". */
+   Satu sumber kebenaran token aksen dinamis (--sorbit-accent-rgb, --sorbit-accent-text)
+   dan glassmorphism bersih tanpa konflik layer tema lain. */
 
 /* =========================================================================
-   1. DEEP NEBULA GLASS (Default baru: nebula ungu-indigo-cyan + kaca lembut)
+   1. DEEP NEBULA GLASS (Default: nebula ungu-indigo-cyan + kaca lembut)
    ========================================================================= */
 [data-theme='dark'][data-aurora='nebula'],
 [data-theme='dark']:not([data-aurora]) {
-  --au-1: 56, 189, 248;
+  --au-1: 129, 140, 248;
   --au-2: 139, 92, 246;
-  --au-3: 192, 132, 252;
+  --au-3: 56, 189, 248;
   --au-4: 34, 211, 238;
-  --glow-color: 139, 92, 246;
+  --sorbit-accent-rgb: 139, 92, 246;
+  --sorbit-accent-text: #c4b5fd;
+  --glow-color: var(--sorbit-accent-rgb);
   --bg-base: #070b18;
-  --dialog-fill-0: rgba(13, 19, 38, 0.82);
+  --dialog-fill-0: rgba(13, 19, 38, 0.84);
 }
 
 [data-theme='dark'][data-aurora='nebula'] .layout-content,
 [data-theme='dark']:not([data-aurora]) .layout-content {
   background:
-    linear-gradient(180deg, rgba(7, 11, 24, 0.42) 0%, rgba(7, 11, 24, 0.72) 55%, rgba(7, 11, 24, 0.88) 100%),
+    linear-gradient(180deg, rgba(7, 11, 24, 0.46) 0%, rgba(7, 11, 24, 0.76) 54%, rgba(7, 11, 24, 0.92) 100%),
     url('/wallpapers/galaxy-nebula.webp') center top / cover no-repeat,
     #070b18 !important;
   animation: none !important;
@@ -26,70 +29,72 @@
 
 [data-theme='dark'][data-aurora='nebula'] .app-titlebar,
 [data-theme='dark']:not([data-aurora]) .app-titlebar {
-  background: rgba(8, 12, 26, 0.78) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom-color: rgba(139, 92, 246, 0.22) !important;
+  background: rgba(8, 12, 26, 0.82) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom-color: rgba(139, 92, 246, 0.18) !important;
 }
 
 [data-theme='dark'][data-aurora='nebula'] .layout-sider,
 [data-theme='dark']:not([data-aurora]) .layout-sider {
-  background: rgba(8, 12, 26, 0.88) !important;
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(8, 12, 26, 0.92) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
 [data-theme='dark'][data-aurora='nebula'] .sorbit-user-bubble,
 [data-theme='dark']:not([data-aurora]) .sorbit-user-bubble {
-  background: linear-gradient(135deg, rgba(79, 70, 229, 0.56), rgba(139, 92, 246, 0.48)) !important;
-  border: 1px solid rgba(167, 139, 250, 0.36);
-  box-shadow: 0 4px 18px rgba(79, 70, 229, 0.22);
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.52), rgba(124, 58, 237, 0.46)) !important;
+  border: 1px solid rgba(167, 139, 250, 0.34);
+  box-shadow: 0 4px 16px rgba(79, 70, 229, 0.18);
 }
 
 /* =========================================================================
-   2. COSMIC AMOLED AURORA (Hitam pekat sejati + pijar aurora cyan-magenta)
+   2. COSMIC AMOLED AURORA (Hitam pekat sejati + aksen aurora cyan tajam)
    ========================================================================= */
 [data-theme='dark'][data-aurora='amoled'] {
   --au-1: 6, 182, 212;
-  --au-2: 192, 38, 211;
+  --au-2: 14, 116, 144;
   --au-3: 56, 189, 248;
-  --au-4: 232, 121, 249;
-  --glow-color: 6, 182, 212;
+  --au-4: 192, 38, 211;
+  --sorbit-accent-rgb: 34, 211, 238;
+  --sorbit-accent-text: #67e8f9;
+  --glow-color: var(--sorbit-accent-rgb);
   --bg-base: #03050a;
   --bg-1: #03050a;
-  --bg-2: rgba(10, 14, 24, 0.88);
-  --dialog-fill-0: rgba(8, 12, 20, 0.9);
+  --bg-2: rgba(10, 14, 24, 0.9);
+  --dialog-fill-0: rgba(8, 12, 20, 0.92);
 }
 
 [data-theme='dark'][data-aurora='amoled'] .layout-content {
   background:
-    linear-gradient(180deg, rgba(3, 5, 10, 0.28) 0%, rgba(3, 5, 10, 0.78) 48%, #03050a 100%),
+    linear-gradient(180deg, rgba(3, 5, 10, 0.34) 0%, rgba(3, 5, 10, 0.8) 48%, #03050a 100%),
     url('/wallpapers/galaxy-amoled.webp') center top / cover no-repeat,
     #03050a !important;
   animation: none !important;
 }
 
 [data-theme='dark'][data-aurora='amoled'] .app-titlebar {
-  background: rgba(3, 5, 10, 0.86) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom-color: rgba(6, 182, 212, 0.2) !important;
+  background: rgba(3, 5, 10, 0.88) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom-color: rgba(34, 211, 238, 0.18) !important;
 }
 
 [data-theme='dark'][data-aurora='amoled'] .layout-sider {
-  background: rgba(4, 6, 12, 0.94) !important;
-  border-inline-end-color: rgba(6, 182, 212, 0.2) !important;
+  background: rgba(4, 6, 12, 0.96) !important;
+  border-inline-end-color: rgba(34, 211, 238, 0.16) !important;
 }
 
 [data-theme='dark'][data-aurora='amoled'] .sorbit-user-bubble {
-  background: linear-gradient(135deg, rgba(8, 145, 178, 0.42), rgba(30, 41, 59, 0.82)) !important;
-  border: 1px solid rgba(34, 211, 238, 0.34);
-  box-shadow: 0 2px 14px rgba(6, 182, 212, 0.16);
+  background: linear-gradient(135deg, rgba(8, 145, 178, 0.4), rgba(15, 23, 42, 0.86)) !important;
+  border: 1px solid rgba(34, 211, 238, 0.32);
+  box-shadow: 0 2px 14px rgba(6, 182, 212, 0.14);
 }
 
 [data-theme='dark'][data-aurora='amoled'] .send-button-custom--enabled {
-  background: linear-gradient(135deg, #06b6d4, #3b82f6, #c026d3) !important;
-  box-shadow: 0 0 14px rgba(6, 182, 212, 0.45) !important;
+  background: linear-gradient(135deg, #06b6d4, #0284c7) !important;
+  box-shadow: 0 2px 12px rgba(6, 182, 212, 0.38) !important;
 }
 
 /* =========================================================================
@@ -97,43 +102,45 @@
    ========================================================================= */
 [data-theme='dark'][data-aurora='milkyway'] {
   --au-1: 245, 158, 11;
-  --au-2: 251, 191, 36;
-  --au-3: 96, 165, 250;
+  --au-2: 217, 119, 6;
+  --au-3: 251, 191, 36;
   --au-4: 253, 224, 71;
-  --glow-color: 245, 158, 11;
+  --sorbit-accent-rgb: 245, 158, 11;
+  --sorbit-accent-text: #fcd34d;
+  --glow-color: var(--sorbit-accent-rgb);
   --bg-base: #060c1c;
-  --dialog-fill-0: rgba(11, 18, 36, 0.84);
+  --dialog-fill-0: rgba(11, 18, 36, 0.86);
 }
 
 [data-theme='dark'][data-aurora='milkyway'] .layout-content {
   background:
-    linear-gradient(180deg, rgba(6, 12, 28, 0.42) 0%, rgba(6, 12, 28, 0.7) 55%, rgba(6, 12, 28, 0.86) 100%),
+    linear-gradient(180deg, rgba(6, 12, 28, 0.44) 0%, rgba(6, 12, 28, 0.74) 55%, rgba(6, 12, 28, 0.9) 100%),
     url('/wallpapers/galaxy-milkyway.webp') center center / cover no-repeat,
     #060c1c !important;
   animation: none !important;
 }
 
 [data-theme='dark'][data-aurora='milkyway'] .app-titlebar {
-  background: rgba(6, 12, 28, 0.8) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom-color: rgba(245, 158, 11, 0.24) !important;
+  background: rgba(6, 12, 28, 0.84) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom-color: rgba(245, 158, 11, 0.2) !important;
 }
 
 [data-theme='dark'][data-aurora='milkyway'] .layout-sider {
-  background: rgba(7, 13, 30, 0.9) !important;
-  border-inline-end-color: rgba(245, 158, 11, 0.22) !important;
+  background: rgba(7, 13, 30, 0.93) !important;
+  border-inline-end-color: rgba(245, 158, 11, 0.18) !important;
 }
 
 [data-theme='dark'][data-aurora='milkyway'] .sorbit-user-bubble {
-  background: linear-gradient(135deg, rgba(180, 83, 9, 0.45), rgba(30, 58, 138, 0.6)) !important;
-  border: 1px solid rgba(251, 191, 36, 0.36);
-  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.16);
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.44), rgba(30, 41, 74, 0.74)) !important;
+  border: 1px solid rgba(251, 191, 36, 0.34);
+  box-shadow: 0 4px 16px rgba(245, 158, 11, 0.14);
 }
 
 [data-theme='dark'][data-aurora='milkyway'] .send-button-custom--enabled {
-  background: linear-gradient(135deg, #f59e0b, #d97706, #6366f1) !important;
-  box-shadow: 0 0 14px rgba(245, 158, 11, 0.45) !important;
+  background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+  box-shadow: 0 2px 12px rgba(245, 158, 11, 0.38) !important;
 }
 
 /* =========================================================================
@@ -143,8 +150,8 @@
 [data-theme='dark'][data-aurora='amoled'] .sendbox-panel,
 [data-theme='dark'][data-aurora='milkyway'] .sendbox-panel,
 [data-theme='dark']:not([data-aurora]) .sendbox-panel {
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 /* Pastikan latar konten di semua halaman sub-rute (Catatan, Tugas, Berkas, Otomatisasi)

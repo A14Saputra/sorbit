@@ -91,9 +91,9 @@ const BerkasPage: React.FC = () => {
           <div className='flex items-center gap-10px min-w-0'>
             <div
               className='size-34px rd-10px flex items-center justify-center shrink-0'
-              style={{ background: 'rgba(99, 102, 241, 0.16)' }}
+              style={{ background: 'var(--sorbit-accent-bg, rgba(139, 92, 246, 0.16))' }}
             >
-              <FolderOpen theme='outline' size='18' fill='rgb(var(--primary-6))' />
+              <FolderOpen theme='outline' size='18' fill='var(--sorbit-accent-text, rgb(var(--primary-6)))' />
             </div>
             <div className='min-w-0'>
               <h1 className='m-0 text-18px md:text-20px font-600 text-t-primary leading-tight'>

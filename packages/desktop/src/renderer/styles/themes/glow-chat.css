@@ -1,26 +1,25 @@
-/* Sorbit - glow halus: area chat (tema gelap) */
+/* Sorbit — area chat & kartu langkah: garis hairline halus + hover aksen tema */
 
-/* Header percakapan: garis bawah bercahaya tipis */
+/* Header percakapan: garis pemisah hairline */
 [data-theme='dark'] .chat-layout-header--glass {
-  box-shadow: 0 1px 0 rgba(var(--glow-color), 0.16);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 /* Kartu langkah agent */
 [data-theme='dark'] .tool-group-summary {
-  border-color: rgba(var(--glow-color), 0.2);
-  box-shadow: var(--glow-soft);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: none;
   transition:
-    border-color 0.25s ease,
-    box-shadow 0.25s ease;
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 [data-theme='dark'] .tool-group-summary:hover {
-  border-color: rgba(var(--glow-color), 0.4);
-  box-shadow: var(--glow-focus);
+  border-color: rgba(var(--sorbit-accent-rgb, 139, 92, 246), 0.38);
 }
 
 /* Blok kode */
 [data-theme='dark'] .sorbit-markdown pre {
-  border: 1px solid rgba(var(--glow-color), 0.18);
-  box-shadow: var(--glow-soft);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: none;
 }

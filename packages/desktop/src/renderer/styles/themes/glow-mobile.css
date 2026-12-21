@@ -1,22 +1,25 @@
-/* Sorbit - glow halus: penyesuaian HP (tema gelap).
-   Glow dikurangi dan animasi dimatikan supaya hemat baterai dan tidak ramai. */
+/* Sorbit — penyesuaian ringan untuk HP & WebView APK (tema gelap).
+   Kurangi lapisan blur berat dan pastikan drawer/scroll tetap 60fps. */
 
 @media (max-width: 767px) {
   [data-theme='dark'] {
-    --glow-soft: 0 0 8px rgba(var(--glow-color), 0.08);
-    --glow-focus: 0 0 0 1px rgba(var(--glow-color), 0.35), 0 0 10px rgba(var(--glow-color), 0.1);
+    --glow-soft: 0 2px 10px rgba(0, 0, 0, 0.24);
+    --glow-focus: 0 0 0 1px rgba(var(--glow-color), 0.45), 0 0 0 2px rgba(var(--glow-color), 0.12);
   }
 
-  /* Garis neon bergerak dimatikan di HP */
-  [data-theme='dark'] .layout-sider-header::after {
-    animation: none;
-    opacity: 0.8;
-  }
-
-  /* Sidebar HP: latar navy solid + tepi bercahaya */
+  /* Drawer sidebar HP: latar pekat bersih tanpa blur penuh yang berat di WebView */
   [data-theme='dark'] .layout-sider {
     background-color: var(--bg-base);
-    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.5) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.52) !important;
+  }
+
+  /* Kurangi radius blur di header & kotak input HP agar scroll terasa enteng */
+  [data-theme='dark'] .app-titlebar,
+  [data-theme='dark'] .sendbox-panel {
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
   }
 
   /* Target sentuh baris sidebar min. 44px */

@@ -137,14 +137,16 @@ export const createInitStyle = (
   h1{
     font-size: 24px;
     line-height: 32px;
-    font-weight: bold;
+    font-weight: 650;
+    letter-spacing: -0.02em;
   }
   h2,h3,h4,h5,h6{
     font-size: 16px;
     line-height: 24px;
-    font-weight: bold;
+    font-weight: 600;
+    letter-spacing: -0.012em;
     margin-top: 20px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
   code span{
     font-size:var(--code-font-size, 13px);
@@ -180,14 +182,14 @@ export const createInitStyle = (
     font-weight: inherit;
   }
   .markdown-shadow-body code:not(pre code) {
-    background: var(--bg-3);
+    background: ${currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)'};
     color: var(--text-primary);
-    border: 1px solid ${currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.08)'};
-    padding: 1px 6px;
+    border: 1px solid ${currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.09)' : 'rgba(15, 23, 42, 0.08)'};
+    padding: 1px 5px;
     border-radius: 5px;
-    font-size: 0.875em;
+    font-size: 0.86em;
     font-family: var(--font-mono);
-    font-weight: var(--font-mono-weight);
+    font-weight: var(--font-mono-weight, 500);
   }
   .markdown-shadow-body kbd {
     display: inline-block;

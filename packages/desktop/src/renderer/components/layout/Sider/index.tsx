@@ -401,15 +401,19 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
                         style={{
                           appearance: 'none',
                           WebkitAppearance: 'none',
-                          background: item.active ? 'rgba(99, 102, 241, 0.22)' : 'var(--color-fill-2)',
-                          borderColor: item.active ? 'rgba(129, 140, 248, 0.45)' : 'var(--color-border-2)',
+                          background: item.active
+                            ? 'var(--sorbit-accent-bg-strong, rgba(139, 92, 246, 0.22))'
+                            : 'var(--color-fill-2)',
+                          borderColor: item.active
+                            ? 'var(--sorbit-accent-border, rgba(139, 92, 246, 0.45))'
+                            : 'var(--color-border-2)',
                           color: 'var(--color-text-1)',
                         }}
                         className='h-34px px-10px rd-8px border border-solid cursor-pointer flex items-center gap-7px text-13px font-500 transition-colors min-w-0 hover:bg-fill-3 active:bg-fill-4'
                       >
                         <span
                           className='shrink-0 flex items-center justify-center'
-                          style={{ color: item.active ? 'rgb(var(--primary-6))' : 'var(--color-text-2)' }}
+                          style={{ color: item.active ? 'var(--sorbit-accent-text, rgb(var(--primary-6)))' : 'var(--color-text-2)' }}
                         >
                           {item.icon}
                         </span>

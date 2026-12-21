@@ -64,21 +64,20 @@
   letter-spacing: -0.005em;
 }
 
-/* Label bagian (Disematkan, Tim, Percakapan): huruf kecil renggang, bukan
-   judul yang bersaing dengan nama percakapan. */
+/* Label bagian (Disematkan, Tim, Percakapan): huruf kecil renggang, tenang,
+   tanpa bersaing visual dengan nama percakapan. */
 :global(.sider-section-label) {
-  height: 30px;
+  height: 28px;
+  padding-top: 2px;
 }
 
 :global(.sider-section-title) {
-  letter-spacing: 0.08em;
-  opacity: 0.9;
+  letter-spacing: 0.09em;
+  opacity: 0.86;
 }
 
-/* Label bagian sedikit lebih terang agar terbaca di atas wallpaper gelap,
-   tanpa menyaingi nama percakapan. */
 :global(.sider-section-label) :global(.sider-section-title) {
-  color: color-mix(in srgb, var(--color-text-1, #e5e6eb) 62%, transparent);
+  color: color-mix(in srgb, var(--color-text-1, #e5e6eb) 54%, transparent);
 }
 
 :global(.sider-row__name) {

@@ -641,8 +641,12 @@ const MessageText: React.FC<{
                   disabled={sentQuickReplyId !== null}
                   className='inline-flex items-center px-10px py-5px rd-999px text-12px font-medium cursor-pointer transition-all active:scale-97 disabled:opacity-55 disabled:cursor-default'
                   style={{
-                    background: isSent ? 'rgba(99, 102, 241, 0.24)' : 'var(--color-fill-2)',
-                    border: '1px solid var(--color-border-2)',
+                    background: isSent
+                      ? 'var(--sorbit-accent-bg-strong, rgba(139, 92, 246, 0.24))'
+                      : 'var(--color-fill-2)',
+                    border: isSent
+                      ? '1px solid var(--sorbit-accent-border, rgba(139, 92, 246, 0.44))'
+                      : '1px solid var(--color-border-2)',
                     color: 'var(--text-primary)',
                   }}
                   onClick={() => {

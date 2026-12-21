@@ -215,8 +215,8 @@ const LocalFileLink: React.FC<LocalFileLinkProps> = ({ reference, children, onOp
               width: '26px',
               height: '26px',
               borderRadius: '7px',
-              backgroundColor: 'rgba(99, 102, 241, 0.18)',
-              color: '#818cf8',
+              backgroundColor: 'var(--sorbit-accent-bg, rgba(139, 92, 246, 0.16))',
+              color: 'var(--sorbit-accent-text, #c4b5fd)',
               flexShrink: 0,
             }}
           >

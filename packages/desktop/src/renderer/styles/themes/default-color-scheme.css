@@ -53,6 +53,13 @@
   --brand-light: #eff6ff; /* 品牌浅色背景 Sorbit */
   --brand-hover: #93c5fd; /* 品牌色悬停 Sorbit */
 
+  /* Token Aksen Dinamis Sorbit (di-override otomatis oleh 3 tema Galaxy di tema gelap) */
+  --sorbit-accent-rgb: 37, 99, 235;
+  --sorbit-accent-text: #1d4ed8;
+  --sorbit-accent-bg: rgba(var(--sorbit-accent-rgb), 0.12);
+  --sorbit-accent-bg-strong: rgba(var(--sorbit-accent-rgb), 0.18);
+  --sorbit-accent-border: rgba(var(--sorbit-accent-rgb), 0.36);
+
   /* Message & UI Component Colors - Light Mode */
   --message-user-bg: #dbeafe; /* 用户消息背景（biru terang） */
   --message-tips-bg: #eff6ff; /* 提示信息背景（biru terang） */
@@ -89,6 +96,11 @@
   --aou-10: #eff0f6;
 
   /* Background Colors - Dark Mode */
+  --sorbit-accent-rgb: 139, 92, 246;
+  --sorbit-accent-text: #a78bfa;
+  --sorbit-accent-bg: rgba(var(--sorbit-accent-rgb), 0.16);
+  --sorbit-accent-bg-strong: rgba(var(--sorbit-accent-rgb), 0.24);
+  --sorbit-accent-border: rgba(var(--sorbit-accent-rgb), 0.44);
   --bg-base: #0a1128; /* 主背景 */
   --bg-1: #101a33; /* 次级背景 */
   --bg-2: #16223f; /* 三级背景 */

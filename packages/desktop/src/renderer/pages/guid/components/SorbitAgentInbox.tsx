@@ -91,13 +91,14 @@ const SorbitAgentInbox: React.FC<SorbitAgentInboxProps> = ({ onPickPrompt }) => 
 
   return (
     <div
-      className='mt-12px w-full rd-14px border border-solid border-[var(--color-border-2)] bg-fill-2/70 overflow-hidden'
+      className='mt-14px w-full rd-14px border border-solid border-[var(--color-border-2)] overflow-hidden'
+      style={{ background: 'var(--dialog-fill-0, var(--color-fill-2))' }}
       data-testid='sorbit-agent-inbox'
     >
       <div
         role='button'
         tabIndex={0}
-        className='flex items-center justify-between gap-8px px-12px py-9px cursor-pointer select-none hover:bg-fill-3/60 transition-colors'
+        className='flex items-center justify-between gap-8px px-12px py-9px cursor-pointer select-none hover:bg-fill-3 transition-colors'
         onClick={() => setExpanded((v) => !v)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
@@ -107,7 +108,13 @@ const SorbitAgentInbox: React.FC<SorbitAgentInboxProps> = ({ onPickPrompt }) => 
         }}
       >
         <div className='flex items-center gap-8px min-w-0'>
-          <span className='inline-flex items-center justify-center w-24px h-24px rd-8px bg-fill-3 text-[rgb(var(--primary-6))] shrink-0'>
+          <span
+            className='inline-flex items-center justify-center w-24px h-24px rd-8px shrink-0'
+            style={{
+              background: 'var(--sorbit-accent-bg, rgba(139, 92, 246, 0.16))',
+              color: 'var(--sorbit-accent-text, rgb(var(--primary-6)))',
+            }}
+          >
             <Inbox theme='outline' size='14' fill='currentColor' />
           </span>
           <div className='min-w-0'>

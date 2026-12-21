@@ -199,12 +199,12 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
                   data-testid='sider-privacy-lock-btn'
                   aria-label='Kunci Layar'
                   className='size-32px rd-8px border-none cursor-pointer flex items-center justify-center shrink-0 transition-colors hover:bg-fill-3 active:bg-fill-4'
-                  style={{ background: 'rgba(99, 102, 241, 0.2)' }}
+                  style={{ background: 'var(--sorbit-accent-bg-strong, rgba(139, 92, 246, 0.2))' }}
                 >
                   <Lock
                     theme='outline'
                     size='15'
-                    fill='rgb(var(--primary-6))'
+                    fill='var(--sorbit-accent-text, rgb(var(--primary-6)))'
                     className='block leading-none'
                     style={{ lineHeight: 0 }}
                   />
@@ -233,7 +233,10 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
               data-testid='sider-install-pwa-btn'
               aria-label='Pasang Aplikasi Sorbit'
               className='size-32px rd-8px border-none cursor-pointer flex items-center justify-center shrink-0 transition-colors'
-              style={{ background: 'rgba(99, 102, 241, 0.16)', color: 'rgb(var(--primary-6))' }}
+              style={{
+                background: 'var(--sorbit-accent-bg, rgba(139, 92, 246, 0.16))',
+                color: 'var(--sorbit-accent-text, rgb(var(--primary-6)))',
+              }}
             >
               <DownloadFour theme='outline' size='15' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />
             </button>

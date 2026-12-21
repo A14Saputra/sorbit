@@ -708,8 +708,10 @@ const GuidPage: React.FC = () => {
           <div className={styles.heroHeader}>
             <div className='flex flex-col items-center gap-6px'>
               <SorbitOrb />
-              <p className='text-2xl font-semibold mb-0 text-t-primary text-center'>{sapaan}</p>
-              <p className='text-14px mb-0 text-t-tertiary text-center'>
+              <p className='text-22px md:text-26px font-600 tracking-[-0.025em] leading-tight mb-0 text-t-primary text-center'>
+                {sapaan}
+              </p>
+              <p className='text-13px md:text-14px mb-0 text-t-tertiary text-center'>
                 {t('guid.greeting.next', { defaultValue: 'Mau mulai apa hari ini?' })}
               </p>
             </div>

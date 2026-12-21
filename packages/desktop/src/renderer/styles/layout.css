@@ -1,14 +1,18 @@
 /* Layout-level styles: sidebar, sider animations, message positioning */
 
-/* Sticky section labels in the sider (team / cron / projects / timeline). */
+/* Sticky section labels in the sider (team / cron / projects / timeline).
+   Menyatu mulus dengan latar sidebar (tanpa balok blok biru pekat) agar hierarki
+   tetap tenang dan fokus mata langsung ke daftar percakapan. */
 .sider-section-label {
-  background-color: var(--bg-2);
+  background-color: var(--bg-base);
 }
 
-/* Sidebar row action buttons (more / plus) — use opaque tokens so text
-   underneath never bleeds through (Arco's fill tokens are semi-transparent
-   in dark mode). Light tier stays lighter than the row hover fill-3;
-   hover lightens one more step. */
+[data-theme='dark'] .sider-section-label {
+  background-color: color-mix(in srgb, var(--bg-base) 94%, transparent);
+}
+
+/* Sidebar row action buttons (more / plus): halus & rapi, di HP menjadi ghost button
+   transparan agar tidak membentuk deretan kotak terang di tepi kanan sidebar. */
 .sider-action-btn {
   background-color: var(--bg-2);
 }
@@ -16,10 +20,12 @@
   background-color: var(--bg-1);
 }
 [data-theme='dark'] .sider-action-btn {
-  background-color: var(--bg-5);
+  background-color: rgba(15, 23, 42, 0.78);
+  color: rgba(226, 232, 240, 0.62);
 }
 [data-theme='dark'] .sider-action-btn:hover {
-  background-color: var(--bg-6);
+  background-color: rgba(255, 255, 255, 0.12);
+  color: var(--color-text-1);
 }
 
 /* Section title text — light mode uses text-t-tertiary (#86909c).
@@ -254,6 +260,22 @@
   .chat-history__item-name {
     font-size: 15px !important;
     line-height: 24px !important;
+    padding-inline-end: 28px;
+    box-sizing: border-box;
+  }
+
+  /* Ghost action icon di HP: nol kotak padat, area sentuh nyaman 28x28 */
+  [data-theme='dark'] .sider-action-btn {
+    background-color: transparent !important;
+    color: rgba(226, 232, 240, 0.48) !important;
+    width: 28px !important;
+    height: 28px !important;
+    border-radius: 7px !important;
+  }
+
+  [data-theme='dark'] .sider-action-btn:active {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    color: var(--color-text-1) !important;
   }
 
   .chat-history__section {

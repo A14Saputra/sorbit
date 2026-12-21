@@ -962,8 +962,8 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
           <div
             className='inline-flex items-center gap-8px px-12px py-4px rd-999px text-11px max-w-full'
             style={{
-              background: 'rgba(99, 102, 241, 0.14)',
-              border: '1px solid rgba(99, 102, 241, 0.4)',
+              background: 'var(--sorbit-accent-bg, rgba(139, 92, 246, 0.14))',
+              border: '1px solid var(--sorbit-accent-border, rgba(139, 92, 246, 0.4))',
               color: 'var(--text-primary)',
             }}
           >

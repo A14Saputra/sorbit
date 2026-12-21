@@ -76,22 +76,31 @@ const SorbitQuickShortcuts: React.FC<SorbitQuickShortcutsProps> = ({ onRunShortc
   };
 
   return (
-    <div className='mt-12px w-full' data-testid='sorbit-quick-shortcuts'>
-      <div className='flex items-center gap-6px overflow-x-auto md:flex-wrap md:justify-center pb-4px px-4px'>
+    <div className='mt-14px w-full' data-testid='sorbit-quick-shortcuts'>
+      <div
+        className='flex items-center gap-6px overflow-x-auto md:flex-wrap md:justify-center pb-2px px-2px'
+        style={{ scrollbarWidth: 'none' }}
+      >
         {shortcuts.map((item) => (
           <button
             key={item.id}
             type='button'
             disabled={disabled}
             title={item.autoSend ? `1 ketuk langsung jalan: ${item.label}` : `Isi ke kotak chat: ${item.label}`}
-            className='shrink-0 inline-flex items-center gap-5px px-11px h-30px rd-999px text-12px text-t-secondary bg-fill-2 border border-solid border-[var(--color-border-2)] cursor-pointer hover:bg-fill-3 hover:text-t-primary active:bg-fill-4 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
+            style={{
+              appearance: 'none',
+              WebkitAppearance: 'none',
+              background: 'var(--color-fill-2)',
+              borderColor: 'var(--color-border-2)',
+            }}
+            className='shrink-0 inline-flex items-center gap-5px px-11px h-30px rd-999px text-12px text-t-secondary border border-solid cursor-pointer hover:bg-fill-3 hover:text-t-primary active:bg-fill-4 transition-colors disabled:opacity-50 disabled:cursor-not-allowed'
             onClick={() => onRunShortcut(item)}
             data-testid={`sorbit-shortcut-${item.id}`}
           >
             <Lightning
               theme={item.autoSend ? 'filled' : 'outline'}
               size='12'
-              fill={item.autoSend ? 'rgb(var(--primary-6))' : 'currentColor'}
+              fill={item.autoSend ? 'var(--sorbit-accent-text, rgb(var(--primary-6)))' : 'currentColor'}
             />
             <span>{item.label}</span>
           </button>
@@ -100,6 +109,10 @@ const SorbitQuickShortcuts: React.FC<SorbitQuickShortcutsProps> = ({ onRunShortc
         <button
           type='button'
           title='Atur tombol pintasan aksi'
+          style={{
+            appearance: 'none',
+            WebkitAppearance: 'none',
+          }}
           className='shrink-0 inline-flex items-center gap-4px px-10px h-30px rd-999px text-12px text-t-tertiary bg-transparent border border-dashed border-[var(--color-border-2)] cursor-pointer hover:text-t-primary hover:bg-fill-2 transition-colors'
           onClick={() => setManageOpen(true)}
           data-testid='sorbit-shortcuts-manage-btn'
@@ -152,7 +165,7 @@ const SorbitQuickShortcuts: React.FC<SorbitQuickShortcutsProps> = ({ onRunShortc
                   <Lightning
                     theme={item.autoSend ? 'filled' : 'outline'}
                     size='13'
-                    fill={item.autoSend ? 'rgb(var(--primary-6))' : 'currentColor'}
+                    fill={item.autoSend ? 'var(--sorbit-accent-text, rgb(var(--primary-6)))' : 'currentColor'}
                   />
                   <span className='text-13px font-[600] text-t-primary truncate'>{item.label}</span>
                   <span className='text-11px text-t-tertiary'>

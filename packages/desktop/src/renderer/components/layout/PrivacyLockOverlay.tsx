@@ -162,14 +162,14 @@ const PrivacyLockOverlay: React.FC = () => {
                 width: '54px',
                 height: '54px',
                 borderRadius: '16px',
-                backgroundColor: 'rgba(99, 102, 241, 0.2)',
-                border: '1px solid rgba(99, 102, 241, 0.45)',
+                backgroundColor: 'var(--sorbit-accent-bg-strong, rgba(139, 92, 246, 0.2))',
+                border: '1px solid var(--sorbit-accent-border, rgba(139, 92, 246, 0.45))',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Lock theme='outline' size='26' fill='#818cf8' />
+              <Lock theme='outline' size='26' fill='var(--sorbit-accent-text, #c4b5fd)' />
             </div>
 
             <div style={{ textAlign: 'center' }}>

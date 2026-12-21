@@ -217,8 +217,8 @@
   margin-top: 8px;
   padding: 8px 12px;
   border-radius: 8px;
-  border: 1px solid rgba(99, 102, 241, 0.45);
-  background: rgba(99, 102, 241, 0.14);
+  border: 1px solid var(--sorbit-accent-border, rgba(139, 92, 246, 0.45));
+  background: var(--sorbit-accent-bg, rgba(139, 92, 246, 0.14));
   color: var(--color-text-1);
   font-size: 12px;
   font-weight: 600;
@@ -227,8 +227,8 @@
 }
 
 .autoAllowButton:global(.arco-btn):not(:disabled):hover {
-  background: rgba(99, 102, 241, 0.24);
-  border-color: rgba(99, 102, 241, 0.65);
+  background: var(--sorbit-accent-bg-strong, rgba(139, 92, 246, 0.24));
+  border-color: var(--sorbit-accent-border, rgba(139, 92, 246, 0.65));
 }
 
 .rejectWarningBox {

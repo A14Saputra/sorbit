@@ -48,9 +48,9 @@
   }
 
   .settings-mobile-top-nav__item--active {
-    background: rgba(99, 102, 241, 0.22);
+    background: var(--sorbit-accent-bg-strong, rgba(139, 92, 246, 0.22));
     color: var(--text-primary);
-    border-color: rgba(129, 140, 248, 0.48);
+    border-color: var(--sorbit-accent-border, rgba(139, 92, 246, 0.48));
     font-weight: 600;
   }
 
