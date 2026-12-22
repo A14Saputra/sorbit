@@ -4,7 +4,14 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { ambilKonteksMemori, cariCatatan } from './memori.js';
+import {
+  ambilGrafCatatan,
+  ambilKonteksMemori,
+  ambilTautanCatatan,
+  cariCatatan,
+  ekstrakTags,
+  ekstrakWikilinks,
+} from './memori.js';
 import { startStaticServer, type StaticServerHandle } from './static-server.js';
 
 describe('memori & /catatan-api/*', () => {
@@ -169,5 +176,79 @@ describe('memori & /catatan-api/*', () => {
     expect(rPulih.status).toBe(200);
     const jPulih = (await rPulih.json()) as { ok: boolean; path: string };
     expect(jPulih.path).toBe('00-Masuk/Catatan Penting Bos.md');
+
+    // Pindah folder ke folder baru & cek /catatan-api/folder
+    const rPindah = await fetch(`${handle.localUrl}/catatan-api/pindah`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ path: '00-Masuk/Catatan Penting Bos.md', folderTujuan: '60-Riset' }),
+    });
+    expect(rPindah.status).toBe(200);
+    const jPindah = (await rPindah.json()) as { ok: boolean; path: string };
+    expect(jPindah.path).toBe('60-Riset/Catatan Penting Bos.md');
+
+    // Tolak path traversal pada pindah folder
+    const rPindahBuruk = await fetch(`${handle.localUrl}/catatan-api/pindah`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ path: '60-Riset/Catatan Penting Bos.md', folderTujuan: '../keluar' }),
+    });
+    expect(rPindahBuruk.status).toBe(400);
+
+    const rFolder = await fetch(`${handle.localUrl}/catatan-api/folder`, {
+      headers: { cookie: 'aionui-session=sah' },
+    });
+    expect(rFolder.status).toBe(200);
+    const jFolder = (await rFolder.json()) as { folders: string[] };
+    expect(jFolder.folders).toContain('00-Masuk');
+    expect(jFolder.folders).toContain('60-Riset');
+  });
+
+  it('mengekstrak #tag, [[Wikilink]], backlinks, dan data graf pengetahuan Mini-Obsidian', async () => {
+    expect(
+      ekstrakTags(
+        '---\ntags: [Trading, "Ide"]\n---\n# Judul\nPakai #setup-pagi dan #risk/1pct, abaikan `#kode`, #070b18, #42, dan https://a.id/#frag'
+      )
+    ).toEqual(['ide', 'risk/1pct', 'setup-pagi', 'trading']);
+
+    expect(
+      ekstrakWikilinks(
+        'Lihat [[Aturan Trading]], [[Ide Shorts|Shorts]], [[Mulai#Ringkasan]], abaikan `[[DalamKode]]` dan [[SORBIT_MEMORI]]'
+      )
+    ).toEqual(['Aturan Trading', 'Ide Shorts', 'Mulai']);
+
+    await fs.mkdir(path.join(vaultDir, '10-Tim Trading'), { recursive: true });
+    await fs.mkdir(path.join(vaultDir, '50-Percakapan'), { recursive: true });
+    await fs.writeFile(
+      path.join(vaultDir, 'Mulai.md'),
+      '# Mulai\n\nRujuk ke [[Aturan Trading]] dan [[Belum Ada]].\n#pusat'
+    );
+    await fs.writeFile(
+      path.join(vaultDir, '10-Tim Trading/Aturan Trading.md'),
+      '# Aturan Trading\n\nKembali ke [[Mulai]].\n#trading #disiplin'
+    );
+    await fs.writeFile(
+      path.join(vaultDir, '50-Percakapan/Obrolan.md'),
+      '# Obrolan\n\nBahas [[Aturan Trading]].'
+    );
+
+    const tautanAturan = await ambilTautanCatatan(vaultDir, '10-Tim Trading/Aturan Trading.md');
+    expect(tautanAturan.tags).toEqual(['disiplin', 'trading']);
+    expect(tautanAturan.keluar).toEqual([{ target: 'Mulai', path: 'Mulai.md', judul: 'Mulai' }]);
+    expect(tautanAturan.masuk.map((m) => m.path)).toEqual(['Mulai.md', '50-Percakapan/Obrolan.md']);
+
+    const tautanMulai = await ambilTautanCatatan(vaultDir, 'Mulai.md');
+    expect(tautanMulai.keluar).toEqual([
+      { target: 'Aturan Trading', path: '10-Tim Trading/Aturan Trading.md', judul: 'Aturan Trading' },
+      { target: 'Belum Ada', path: null, judul: 'Belum Ada' },
+    ]);
+
+    const grafDefault = await ambilGrafCatatan(vaultDir);
+    expect(grafDefault.nodes.map((n) => n.id).toSorted()).toEqual(['10-Tim Trading/Aturan Trading.md', 'Mulai.md']);
+    expect(grafDefault.edges).toHaveLength(1);
+
+    const grafSemua = await ambilGrafCatatan(vaultDir, { sertakanPercakapan: true });
+    expect(grafSemua.nodes).toHaveLength(3);
+    expect(grafSemua.edges).toHaveLength(2);
   });
 });

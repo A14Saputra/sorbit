@@ -40,12 +40,26 @@ type MarkdownViewProps = {
   className?: string;
   onRef?: (el?: HTMLDivElement | null) => void;
   onLocalFileLink?: (path: string, reference?: LocalFileLinkReference) => void | Promise<void>;
+  /** Intersep tautan internal kustom (mis. #sorbit-wiki/... dan #sorbit-tag/... pada Mini-Obsidian). Kembalikan true bila ditangani. */
+  onInternalLinkClick?: (href: string) => boolean;
+  /** Aktifkan checklist interaktif (- [ ] / - [x]) di mode baca. */
+  onCheckboxToggle?: (checkboxIndex: number, checked: boolean, line?: number) => void;
   /** Enable raw HTML rendering in markdown content. Use with caution — only for trusted sources. */
   allowHtml?: boolean;
 };
 
 const MarkdownView: React.FC<MarkdownViewProps> = React.memo(
-  ({ hiddenCodeCopyButton, codeStyle, className, onRef, onLocalFileLink, allowHtml, children: childrenProp }) => {
+  ({
+    hiddenCodeCopyButton,
+    codeStyle,
+    className,
+    onRef,
+    onLocalFileLink,
+    onInternalLinkClick,
+    onCheckboxToggle,
+    allowHtml,
+    children: childrenProp,
+  }) => {
     const { t } = useTranslation();
     const preview = useOptionalPreviewContext();
 
@@ -100,6 +114,21 @@ const MarkdownView: React.FC<MarkdownViewProps> = React.memo(
         a: ({ node: _node, ...rest }: Record<string, unknown>) => {
           const anchorProps = rest as React.AnchorHTMLAttributes<HTMLAnchorElement>;
           const rawHref = typeof anchorProps.href === 'string' ? anchorProps.href : '';
+          if (onInternalLinkClick && (rawHref.startsWith('#sorbit-wiki/') || rawHref.startsWith('#sorbit-tag/'))) {
+            const internalClass = rawHref.startsWith('#sorbit-wiki/') ? 'sorbit-wikilink' : 'sorbit-tag-link';
+            return (
+              <a
+                {...anchorProps}
+                href={rawHref}
+                className={classNames(anchorProps.className, internalClass)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onInternalLinkClick(rawHref);
+                }}
+              />
+            );
+          }
           const localFileReference = resolveLocalFileLinkReference(rawHref);
           if (localFileReference) {
             return (
@@ -112,6 +141,28 @@ const MarkdownView: React.FC<MarkdownViewProps> = React.memo(
             <a {...anchorProps} href={anchorProps.href} target='_blank' rel='noreferrer' onClick={handleLinkClick} />
           );
         },
+        input: ({ node, ...rest }: Record<string, unknown>) => {
+          const inputProps = rest as React.InputHTMLAttributes<HTMLInputElement>;
+          if (inputProps.type === 'checkbox' && onCheckboxToggle) {
+            const pos = (node as { position?: { start?: { line?: number } } } | undefined)?.position;
+            const line = pos?.start?.line;
+            return (
+              <input
+                type='checkbox'
+                className='sorbit-task-checkbox'
+                checked={Boolean(inputProps.checked)}
+                onChange={(e) => {
+                  e.stopPropagation();
+                  const rootNode = e.currentTarget.closest('.markdown-shadow-body');
+                  const allBoxes = rootNode ? Array.from(rootNode.querySelectorAll('input[type="checkbox"]')) : [];
+                  const domIndex = allBoxes.indexOf(e.currentTarget);
+                  onCheckboxToggle(domIndex, e.target.checked, line);
+                }}
+              />
+            );
+          }
+          return <input {...inputProps} />;
+        },
         table: MarkdownTable,
         td: MarkdownTd,
         img: ({ node: _node, ...rest }: Record<string, unknown>) => {
@@ -123,7 +174,7 @@ const MarkdownView: React.FC<MarkdownViewProps> = React.memo(
           return <img {...imgProps} alt={imgProps.alt || ''} />;
         },
       }),
-      [codeStyle, hiddenCodeCopyButton, handleLinkClick, onLocalFileLink]
+      [codeStyle, hiddenCodeCopyButton, handleLinkClick, onLocalFileLink, onInternalLinkClick, onCheckboxToggle]
     );
 
     const rehypePlugins = useMemo(() => (allowHtml ? [rehypeRaw, rehypeKatex] : DEFAULT_REHYPE_PLUGINS), [allowHtml]);

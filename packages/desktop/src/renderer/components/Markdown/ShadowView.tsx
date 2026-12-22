@@ -75,6 +75,42 @@ export const createInitStyle = (
     word-break: break-all;
     overflow-wrap: anywhere;
   }
+  a.sorbit-wikilink {
+    display: inline;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(var(--sorbit-accent-rgb, 139, 92, 246), ${currentTheme === 'dark' ? '0.16' : '0.1'});
+    border: 1px solid rgba(var(--sorbit-accent-rgb, 139, 92, 246), ${currentTheme === 'dark' ? '0.36' : '0.25'});
+    color: var(--sorbit-accent-text, var(--primary));
+    font-weight: 500;
+    word-break: break-word;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  a.sorbit-wikilink:hover {
+    background: rgba(var(--sorbit-accent-rgb, 139, 92, 246), ${currentTheme === 'dark' ? '0.26' : '0.18'});
+  }
+  a.sorbit-tag-link {
+    display: inline;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: ${currentTheme === 'dark' ? 'rgba(56, 189, 248, 0.14)' : 'rgba(14, 165, 233, 0.1)'};
+    border: 1px solid ${currentTheme === 'dark' ? 'rgba(56, 189, 248, 0.32)' : 'rgba(14, 165, 233, 0.24)'};
+    color: ${currentTheme === 'dark' ? '#7dd3fc' : '#0284c7'};
+    font-size: 0.9em;
+    font-weight: 500;
+    word-break: break-word;
+  }
+  input.sorbit-task-checkbox {
+    width: 17px;
+    height: 17px;
+    margin: 0 8px 0 0;
+    vertical-align: -3px;
+    cursor: pointer;
+    accent-color: rgb(var(--sorbit-accent-rgb, 139, 92, 246));
+  }
+  li.task-list-item {
+    list-style-type: none;
+  }
   .markdown-local-file-link {
     display: inline-flex;
     align-items: center;
@@ -407,6 +443,9 @@ const ShadowView = ({ children }: { children: React.ReactNode }) => {
         '--color-text-3': computedStyle.getPropertyValue('--color-text-3'),
         '--text-primary': computedStyle.getPropertyValue('--text-primary'),
         '--text-secondary': computedStyle.getPropertyValue('--text-secondary'),
+        '--primary': computedStyle.getPropertyValue('--primary'),
+        '--sorbit-accent-rgb': computedStyle.getPropertyValue('--sorbit-accent-rgb'),
+        '--sorbit-accent-text': computedStyle.getPropertyValue('--sorbit-accent-text'),
         '--chat-font-size': computedStyle.getPropertyValue('--chat-font-size'),
         '--code-font-size': computedStyle.getPropertyValue('--code-font-size'),
       };

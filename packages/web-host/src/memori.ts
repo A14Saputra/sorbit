@@ -64,6 +64,45 @@ export type CatatanRingkas = {
   path: string;
   diubah: number;
   ringkas?: string;
+  tags?: string[];
+  links?: string[];
+};
+
+export type TautanKeluar = {
+  target: string;
+  path: string | null;
+  judul: string;
+};
+
+export type TautanMasuk = {
+  path: string;
+  judul: string;
+  cuplikan: string;
+};
+
+export type HasilTautanCatatan = {
+  path: string;
+  tags: string[];
+  keluar: TautanKeluar[];
+  masuk: TautanMasuk[];
+};
+
+export type GrafNode = {
+  id: string;
+  judul: string;
+  folder: string;
+  tags: string[];
+  derajat: number;
+};
+
+export type GrafEdge = {
+  source: string;
+  target: string;
+};
+
+export type HasilGrafCatatan = {
+  nodes: GrafNode[];
+  edges: GrafEdge[];
 };
 
 export type HasilCariCatatan = {
@@ -96,6 +135,8 @@ type EntriIndeks = {
   tokenJudul: Set<string>;
   tokenHeading: Set<string>;
   freqIsi: Map<string, number>;
+  tags: string[];
+  wikilinks: string[];
 };
 
 const cacheIndeks = new Map<string, Map<string, EntriIndeks>>();
@@ -176,6 +217,108 @@ export function ekstrakToken(teks: string): string[] {
   return hasil;
 }
 
+const HEX_WARNA_RE = /^(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+const ANGKA_SAJA_RE = /^\d+$/;
+
+function hapusBlokKode(teks: string): string {
+  return teks.replace(/```[\s\S]*?```/g, ' ').replace(/~~~[\s\S]*?~~~/g, ' ').replace(/`[^`\n]+`/g, ' ');
+}
+
+/**
+ * Ekstrak semua #tag dari frontmatter YAML & isi Markdown (mengabaikan blok kode, warna hex, dan angka murni).
+ */
+export function ekstrakTags(isiMentah: string): string[] {
+  const hasil = new Set<string>();
+
+  // 1. Cek frontmatter YAML `tags: [a, b]` atau daftar `- tag`
+  const fmMatch = isiMentah.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (fmMatch) {
+    const fm = fmMatch[1];
+    const inlineTags = fm.match(/^tags:\s*\[([^\]]+)\]/m);
+    if (inlineTags) {
+      for (const item of inlineTags[1].split(',')) {
+        const bersih = item.trim().replace(/^['"#]+|['"]+$/g, '').toLowerCase();
+        if (bersih && !ANGKA_SAJA_RE.test(bersih)) hasil.add(bersih);
+      }
+    } else {
+      const blockTags = fm.match(/^tags:\s*\r?\n((?:\s*-\s+[^\r\n]+\r?\n?)+)/m);
+      if (blockTags) {
+        for (const baris of blockTags[1].split(/\r?\n/)) {
+          const m = baris.match(/^\s*-\s+(.+)$/);
+          if (!m) continue;
+          const bersih = m[1].trim().replace(/^['"#]+|['"]+$/g, '').toLowerCase();
+          if (bersih && !ANGKA_SAJA_RE.test(bersih)) hasil.add(bersih);
+        }
+      }
+    }
+  }
+
+  // 2. Cek #tag inline di isi catatan (di luar kode & URL)
+  const tanpaKode = hapusBlokKode(bersihkanIsiCatatan(isiMentah)).replace(/https?:\/\/\S+/g, ' ');
+  const re = /(?:^|[\s([,{])#([\p{L}\p{N}_][\p{L}\p{N}_/-]{0,39})/gu;
+  for (const m of tanpaKode.matchAll(re)) {
+    const tag = (m[1] || '').toLowerCase().replace(/\/+$/, '');
+    if (!tag || tag.length < 2) continue;
+    if (ANGKA_SAJA_RE.test(tag) || HEX_WARNA_RE.test(tag)) continue;
+    hasil.add(tag);
+  }
+
+  return Array.from(hasil).toSorted((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Ekstrak semua target `[[Wikilink]]` (termasuk `[[Target|Alias]]` dan `[[Target#Bagian]]`)
+ * sambil mengabaikan blok kode & penanda internal `[[SORBIT_MEMORI]]`.
+ */
+export function ekstrakWikilinks(isiMentah: string): string[] {
+  const tanpaKode = hapusBlokKode(bersihkanIsiCatatan(isiMentah));
+  const hasil: string[] = [];
+  const sudah = new Set<string>();
+  const re = /\[\[([^\]|\n#]+)(?:#[^\]|\n]+)?(?:\|[^\]\n]+)?\]\]/g;
+  for (const m of tanpaKode.matchAll(re)) {
+    const target = (m[1] || '').trim();
+    if (!target) continue;
+    const atas = target.toUpperCase();
+    if (atas === 'SORBIT_MEMORI' || atas === '/SORBIT_MEMORI') continue;
+    const kunci = target.toLowerCase();
+    if (sudah.has(kunci)) continue;
+    sudah.add(kunci);
+    hasil.push(target);
+  }
+  return hasil;
+}
+
+/**
+ * Cocokkan target wikilink (`Aturan Trading` atau `10-Tim Trading/Aturan Trading`) ke jalur `.md` di vault.
+ */
+export function resolveWikilinkPath(
+  target: string,
+  entriList: ReadonlyArray<{ path: string; judul: string }>
+): string | null {
+  const norm = target
+    .trim()
+    .replace(/\.md$/i, '')
+    .replace(/^\/+/, '')
+    .toLowerCase();
+  if (!norm) return null;
+
+  // 1. Cocok tepat dengan jalur relatif tanpa .md
+  for (const e of entriList) {
+    if (e.path.replace(/\.md$/i, '').toLowerCase() === norm) {
+      return e.path;
+    }
+  }
+  // 2. Cocok dengan judul catatan (prioritaskan catatan non-arsip)
+  let cadanganArsip: string | null = null;
+  for (const e of entriList) {
+    if (e.judul.toLowerCase() === norm) {
+      if (!e.path.startsWith('99-Arsip/')) return e.path;
+      if (!cadanganArsip) cadanganArsip = e.path;
+    }
+  }
+  return cadanganArsip;
+}
+
 function bangunEntri(rel: string, diubah: number, isiMentah: string): EntriIndeks {
   const judul = judulDariPath(rel);
   const isiBersih = bersihkanIsiCatatan(isiMentah);
@@ -201,6 +344,8 @@ function bangunEntri(rel: string, diubah: number, isiMentah: string): EntriIndek
     tokenJudul: new Set(ekstrakToken(judul)),
     tokenHeading: new Set(ekstrakToken(heading)),
     freqIsi,
+    tags: ekstrakTags(isiMentah),
+    wikilinks: ekstrakWikilinks(isiMentah),
   };
 }
 
@@ -415,6 +560,129 @@ function sanitasiNamaBerkas(nama: string): string {
     .slice(0, 80);
 }
 
+function sanitasiJalurFolder(folder: string): string | null {
+  const bersih = folder.trim().replace(/^\/+|\/+$/g, '');
+  if (!bersih) return '';
+  const bagian = bersih.split('/').map((s) => s.trim());
+  const hasil: string[] = [];
+  for (const seg of bagian) {
+    if (!seg || seg === '.' || seg === '..' || seg.startsWith('.')) return null;
+    const aman = seg.replace(/[\\:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (!aman || aman === '.' || aman === '..') return null;
+    hasil.push(aman);
+  }
+  return hasil.join('/');
+}
+
+function cuplikanBarisWikilink(isiBersih: string, targetList: string[]): string {
+  const targetKecil = targetList.map((t) => `[[${t.toLowerCase()}`);
+  for (const baris of isiBersih.split('\n')) {
+    const rendah = baris.toLowerCase();
+    if (targetKecil.some((k) => rendah.includes(k))) {
+      const rapih = baris.replace(/^[#>*\-\s]+/, '').trim();
+      return rapih.length > 130 ? `${rapih.slice(0, 127).trim()}…` : rapih;
+    }
+  }
+  return buatRingkasanSatuBaris(isiBersih);
+}
+
+/**
+ * Daftar folder catatan yang tersedia di vault (tidak menyertakan folder tersembunyi, Arsip, Sistem, atau Percakapan).
+ */
+export async function daftarFolderCatatan(vaultDir: string): Promise<string[]> {
+  const kecualikan = new Set(['99-Arsip', '90-Sistem', '50-Percakapan']);
+  const hasil = new Set<string>(['00-Masuk']);
+  try {
+    const isi = await fs.readdir(vaultDir, { withFileTypes: true });
+    for (const e of isi) {
+      if (!e.isDirectory() || e.name.startsWith('.') || kecualikan.has(e.name)) continue;
+      hasil.add(e.name);
+    }
+  } catch {
+    // Vault belum dibuat — tetap kembalikan default 00-Masuk
+  }
+  return Array.from(hasil).toSorted((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Ambil daftar tautan keluar (`[[...]]`) dan tautan masuk (*backlinks*) untuk sebuah catatan.
+ */
+export async function ambilTautanCatatan(vaultDir: string, relPath: string): Promise<HasilTautanCatatan> {
+  const entri = await muatIndeks(vaultDir);
+  const aktif = entri.find((e) => e.path === relPath);
+  const keluar: TautanKeluar[] = (aktif?.wikilinks ?? []).map((target) => {
+    const cocok = resolveWikilinkPath(target, entri);
+    return {
+      target,
+      path: cocok,
+      judul: cocok ? judulDariPath(cocok) : target.split('/').pop() || target,
+    };
+  });
+
+  const masuk: TautanMasuk[] = [];
+  for (const sumber of entri) {
+    if (sumber.path === relPath || sumber.path.startsWith('99-Arsip/')) continue;
+    const cocokTarget = sumber.wikilinks.filter((t) => resolveWikilinkPath(t, entri) === relPath);
+    if (cocokTarget.length > 0) {
+      masuk.push({
+        path: sumber.path,
+        judul: sumber.judul,
+        cuplikan: cuplikanBarisWikilink(sumber.isiBersih, cocokTarget),
+      });
+    }
+  }
+  masuk.sort((a, b) => a.judul.localeCompare(b.judul));
+
+  return {
+    path: relPath,
+    tags: aktif?.tags ?? [],
+    keluar,
+    masuk,
+  };
+}
+
+/**
+ * Bangun data graf pengetahuan ringan (nodes + edges dari wikilink) untuk Mini Graph View.
+ */
+export async function ambilGrafCatatan(
+  vaultDir: string,
+  opsi: { sertakanPercakapan?: boolean } = {}
+): Promise<HasilGrafCatatan> {
+  const semuaEntri = await muatIndeks(vaultDir);
+  const entri = semuaEntri.filter(
+    (e) =>
+      !e.path.startsWith('99-Arsip/') &&
+      (opsi.sertakanPercakapan ? true : !e.path.startsWith('50-Percakapan/'))
+  );
+  const adaDiGraf = new Set(entri.map((e) => e.path));
+  const derajatMap = new Map<string, number>();
+  const edgeSet = new Set<string>();
+  const edges: GrafEdge[] = [];
+
+  for (const e of entri) {
+    for (const target of e.wikilinks) {
+      const tujuan = resolveWikilinkPath(target, entri);
+      if (!tujuan || tujuan === e.path || !adaDiGraf.has(tujuan)) continue;
+      const kunci = e.path < tujuan ? `${e.path}::${tujuan}` : `${tujuan}::${e.path}`;
+      if (edgeSet.has(kunci)) continue;
+      edgeSet.add(kunci);
+      edges.push({ source: e.path, target: tujuan });
+      derajatMap.set(e.path, (derajatMap.get(e.path) ?? 0) + 1);
+      derajatMap.set(tujuan, (derajatMap.get(tujuan) ?? 0) + 1);
+    }
+  }
+
+  const nodes: GrafNode[] = entri.map((e) => ({
+    id: e.path,
+    judul: e.judul,
+    folder: e.path.includes('/') ? e.path.slice(0, e.path.lastIndexOf('/')) : '',
+    tags: e.tags,
+    derajat: derajatMap.get(e.path) ?? 0,
+  }));
+
+  return { nodes, edges };
+}
+
 /**
  * Ambil konteks memori ringkas untuk disisipkan ke prompt AI:
  * Memori Inti (bila ada dan berisi) + maksimal 3 catatan paling relevan.
@@ -532,11 +800,50 @@ export async function layaniCatatanApi(
           path: e.path,
           diubah: e.diubah,
           ringkas: buatRingkasanSatuBaris(e.isiBersih),
+          tags: e.tags,
+          links: e.wikilinks,
         }))
         .toSorted((a, b) => b.diubah - a.diubah);
       kirimJson(res, 200, hasil);
     } catch {
       kirimJson(res, 500, { error: 'VAULT_TIDAK_TERBACA' });
+    }
+    return;
+  }
+
+  if (aksi === 'folder' && req.method === 'GET') {
+    try {
+      const folders = await daftarFolderCatatan(vaultDir);
+      kirimJson(res, 200, { folders });
+    } catch {
+      kirimJson(res, 500, { error: 'FOLDER_TIDAK_TERBACA' });
+    }
+    return;
+  }
+
+  if (aksi === 'tautan' && req.method === 'GET') {
+    const rel = (url.searchParams.get('path') || '').trim();
+    const abs = catatanPath(vaultDir, rel);
+    if (!rel || !abs || !abs.endsWith('.md') || !(await pastikanDalamVault(vaultDir, abs))) {
+      kirimJson(res, 400, { error: 'JALUR_TIDAK_SAH' });
+      return;
+    }
+    try {
+      const hasil = await ambilTautanCatatan(vaultDir, rel);
+      kirimJson(res, 200, hasil);
+    } catch {
+      kirimJson(res, 500, { error: 'TAUTAN_GAGAL' });
+    }
+    return;
+  }
+
+  if (aksi === 'graf' && req.method === 'GET') {
+    const sertakanPercakapan = url.searchParams.get('percakapan') === '1';
+    try {
+      const hasil = await ambilGrafCatatan(vaultDir, { sertakanPercakapan });
+      kirimJson(res, 200, hasil);
+    } catch {
+      kirimJson(res, 500, { error: 'GRAF_GAGAL' });
     }
     return;
   }
@@ -592,7 +899,61 @@ export async function layaniCatatanApi(
 
     await fs.mkdir(path.dirname(absFinal), { recursive: true });
     await fs.writeFile(absFinal, badan.isi, 'utf8');
+    cacheIndeks.delete(path.resolve(vaultDir));
     kirimJson(res, 200, { ok: true, path: relFinal });
+    return;
+  }
+
+  if (aksi === 'pindah' && req.method === 'POST') {
+    let badan: { path?: string; folderTujuan?: string };
+    try {
+      badan = JSON.parse(await bacaBadan(req)) as { path?: string; folderTujuan?: string };
+    } catch {
+      kirimJson(res, 400, { error: 'BADAN_BURUK' });
+      return;
+    }
+
+    const relLama = typeof badan.path === 'string' ? badan.path.trim() : '';
+    const folderRaw = typeof badan.folderTujuan === 'string' ? badan.folderTujuan : '';
+    const folderAman = sanitasiJalurFolder(folderRaw);
+    if (!relLama || folderAman === null) {
+      kirimJson(res, 400, { error: 'JALUR_TIDAK_SAH' });
+      return;
+    }
+    if (MEMORI_INTI_KANDIDAT.includes(relLama)) {
+      kirimJson(res, 400, { error: 'MEMORI_INTI_TETAP' });
+      return;
+    }
+
+    const absLama = catatanPath(vaultDir, relLama);
+    if (!absLama || !absLama.endsWith('.md') || !(await pastikanDalamVault(vaultDir, absLama))) {
+      kirimJson(res, 400, { error: 'JALUR_TIDAK_SAH' });
+      return;
+    }
+    try {
+      await fs.access(absLama);
+    } catch {
+      kirimJson(res, 404, { error: 'TIDAK_DITEMUKAN' });
+      return;
+    }
+
+    const namaFile = path.basename(relLama);
+    const relTarget = folderAman ? `${folderAman}/${namaFile}` : namaFile;
+    if (relTarget === relLama) {
+      kirimJson(res, 200, { ok: true, path: relLama });
+      return;
+    }
+
+    const unik = await jalurUnikJikaAda(vaultDir, relTarget);
+    if (!unik || !(await pastikanDalamVault(vaultDir, unik.abs))) {
+      kirimJson(res, 400, { error: 'JALUR_TIDAK_SAH' });
+      return;
+    }
+
+    await fs.mkdir(path.dirname(unik.abs), { recursive: true });
+    await fs.rename(absLama, unik.abs);
+    cacheIndeks.delete(path.resolve(vaultDir));
+    kirimJson(res, 200, { ok: true, path: unik.rel });
     return;
   }
 
@@ -647,6 +1008,7 @@ export async function layaniCatatanApi(
       return;
     }
     await fs.rename(absLama, absBaru);
+    cacheIndeks.delete(path.resolve(vaultDir));
     kirimJson(res, 200, { ok: true, path: relBaru });
     return;
   }
@@ -687,6 +1049,7 @@ export async function layaniCatatanApi(
 
     await fs.mkdir(path.dirname(unik.abs), { recursive: true });
     await fs.rename(absLama, unik.abs);
+    cacheIndeks.delete(path.resolve(vaultDir));
     kirimJson(res, 200, { ok: true, path: unik.rel });
     return;
   }
@@ -727,6 +1090,7 @@ export async function layaniCatatanApi(
 
     await fs.mkdir(path.dirname(unik.abs), { recursive: true });
     await fs.rename(absLama, unik.abs);
+    cacheIndeks.delete(path.resolve(vaultDir));
     kirimJson(res, 200, { ok: true, path: unik.rel });
     return;
   }
