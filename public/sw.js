@@ -19,6 +19,7 @@ const NON_CACHEABLE_PREFIXES = [
   '/tim-api/',
   '/rollback-api/',
   '/cron-otonom-api/',
+  '/statistik-api/',
   '/peramban/',
   '/unduh/',
 ];

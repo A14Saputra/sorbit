@@ -12,6 +12,7 @@
 
 import { Button, InputNumber, Popconfirm } from '@arco-design/web-react';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSafeNavigate } from '@/renderer/hooks/ui/useSafeNavigate';
 import {
   USAGE_UPDATED_EVENT,
   loadLedger,
@@ -48,6 +49,7 @@ const StatBox: React.FC<{ title: string; bucket: UsageBucket; currency: string }
 );
 
 const UsageHistoryCard: React.FC = () => {
+  const navigate = useSafeNavigate();
   const [ledger, setLedger] = useState(() => loadLedger());
 
   useEffect(() => {
@@ -94,13 +96,18 @@ const UsageHistoryCard: React.FC = () => {
 
   return (
     <div className='px-[12px] md:px-[32px] py-16px bg-2 rd-16px'>
-      <div className='flex items-center justify-between gap-8px mb-8px'>
+      <div className='flex items-center justify-between gap-8px mb-8px flex-wrap'>
         <div className='text-14px font-medium text-t-primary'>Riwayat pemakaian</div>
-        <Popconfirm title='Hapus semua riwayat pemakaian? Batas peringatan tetap disimpan.' onOk={() => resetLedger()}>
-          <Button size='small' type='secondary' disabled={!hasData}>
-            Hapus riwayat
+        <div className='flex items-center gap-6px'>
+          <Button size='small' type='primary' onClick={() => navigate('/statistik')}>
+            Buka Dasbor Lengkap ↗
           </Button>
-        </Popconfirm>
+          <Popconfirm title='Hapus semua riwayat pemakaian? Batas peringatan tetap disimpan.' onOk={() => resetLedger()}>
+            <Button size='small' type='secondary' disabled={!hasData}>
+              Hapus riwayat
+            </Button>
+          </Popconfirm>
+        </div>
       </div>
 
       {!hasData && (

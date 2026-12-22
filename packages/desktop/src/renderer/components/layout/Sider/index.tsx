@@ -1,7 +1,18 @@
 import classNames from 'classnames';
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AlarmClock, AllApplication, CheckOne, Down, FolderOpen, Ghost, Lightning, Lock, Notebook } from '@icon-park/react';
+import {
+  AlarmClock,
+  AllApplication,
+  ChartHistogram,
+  CheckOne,
+  Down,
+  FolderOpen,
+  Ghost,
+  Lightning,
+  Lock,
+  Notebook,
+} from '@icon-park/react';
 import { usePreviewContext } from '@renderer/pages/conversation/Preview/context/PreviewContext';
 import { cleanupSiderTooltips, getSiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 import { useAuth } from '@renderer/hooks/context/AuthContext';
@@ -44,17 +55,19 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
     ? 'Catatan'
     : pathname.startsWith('/brankas')
       ? 'Brankas'
-      : pathname.startsWith('/tugas')
-        ? 'Tugas'
-        : pathname.startsWith('/berkas')
-          ? 'Berkas'
-          : pathname.startsWith('/otomatisasi')
-            ? 'Otomatisasi'
-            : pathname.startsWith('/assistants')
-              ? 'Asisten'
-              : pathname.startsWith('/scheduled')
-                ? 'Jadwal'
-                : null;
+      : pathname.startsWith('/statistik')
+        ? 'Statistik'
+        : pathname.startsWith('/tugas')
+          ? 'Tugas'
+          : pathname.startsWith('/berkas')
+            ? 'Berkas'
+            : pathname.startsWith('/otomatisasi')
+              ? 'Otomatisasi'
+              : pathname.startsWith('/assistants')
+                ? 'Asisten'
+                : pathname.startsWith('/scheduled')
+                  ? 'Jadwal'
+                  : null;
   const [toolsExpanded, setToolsExpanded] = useState<boolean>(() => Boolean(activeToolLabel));
   const isSettings = pathname.startsWith('/settings');
   const lastNonSettingsPathRef = useRef('/guid');
@@ -95,6 +108,17 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
     cleanupSiderTooltips();
     blurActiveElement();
     Promise.resolve(navigate('/brankas')).catch((error) => {
+      console.error('Navigation failed:', error);
+    });
+    if (onSessionClick) {
+      onSessionClick();
+    }
+  };
+
+  const handleStatistikClick = () => {
+    cleanupSiderTooltips();
+    blurActiveElement();
+    Promise.resolve(navigate('/statistik')).catch((error) => {
       console.error('Navigation failed:', error);
     });
     if (onSessionClick) {
@@ -376,6 +400,13 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
                         active: pathname.startsWith('/brankas'),
                         icon: <Lock theme='outline' size='15' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
                         onClick: handleBrankasClick,
+                      },
+                      {
+                        key: 'statistik',
+                        label: 'Statistik',
+                        active: pathname.startsWith('/statistik'),
+                        icon: <ChartHistogram theme='outline' size='15' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
+                        onClick: handleStatistikClick,
                       },
                       {
                         key: 'tugas',

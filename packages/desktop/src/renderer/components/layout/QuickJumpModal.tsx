@@ -196,6 +196,13 @@ const QuickJumpModal: React.FC = () => {
         aksi: () => void navigate('/brankas'),
       },
       {
+        id: 'page-statistik',
+        grup: 'Halaman',
+        judul: 'Statistik, Kuota, & Performa Agen',
+        subjudul: 'Pantau token harian/bulanan, kesehatan agen, & cron otonom',
+        aksi: () => void navigate('/statistik'),
+      },
+      {
         id: 'page-tugas',
         grup: 'Halaman',
         judul: 'Papan Tugas & Fokus Harian',

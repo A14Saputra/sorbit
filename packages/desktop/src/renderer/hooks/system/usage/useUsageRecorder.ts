@@ -29,11 +29,41 @@ export const useUsageRecorder = (): void => {
       try {
         const now = Date.now();
         const name = getSnapshotConversationName(message.conversation_id);
-        const { ledger, recorded } = recordFrame(loadLedger(), message.conversation_id, frame, now, name);
+        const { ledger, recorded, delta } = recordFrame(loadLedger(), message.conversation_id, frame, now, name);
         if (!recorded) return;
         const alerts = checkBudget(ledger, now);
         saveLedger(ledger);
         for (const text of alerts) Message.warning({ content: text, duration: 8000 });
+
+        if (delta && typeof fetch === 'function') {
+          const meta = frame._meta ?? {};
+          const modelId =
+            (typeof meta.model_id === 'string' && meta.model_id) ||
+            (typeof meta.model === 'string' && meta.model) ||
+            '';
+          const agentName =
+            (typeof meta.agent_name === 'string' && meta.agent_name) ||
+            (typeof meta.agent === 'string' && meta.agent) ||
+            '';
+          void fetch('/statistik-api/catat', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              conversationId: message.conversation_id,
+              name,
+              agentName,
+              modelId,
+              input: delta.input,
+              output: delta.output,
+              cost: delta.cost,
+              currency: delta.currency,
+              countedTurn: delta.countedTurn,
+              dedupKey: delta.dedupKey,
+            }),
+          }).catch(() => {
+            // Abaikan bila offline; catatan lokal di localStorage tetap aman
+          });
+        }
       } catch (error) {
         console.error('[useUsageRecorder] gagal mencatat pemakaian:', error);
       }

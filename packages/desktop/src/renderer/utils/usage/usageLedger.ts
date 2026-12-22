@@ -86,9 +86,18 @@ const addTo = (bucket: UsageBucket, input: number, output: number, cost: number,
   if (turn) bucket.turns += 1;
 };
 
+export type UsageDelta = {
+  input: number;
+  output: number;
+  cost: number;
+  currency: string;
+  countedTurn: boolean;
+  dedupKey: string;
+};
+
 /**
- * Catat satu frame pemakaian. Mengembalikan ledger yang sama (diubah di tempat)
- * dan apakah ada sesuatu yang dicatat.
+ * Catat satu frame pemakaian. Mengembalikan ledger yang sama (diubah di tempat),
+ * apakah ada sesuatu yang dicatat, serta delta terukur untuk disinkronkan ke server.
  */
 export const recordFrame = (
   ledger: UsageLedger,
@@ -96,7 +105,7 @@ export const recordFrame = (
   frame: UsageFrame,
   now: number,
   name?: string
-): { ledger: UsageLedger; recorded: boolean } => {
+): { ledger: UsageLedger; recorded: boolean; delta?: UsageDelta } => {
   const meta = frame._meta ?? {};
   const hasBreakdown = isNumber(meta.input_tokens) || isNumber(meta.output_tokens);
   const input = isNumber(meta.input_tokens) ? meta.input_tokens : 0;
@@ -151,17 +160,28 @@ export const recordFrame = (
   if (costAmount !== null) ledger.currency = currency;
 
   prune(ledger);
-  return { ledger, recorded: true };
+  return {
+    ledger,
+    recorded: true,
+    delta: {
+      input: tokensInput,
+      output: tokensOutput,
+      cost: costDelta,
+      currency,
+      countedTurn: counted,
+      dedupKey: `${frame.used}|${tokensInput}|${tokensOutput}|${costAmount ?? ''}|${Math.trunc(now / 1000)}`,
+    },
+  };
 };
 
 const prune = (ledger: UsageLedger): void => {
-  const dayKeys = Object.keys(ledger.days).sort();
+  const dayKeys = Object.keys(ledger.days).toSorted();
   if (dayKeys.length > MAX_DAYS) {
     for (const k of dayKeys.slice(0, dayKeys.length - MAX_DAYS)) delete ledger.days[k];
   }
   const convIds = Object.keys(ledger.convs);
   if (convIds.length > MAX_CONVERSATIONS) {
-    const sorted = convIds.sort((a, b) => ledger.convs[a].updatedAt - ledger.convs[b].updatedAt);
+    const sorted = convIds.toSorted((a, b) => ledger.convs[a].updatedAt - ledger.convs[b].updatedAt);
     for (const id of sorted.slice(0, convIds.length - MAX_CONVERSATIONS)) delete ledger.convs[id];
   }
 };
@@ -205,7 +225,7 @@ export const topConversations = (
 ): Array<{ id: string; entry: ConversationUsage }> =>
   Object.entries(ledger.convs)
     .filter(([, e]) => e.total.tokens > 0 || e.total.cost > 0)
-    .sort(([, a], [, b]) => b.total.tokens - a.total.tokens || b.total.cost - a.total.cost)
+    .toSorted(([, a], [, b]) => b.total.tokens - a.total.tokens || b.total.cost - a.total.cost)
     .slice(0, limit)
     .map(([id, entry]) => ({ id, entry }));
 
@@ -270,7 +290,7 @@ export const loadLedger = (): UsageLedger => {
     return {
       ...base,
       ...parsed,
-      budget: { ...base.budget, ...(parsed.budget ?? {}) },
+      budget: { ...base.budget, ...parsed.budget },
       days: parsed.days ?? {},
       convs: parsed.convs ?? {},
       alerted: Array.isArray(parsed.alerted) ? parsed.alerted : [],

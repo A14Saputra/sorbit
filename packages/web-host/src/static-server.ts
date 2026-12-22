@@ -36,6 +36,7 @@ import { CATATAN_API, defaultCatatanVault, layaniCatatanApi } from './memori.js'
 import { layaniNotifikasiApi, NOTIFIKASI_API_PREFIX } from './notifikasi.js';
 import { layaniOtomatisasiApi, OTOMATISASI_API_PREFIX } from './otomatisasi.js';
 import { layaniRollbackApi, ROLLBACK_API_PREFIX } from './rollback.js';
+import { layaniStatistikApi, STATISTIK_API_PREFIX } from './statistik.js';
 import { layaniTugasApi, TUGAS_API_PREFIX } from './tugas.js';
 import { TIM_API_PREFIX, layaniTimApi } from './tim.js';
 
@@ -365,6 +366,19 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       // /cron-otonom-api/* — status & pengaturan auto-izin otonom khusus tugas terjadwal (wajib sudah masuk).
       if (req.url.startsWith(CRON_OTONOM_API_PREFIX)) {
         await layaniCronOtonomApi(
+          req,
+          res,
+          new URL(req.url, 'http://127.0.0.1'),
+          opts.backendPort,
+          resolvedDataDir,
+          cronAutoApproveDaemon.getStats
+        );
+        return;
+      }
+
+      // /statistik-api/* — dasbor token, batas kuota lintas perangkat, & performa agen/cron (wajib sudah masuk).
+      if (req.url.startsWith(STATISTIK_API_PREFIX)) {
+        await layaniStatistikApi(
           req,
           res,
           new URL(req.url, 'http://127.0.0.1'),
