@@ -1,9 +1,10 @@
-// Bumped to v8:
+// Bumped to v9:
 // - Exclude all private/proxied/auth paths (/brankas-api/, /berkas-api/,
-//   /notifikasi-api/, /inbox-api/, /otomatisasi-api/, /tugas-api/, /catatan-api/, /cadangan-api/, /tim-api/,
-//   /peramban, /unduh/, /login, /logout, /qr-login) from SW caching.
-// - Precache 3 lightweight Galaxy WebP wallpapers + maskable icon, support Android notificationclick & graceful update prompt.
-const CACHE_NAME = 'sorbit-webui-v8';
+//   /notifikasi-api/, /inbox-api/, /otomatisasi-api/, /tugas-api/, /catatan-api/, /cadangan-api/,
+//   /tim-api/, /rollback-api/, /cron-otonom-api/, /peramban, /unduh/, /login, /logout, /qr-login).
+// - Force cache: 'no-store' when precaching shell assets so stale index.html never enters SW cache.
+// - Drop 404/MIME-mismatched hashed script/style assets cleanly without caching them.
+const CACHE_NAME = 'sorbit-webui-v9';
 const NON_CACHEABLE_PATHS = new Set(['/qr-login', '/login', '/logout', '/peramban']);
 const NON_CACHEABLE_PREFIXES = [
   '/api/',
@@ -16,6 +17,8 @@ const NON_CACHEABLE_PREFIXES = [
   '/catatan-api/',
   '/cadangan-api/',
   '/tim-api/',
+  '/rollback-api/',
+  '/cron-otonom-api/',
   '/peramban/',
   '/unduh/',
 ];
@@ -36,7 +39,20 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then((cache) =>
+        Promise.all(
+          PRECACHE_URLS.map(async (url) => {
+            try {
+              const res = await fetch(new Request(url, { cache: 'no-store', credentials: 'same-origin' }));
+              if (res.ok) {
+                await cache.put(url, res);
+              }
+            } catch {
+              // Abaikan aset opsional bila sedang offline saat install
+            }
+          })
+        )
+      )
       .then(() => self.skipWaiting())
   );
 });
@@ -137,14 +153,12 @@ async function staleWhileRevalidate(request) {
 async function networkOnlyWithTypeGuard(request) {
   const cache = await caches.open(CACHE_NAME);
   const response = await fetch(request);
-  if (isAssetContentTypeMismatch(request, response)) {
-    // Server is probably serving the SPA fallback (index.html) for a script
-    // URL whose hash no longer exists on disk — typically a stale asset
-    // reference from a previous app version. Drop any poisoned cache entry
-    // and fail fast so the browser shows a clear error instead of trying to
-    // execute HTML as JavaScript.
+  if (response.status === 404 || isAssetContentTypeMismatch(request, response)) {
+    // Server reports a missing hashed asset (404) or served an unexpected MIME type
+    // for a stale asset reference from a previous app version. Drop any cached entry
+    // and fail fast so index.html's boot watchdog can self-heal with a fresh reload.
     await cache.delete(request);
-    return Response.error();
+    return response.status === 404 ? response : Response.error();
   }
   if (response.ok) {
     cache.put(request, response.clone());

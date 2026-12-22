@@ -28,15 +28,24 @@ function notifyInstallSubscribers(): void {
   }
 }
 
+export function isAndroidApkWebView(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const win = window as unknown as { SorbitNative?: { isNativeApk?: () => boolean } };
+    if (win.SorbitNative?.isNativeApk?.()) return true;
+    return typeof navigator !== 'undefined' && /;\s*wv\)/i.test(navigator.userAgent || '');
+  } catch {
+    return false;
+  }
+}
+
 export function isStandalonePwa(): boolean {
   if (typeof window === 'undefined') return false;
   try {
     const byMedia =
       typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
     const byIOS = typeof navigator !== 'undefined' && (navigator as { standalone?: boolean }).standalone === true;
-    // Native Android APK (System WebView) always carries "; wv)" in the userAgent.
-    const byAndroidWebView = typeof navigator !== 'undefined' && /;\s*wv\)/i.test(navigator.userAgent || '');
-    return Boolean(byMedia || byIOS || byAndroidWebView);
+    return Boolean(byMedia || byIOS || isAndroidApkWebView());
   } catch {
     return false;
   }
@@ -101,6 +110,7 @@ function tampilkanBannerUpdate(waitingWorker?: ServiceWorker | null): void {
         onClick: () => {
           Notification.remove(UPDATE_NOTICE_ID);
           if (waitingWorker) {
+            // oxlint-disable-next-line unicorn/require-post-message-target-origin
             waitingWorker.postMessage({ type: 'SKIP_WAITING' });
           }
           window.location.reload();
@@ -129,7 +139,33 @@ function isPwaRegistrationSupported(): boolean {
   return window.isSecureContext || LOCALHOST_HOSTS.has(hostname);
 }
 
+async function cleanupServiceWorkersForApk(): Promise<void> {
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((reg) => reg.unregister().catch(() => false)));
+    }
+    if (typeof caches !== 'undefined') {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => key.startsWith('sorbit-webui-'))
+          .map((key) => caches.delete(key).catch(() => false))
+      );
+    }
+  } catch {
+    // Abaikan jika WebView membatasi akses Cache API
+  }
+}
+
 export async function registerPwa(): Promise<ServiceWorkerRegistration | undefined> {
+  // Di dalam APK Android (System WebView), jangan mendaftarkan Service Worker agar tidak
+  // pernah mengunci cache index.html lama yang menyebabkan layar gelap setelah pembaruan UI.
+  if (isAndroidApkWebView()) {
+    void cleanupServiceWorkersForApk();
+    return undefined;
+  }
+
   attachInstallPromptListeners();
   if (!isPwaRegistrationSupported()) {
     return undefined;

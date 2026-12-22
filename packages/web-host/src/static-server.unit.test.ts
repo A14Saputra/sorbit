@@ -641,4 +641,49 @@ describe('static-server', () => {
     const r = await fetch(`${handle.localUrl}/brankas-api/status`);
     expect(r.status).toBe(401);
   });
+
+  it('mengembalikan 404 murni untuk /assets/* hilang dan memasang no-store pada index.html, sw.js, manifest, serta rute SPA', async () => {
+    await fs.writeFile(path.join(staticDir, 'sw.js'), 'self.addEventListener("fetch", () => {});');
+    await fs.writeFile(path.join(staticDir, 'manifest.webmanifest'), '{"name":"Sorbit"}');
+    await fs.mkdir(path.join(staticDir, 'pwa'), { recursive: true });
+    await fs.writeFile(path.join(staticDir, 'pwa', 'icon-192.png'), Buffer.alloc(64, 0x89));
+
+    const backend = await startMockBackend((_req, res) => res.end('ok'));
+    stopBackend = backend.close;
+    handle = await startStaticServer({ staticDir, backendPort: backend.port, port: 0 });
+
+    // Aset ber-hash yang sudah dihapus setelah build baru WAJIB 404 (bukan 200 text/html!)
+    const rMissing = await fetch(`${handle.localUrl}/assets/index-LAMA9999.js`);
+    expect(rMissing.status).toBe(404);
+    expect(rMissing.headers.get('content-type') || '').not.toContain('text/html');
+    expect(rMissing.headers.get('cache-control')).toContain('no-store');
+
+    // Path traversal mentah di /assets/ (via http.request agar tidak dinormalisasi oleh WHATWG URL) juga ditolak 404
+    const travStatus = await new Promise<number>((resolve, reject) => {
+      const req = http.request(
+        { hostname: '127.0.0.1', port: handle!.port, path: '/assets/%2e%2e/index.html', method: 'GET' },
+        (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        }
+      );
+      req.on('error', reject);
+      req.end();
+    });
+    expect(travStatus).toBe(404);
+
+    // Shell SPA (/, /index.html, /sw.js, /manifest.webmanifest, /chat/abc) wajib no-store
+    const shellResponses = await Promise.all(
+      ['/', '/index.html', '/sw.js', '/manifest.webmanifest', '/chat/abc'].map((p) => fetch(`${handle!.localUrl}${p}`))
+    );
+    for (const res of shellResponses) {
+      expect(res.status).toBe(200);
+      expect(res.headers.get('cache-control')).toBe('no-cache, no-store, must-revalidate');
+    }
+
+    // Ikon statis tetap disajikan normal (200) tanpa header no-store
+    const rIcon = await fetch(`${handle.localUrl}/pwa/icon-192.png`);
+    expect(rIcon.status).toBe(200);
+    expect(rIcon.headers.get('cache-control') || '').not.toContain('no-store');
+  });
 });

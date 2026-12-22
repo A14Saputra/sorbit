@@ -64,6 +64,140 @@
       } catch (e) {}
     </script>
     <div id="root"></div>
+    <script>
+      // Boot watchdog anti-layar-gelap: bila bundel JS lama gagal dimuat (404/MIME) atau #root tetap kosong,
+      // otomatis bersihkan cache Service Worker & muat ulang 1 kali agar WebView/PWA langsung pulih.
+      (function () {
+        if (location.protocol === 'file:') return;
+        var RETRY_KEY = '__sorbit_boot_retry_v1';
+        var settled = false;
+        var recovering = false;
+        var rootEl = document.getElementById('root');
+
+        function hasMounted() {
+          return Boolean(rootEl && rootEl.childElementCount > 0);
+        }
+
+        function markSettled() {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (observer) observer.disconnect();
+          try {
+            sessionStorage.removeItem(RETRY_KEY);
+          } catch (e) {}
+        }
+
+        function clearSwAndCaches() {
+          var tasks = [];
+          try {
+            if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+              tasks.push(
+                navigator.serviceWorker
+                  .getRegistrations()
+                  .then(function (regs) {
+                    return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                  })
+                  .catch(function () {})
+              );
+            }
+          } catch (e) {}
+          try {
+            if (typeof caches !== 'undefined' && caches.keys) {
+              tasks.push(
+                caches
+                  .keys()
+                  .then(function (keys) {
+                    return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+                  })
+                  .catch(function () {})
+              );
+            }
+          } catch (e) {}
+          return Promise.all(tasks);
+        }
+
+        function freshReload() {
+          try {
+            if (window.SorbitNative && typeof window.SorbitNative.forceReload === 'function') {
+              window.SorbitNative.forceReload();
+              return;
+            }
+          } catch (e) {}
+          try {
+            var u = new URL(location.href);
+            u.searchParams.set('_r', String(Date.now()));
+            location.replace(u.toString());
+          } catch (e) {
+            location.reload();
+          }
+        }
+
+        function showRecoveryCard() {
+          if (settled || hasMounted() || !rootEl) return;
+          rootEl.innerHTML =
+            '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:radial-gradient(circle at 50% 20%,#1e133b,#070b18 70%);color:#f8fafc;font-family:system-ui,-apple-system,sans-serif;text-align:center;">' +
+            '<div style="max-width:340px;padding:24px 20px;border-radius:18px;background:rgba(15,23,42,0.82);border:1px solid rgba(56,189,248,0.32);box-shadow:0 14px 36px rgba(0,0,0,0.45);">' +
+            '<h2 style="margin:0 0 8px;font-size:18px;font-weight:700;">Sorbit Butuh Disegarkan</h2>' +
+            '<p style="margin:0 0 18px;font-size:13px;line-height:1.55;color:#cbd5e1;">Versi tampilan baru tersedia atau koneksi sempat terputus. Ketuk tombol di bawah untuk memuat ulang tanpa menghapus login.</p>' +
+            '<button id="sorbit-boot-reload-btn" style="width:100%;padding:12px 16px;border-radius:12px;border:0;font-size:14px;font-weight:600;color:#fff;background:linear-gradient(135deg,#22d3ee,#8b5cf6);cursor:pointer;">Segarkan &amp; Bersihkan Cache</button>' +
+            '</div></div>';
+          var btn = document.getElementById('sorbit-boot-reload-btn');
+          if (btn) {
+            btn.addEventListener('click', function () {
+              try { sessionStorage.removeItem(RETRY_KEY); } catch (e) {}
+              clearSwAndCaches().finally(freshReload);
+            });
+          }
+        }
+
+        function triggerRecovery() {
+          if (settled || recovering || hasMounted()) return;
+          recovering = true;
+          var alreadyRetried = false;
+          try {
+            alreadyRetried = sessionStorage.getItem(RETRY_KEY) === '1';
+          } catch (e) {}
+          if (!alreadyRetried) {
+            try { sessionStorage.setItem(RETRY_KEY, '1'); } catch (e) {}
+            clearSwAndCaches().finally(freshReload);
+          } else {
+            showRecoveryCard();
+          }
+        }
+
+        var observer = null;
+        if (rootEl && typeof MutationObserver !== 'undefined') {
+          observer = new MutationObserver(function () {
+            if (hasMounted()) markSettled();
+          });
+          observer.observe(rootEl, { childList: true });
+        }
+
+        window.addEventListener(
+          'error',
+          function (ev) {
+            if (settled || hasMounted()) return;
+            var target = ev && ev.target;
+            if (target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) {
+              var src = target.src || target.href || '';
+              if (src.indexOf('/assets/') !== -1) {
+                triggerRecovery();
+              }
+            }
+          },
+          true
+        );
+
+        var timer = setTimeout(function () {
+          if (!hasMounted()) {
+            triggerRecovery();
+          } else {
+            markSettled();
+          }
+        }, 12000);
+      })();
+    </script>
     <script type="module" src="./main.tsx"></script>
   </body>
 </html>

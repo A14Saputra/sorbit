@@ -56,6 +56,21 @@ export type StaticServerOptions = {
 const MAX_CACHE_ASET = 80;
 const cacheAset = new Map<string, Buffer>();
 const EKSTENSI_KOMPRES = new Set(['.js', '.mjs', '.css', '.json', '.svg', '.map', '.html', '.txt', '.wasm']);
+// Aset statis ringan di luar /assets/ (ikon PWA, wallpaper, font) yang aman di-cache sebentar.
+// Selain ekstensi ini (/, /index.html, /sw.js, /manifest.webmanifest, dan rute SPA), wajib no-store
+// agar Android WebView & browser tidak pernah menyimpan shell HTML lama.
+const EKSTENSI_STATIS_CACHE = new Set([
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  '.gif',
+  '.ico',
+  '.svg',
+  '.woff',
+  '.woff2',
+  '.ttf',
+]);
 
 type EncodingAset = 'br' | 'gzip' | 'identity';
 
@@ -445,8 +460,9 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
           return;
         }
         const akar = path.resolve(opts.staticDir);
-        const berkas = path.resolve(akar, 'assets', relatif);
-        if (berkas.startsWith(akar + path.sep)) {
+        const akarAset = path.resolve(akar, 'assets');
+        const berkas = path.resolve(akarAset, relatif);
+        if (berkas.startsWith(akarAset + path.sep)) {
           try {
             const st = await fs.stat(berkas);
             if (!st.isFile()) throw new Error('NOT_FILE');
@@ -498,9 +514,31 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
             res.end(req.method === 'HEAD' ? undefined : badan);
             return;
           } catch {
-            // Berkas tidak ada atau tidak terbaca: biarkan serveHandler yang menjawab.
+            // Aset ber-hash yang hilang HARUS menjawab 404 murni (bukan index.html 200 text/html),
+            // supaya Android WebView / browser langsung mengenali bundel lama sudah usang.
           }
         }
+        res.writeHead(404, {
+          'content-type': 'text/plain; charset=utf-8',
+          'cache-control': 'no-cache, no-store, must-revalidate',
+        });
+        res.end(req.method === 'HEAD' ? undefined : 'Asset not found');
+        return;
+      }
+
+      // Cegah WebView & browser menyimpan cache index.html, sw.js, manifest, dan rute SPA.
+      const urlPath = (req.url.split('?')[0] || '/').toLowerCase();
+      const ekstensiPath = path.extname(urlPath);
+      const adalahShellNoStore =
+        urlPath === '/' ||
+        urlPath === '/index.html' ||
+        urlPath === '/sw.js' ||
+        urlPath === '/manifest.webmanifest' ||
+        !EKSTENSI_STATIS_CACHE.has(ekstensiPath);
+      if (adalahShellNoStore) {
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
       }
 
       // static files + SPA fallback
