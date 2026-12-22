@@ -26,6 +26,11 @@ import { promisify } from 'node:util';
 import { brotliCompress, constants as zlibConstants, gzip } from 'node:zlib';
 import { bersihkanCacheSesi, CADANGAN_API_PREFIX, layaniCadanganApi, sudahMasuk, sudahMasukHeader } from './cadangan.js';
 import { BERKAS_API_PREFIX, layaniBerkasApi } from './berkas.js';
+import {
+  CRON_OTONOM_API_PREFIX,
+  layaniCronOtonomApi,
+  mulaiDaemonCronOtonom,
+} from './cronAutoApprove.js';
 import { INBOX_API_PREFIX, layaniInboxApi } from './inbox.js';
 import { CATATAN_API, defaultCatatanVault, layaniCatatanApi } from './memori.js';
 import { layaniNotifikasiApi, NOTIFIKASI_API_PREFIX } from './notifikasi.js';
@@ -283,6 +288,11 @@ function peekWsRoute(buf: Buffer): 'backend' | 'peramban' | false | null {
 export async function startStaticServer(opts: StaticServerOptions): Promise<StaticServerHandle> {
   const port = opts.port ?? DEFAULT_PORT;
   const perambanPort = opts.perambanPort ?? PERAMBAN_PORT;
+  const resolvedDataDir = opts.dataDir || process.env.AIONUI_DATA_DIR || path.join(os.homedir(), '.aionui-web');
+  const cronAutoApproveDaemon = mulaiDaemonCronOtonom({
+    backendPort: opts.backendPort,
+    dataDir: resolvedDataDir,
+  });
   const allowRemote = opts.allowRemote === true;
   const host = allowRemote ? '0.0.0.0' : '127.0.0.1';
 
@@ -334,6 +344,19 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       // /rollback-api/* — Undo/kembalikan perubahan berkas 1-ketuk dari giliran agen (wajib sudah masuk).
       if (req.url.startsWith(ROLLBACK_API_PREFIX)) {
         await layaniRollbackApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort);
+        return;
+      }
+
+      // /cron-otonom-api/* — status & pengaturan auto-izin otonom khusus tugas terjadwal (wajib sudah masuk).
+      if (req.url.startsWith(CRON_OTONOM_API_PREFIX)) {
+        await layaniCronOtonomApi(
+          req,
+          res,
+          new URL(req.url, 'http://127.0.0.1'),
+          opts.backendPort,
+          resolvedDataDir,
+          cronAutoApproveDaemon.getStats
+        );
         return;
       }
 
@@ -581,6 +604,7 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
     lanIP,
     stop: () =>
       new Promise<void>((resolve) => {
+        cronAutoApproveDaemon.stop();
         tcp_server.close(() => {
           http_server.close(() => resolve());
         });

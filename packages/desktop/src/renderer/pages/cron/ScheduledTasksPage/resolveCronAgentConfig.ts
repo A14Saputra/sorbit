@@ -29,6 +29,58 @@ type ResolveCronAgentConfigResult = {
   agent_config: ICronAgentConfigWrite | undefined;
 };
 
+const AUTONOMOUS_MODE_PRIORITY = [
+  'yolo',
+  'bypasspermissions',
+  'bypass',
+  'agent-full-access',
+  'session',
+  'auto',
+  'accept-edits',
+];
+
+/**
+ * Memilih ID mode paling otonom (tanpa tanya) yang benar-benar didukung agen,
+ * agar tugas terjadwal untuk Hermes (`session`), Claude (`bypassPermissions`),
+ * Codex (`agent-full-access`), maupun Antigravity (`accept-edits`) tidak gagal
+ * akibat fallback hardcoded `'yolo'`.
+ */
+export function resolveBestAutonomousMode(agent?: {
+  yolo_id?: string | null;
+  available_modes?: unknown;
+  backend?: string | null;
+}): string {
+  if (agent?.yolo_id && agent.yolo_id.trim()) {
+    return agent.yolo_id.trim();
+  }
+
+  const raw = agent?.available_modes as
+    | { available_modes?: Array<{ id?: string; name?: string }> }
+    | Array<{ id?: string; name?: string }>
+    | undefined;
+  const list = Array.isArray(raw) ? raw : Array.isArray(raw?.available_modes) ? raw.available_modes : [];
+  const modes = list
+    .map((m) => ({
+      id: typeof m?.id === 'string' ? m.id.trim() : '',
+      name: typeof m?.name === 'string' ? m.name.trim() : '',
+    }))
+    .filter((m) => m.id.length > 0);
+
+  if (modes.length > 0) {
+    for (const candidate of AUTONOMOUS_MODE_PRIORITY) {
+      const hit = modes.find((m) => m.id.toLowerCase() === candidate);
+      if (hit) return hit.id;
+    }
+    const byName = modes.find((m) => /don'?t\s+ask|full\s*auto|bypass|yolo/i.test(m.name));
+    if (byName) return byName.id;
+  }
+
+  if (agent?.backend?.toLowerCase() === 'hermes') {
+    return 'session';
+  }
+  return 'yolo';
+}
+
 export function resolveCronAgentConfig(input: ResolveCronAgentConfigInput): ResolveCronAgentConfigResult {
   const {
     agentValue,

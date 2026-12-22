@@ -24,6 +24,7 @@ import { repairCronJobTimeZone } from '@renderer/pages/cron/repairCronJobTimeZon
 import { getActivityTime } from '@/renderer/utils/chat/timeline';
 import { mutate } from 'swr';
 import { getConversationRuntimeWorkspaceErrorMessage } from '@renderer/pages/conversation/utils/conversationCreateError';
+import { isElectronDesktop } from '@/renderer/utils/platform';
 import { emitter } from '@/renderer/utils/emitter';
 
 const resolveTeamId = (conversation: TChatConversation): string | undefined => {
@@ -43,6 +44,8 @@ const TaskDetailPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [editDialogVisible, setEditDialogVisible] = useState(false);
   const [runningNow, setRunningNow] = useState(false);
+  const [autoApproveEnabled, setAutoApproveEnabled] = useState(true);
+  const [autoApproveSaving, setAutoApproveSaving] = useState(false);
   const [historyBatchMode, setHistoryBatchMode] = useState(false);
   const [selectedConversationIds, setSelectedConversationIds] = useState<Set<string>>(() => new Set());
   // Synchronous re-entry guard: `setRunningNow` is async, so two rapid clicks
@@ -85,6 +88,53 @@ const TaskDetailPage: React.FC = () => {
   useEffect(() => {
     void fetchJob();
   }, [fetchJob]);
+
+  useEffect(() => {
+    if (!job_id || isElectronDesktop()) return;
+    let cancelled = false;
+    void fetch('/cron-otonom-api/status', { credentials: 'include' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { ok?: boolean; disabledJobIds?: string[] } | null) => {
+        if (cancelled || !data?.ok || !Array.isArray(data.disabledJobIds)) return;
+        setAutoApproveEnabled(!data.disabledJobIds.includes(job_id));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [job_id]);
+
+  const handleToggleAutoApprove = useCallback(
+    async (checked: boolean) => {
+      if (!job_id || autoApproveSaving) return;
+      setAutoApproveSaving(true);
+      setAutoApproveEnabled(checked);
+      try {
+        const res = await fetch('/cron-otonom-api/atur', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jobId: job_id, enabled: checked }),
+        });
+        if (!res.ok) {
+          setAutoApproveEnabled(!checked);
+          Message.warning('Pengaturan otonom belum aktif di server — jalankan restart aman dulu.');
+          return;
+        }
+        Message.success(
+          checked
+            ? 'Tugas terjadwal akan berjalan otonom & kirim pesan tanpa menunggu konfirmasi.'
+            : 'Auto-izin dimatikan untuk jadwal ini (akan menunggu konfirmasi manual).'
+        );
+      } catch {
+        setAutoApproveEnabled(!checked);
+        Message.error('Gagal menyimpan pengaturan otonom.');
+      } finally {
+        setAutoApproveSaving(false);
+      }
+    },
+    [autoApproveSaving, job_id]
+  );
 
   // Auto-refresh when the job is updated or executed
   useEffect(() => {
@@ -561,6 +611,26 @@ const TaskDetailPage: React.FC = () => {
                 </span>
               </div>
             </section>
+
+            {!isElectronDesktop() && (
+              <section className='flex flex-col gap-10px' data-testid='task-detail-auto-approve-section'>
+                <h2 className='m-0 text-13px font-medium text-t-secondary'>Kirim Otomatis (Tanpa Konfirmasi)</h2>
+                <div className='flex items-center gap-10px'>
+                  <Switch
+                    size='small'
+                    checked={autoApproveEnabled}
+                    loading={autoApproveSaving}
+                    onChange={(checked) => void handleToggleAutoApprove(checked)}
+                    data-testid='task-detail-auto-approve-switch'
+                  />
+                  <span className='min-w-0 flex-1 text-13px leading-18px text-t-secondary'>
+                    {autoApproveEnabled
+                      ? 'Aktif — izin alat saat jadwal berjalan disetujui otomatis oleh server & hasil langsung dikirim ke HP.'
+                      : 'Mati — agen akan berhenti menunggu persetujuan manual saat menjalankan alat.'}
+                  </span>
+                </div>
+              </section>
+            )}
 
             {job.metadata.agent_config?.model_id && (
               <section className='flex flex-col gap-10px'>

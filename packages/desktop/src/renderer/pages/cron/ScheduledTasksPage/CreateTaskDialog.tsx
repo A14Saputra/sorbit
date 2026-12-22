@@ -26,7 +26,7 @@ import { createCronSchedule } from '@renderer/pages/cron/cronUtils';
 import { getConversationCreateErrorMessage } from '@renderer/pages/conversation/utils/conversationCreateError';
 import { resolveAssistantAvatar } from '@renderer/utils/model/assistantAvatar';
 import { resolveAssistantName } from '@renderer/utils/model/assistantDisplay';
-import { resolveCronAgentConfig } from './resolveCronAgentConfig';
+import { resolveBestAutonomousMode, resolveCronAgentConfig } from './resolveCronAgentConfig';
 import { assistantRuntimeKey, isAionrsAssistant } from '@/common/types/agent/assistantTypes';
 
 const FormItem = Form.Item;
@@ -363,7 +363,7 @@ const CreateTaskDialog: React.FC<CreateTaskDialogProps> = ({
   const resolveAutoApproveModeFromAgentMetadata = useCallback(
     (assistant: (typeof presetAssistants)[number]): string => {
       const agent = managedAgentRuntimeCatalog.find((item) => item.id === assistant.agent_id);
-      return agent?.yolo_id || 'yolo';
+      return resolveBestAutonomousMode(agent);
     },
     [managedAgentRuntimeCatalog]
   );
