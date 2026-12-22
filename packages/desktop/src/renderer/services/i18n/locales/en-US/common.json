@@ -79,12 +79,12 @@
   "backendStartup": {
     "incompatibleRuntime": {
       "title": "This system is not supported by the bundled backend",
-      "description": "Sorbit opened, but the local AionCore backend cannot run on this Linux version. Please upgrade to a supported Linux distribution and restart Sorbit.",
+      "description": "Sorbit opened, but the local Sorbit Core backend cannot run on this Linux version. Please upgrade to a supported Linux distribution and restart Sorbit.",
       "requiredVersions": "Required runtime symbols: {{versions}}"
     },
     "incompleteInstallation": {
       "title": "Sorbit installation is incomplete",
-      "description": "This installation is missing required local resources, so AionCore cannot start. Please download and reinstall the latest Sorbit. If the issue returns after reinstalling, check whether security or antivirus software quarantined AionCore.",
+      "description": "This installation is missing required local resources, so Sorbit Core cannot start. Please download and reinstall the latest Sorbit. If the issue returns after reinstalling, check whether security or antivirus software quarantined Sorbit Core.",
       "downloadLatest": "Download latest",
       "sendDiagnostics": "Send diagnostics",
       "diagnosticsSent": "Diagnostics sent",
@@ -98,7 +98,7 @@
     },
     "dataMigration": {
       "title": "Local data migration failed",
-      "description": "Sorbit opened, but AionCore stopped while initializing local data. Reinstalling Sorbit may not fix this. Send a diagnostics report or contact support so the local database migration can be inspected.",
+      "description": "Sorbit opened, but Sorbit Core stopped while initializing local data. Reinstalling Sorbit may not fix this. Send a diagnostics report or contact support so the local database migration can be inspected.",
       "sendDiagnostics": "Send diagnostics",
       "diagnosticsSent": "Diagnostics sent",
       "diagnosticsReportSuccess": "Diagnostics report sent",
@@ -111,7 +111,7 @@
     },
     "localDataRepair": {
       "title": "Local data repair failed",
-      "description": "Sorbit opened, but AionCore stopped while preparing local startup data such as assistant or agent records. Reinstalling Sorbit may not fix this. Send a diagnostics report or contact support so the local database can be inspected.",
+      "description": "Sorbit opened, but Sorbit Core stopped while preparing local startup data such as assistant or agent records. Reinstalling Sorbit may not fix this. Send a diagnostics report or contact support so the local database can be inspected.",
       "sendDiagnostics": "Send diagnostics",
       "diagnosticsSent": "Diagnostics sent",
       "diagnosticsReportSuccess": "Diagnostics report sent",
@@ -119,7 +119,7 @@
     },
     "startupDirectory": {
       "title": "Startup directory is unavailable",
-      "description": "Sorbit opened, but AionCore could not start because the configured work or log directory is missing, unavailable, or blocked by permissions. Check that the configured directories exist and are writable, then restart Sorbit.",
+      "description": "Sorbit opened, but Sorbit Core could not start because the configured work or log directory is missing, unavailable, or blocked by permissions. Check that the configured directories exist and are writable, then restart Sorbit.",
       "sendDiagnostics": "Send diagnostics",
       "diagnosticsSent": "Diagnostics sent",
       "diagnosticsReportSuccess": "Diagnostics report sent",
@@ -153,11 +153,11 @@
     },
     "pendingSlow": {
       "title": "Starting up",
-      "description": "AionCore is starting up, please wait. If it doesn't respond after a while, you can quit and reopen the app."
+      "description": "Sorbit Core is starting up, please wait. If it doesn't respond after a while, you can quit and reopen the app."
     },
     "exited": {
       "title": "Startup didn't complete",
-      "description": "AionCore couldn't finish starting and has exited. Please restart the app; if this keeps happening, please send diagnostics.",
+      "description": "Sorbit Core couldn't finish starting and has exited. Please restart the app; if this keeps happening, please send diagnostics.",
       "sendDiagnostics": "Send diagnostics",
       "diagnosticsSent": "Diagnostics sent",
       "diagnosticsReportSuccess": "Diagnostics reported",
@@ -165,7 +165,7 @@
     },
     "portReportTimeout": {
       "title": "Startup timed out",
-      "description": "AionCore didn't finish starting within the expected time. Please restart the app; if this keeps happening, please send diagnostics.",
+      "description": "Sorbit Core didn't finish starting within the expected time. Please restart the app; if this keeps happening, please send diagnostics.",
       "sendDiagnostics": "Send diagnostics",
       "diagnosticsSent": "Diagnostics sent",
       "diagnosticsReportSuccess": "Diagnostics reported",
@@ -173,7 +173,7 @@
     },
     "startupFailed": {
       "title": "Startup failed",
-      "description": "AionCore failed to start. Please restart the app; if this keeps happening, please send diagnostics.",
+      "description": "Sorbit Core failed to start. Please restart the app; if this keeps happening, please send diagnostics.",
       "sendDiagnostics": "Send diagnostics",
       "diagnosticsSent": "Diagnostics sent",
       "diagnosticsReportSuccess": "Diagnostics reported",

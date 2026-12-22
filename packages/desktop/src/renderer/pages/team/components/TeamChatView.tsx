@@ -4,7 +4,7 @@ import type { IConversationMcpStatus, IProvider, TChatConversation, TProviderWit
 import { Message, Spin } from '@arco-design/web-react';
 import React, { Suspense, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAionrsModelSelection } from '@/renderer/pages/conversation/platforms/aionrs/useAionrsModelSelection';
+import { useSorbitCliModelSelection } from '@/renderer/pages/conversation/platforms/sorbit-cli/useSorbitCliModelSelection';
 import { isLegacyReadOnlyConversationType } from '@/renderer/pages/conversation/utils/conversationRuntime';
 import type { ITeamRunAck } from '@/common/types/team/teamTypes';
 import {
@@ -21,7 +21,7 @@ import { usePresetAssistantInfo } from '@/renderer/hooks/agent/usePresetAssistan
 import { resolveConversationBackend } from '@/renderer/pages/conversation/utils/conversationAssistantIdentity';
 
 const AcpChat = React.lazy(() => import('@/renderer/pages/conversation/platforms/acp/AcpChat'));
-const AionrsChat = React.lazy(() => import('@/renderer/pages/conversation/platforms/aionrs/AionrsChat'));
+const SorbitCliChat = React.lazy(() => import('@/renderer/pages/conversation/platforms/sorbit-cli/SorbitCliChat'));
 const LegacyReadOnlyConversation = React.lazy(
   () => import('@/renderer/pages/conversation/platforms/legacy/LegacyReadOnlyConversation')
 );
@@ -83,10 +83,10 @@ const AionrsTeamChat: React.FC<{
     [conversation.id]
   );
 
-  const modelSelection = useAionrsModelSelection({ initialModel: conversation.model, onSelectModel });
+  const modelSelection = useSorbitCliModelSelection({ initialModel: conversation.model, onSelectModel });
 
   return (
-    <AionrsChat
+    <SorbitCliChat
       conversation_id={conversation.id}
       workspace={conversation.extra.workspace}
       modelSelection={modelSelection}

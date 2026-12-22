@@ -63,8 +63,8 @@ import { Brain, Lightning, MagicHat, ReduceOne, SendOne, Shield } from '@icon-pa
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { classifyConversationBusyError } from '../conversationBusyError';
-import { useAionrsMessage } from './useAionrsMessage';
-import type { AionrsModelSelection } from './useAionrsModelSelection';
+import { useSorbitCliMessage } from './useSorbitCliMessage';
+import type { AionrsModelSelection } from './useSorbitCliModelSelection';
 
 const configErrorMessageKey = (error: unknown) => {
   const errorKind = classifyConfigSetError(error);
@@ -83,7 +83,7 @@ const toModeLabel = (value: string): string =>
 const modeOptionsFromCapabilities = (modes: string[]): AgentModeOption[] =>
   modes.map((value) => ({ value, label: toModeLabel(value) }));
 
-const useAionrsSendBoxDraft = getSendBoxDraftHook('aionrs', {
+const useSorbitCliSendBoxDraft = getSendBoxDraftHook('aionrs', {
   _type: 'aionrs',
   atPath: [],
   content: '',
@@ -94,7 +94,7 @@ const EMPTY_AT_PATH: Array<string | FileOrFolderItem> = [];
 const EMPTY_UPLOAD_FILES: string[] = [];
 
 const useSendBoxDraft = (conversation_id: string) => {
-  const { data, mutate } = useAionrsSendBoxDraft(conversation_id);
+  const { data, mutate } = useSorbitCliSendBoxDraft(conversation_id);
 
   const atPath = data?.atPath ?? EMPTY_AT_PATH;
   const uploadFile = data?.uploadFile ?? EMPTY_UPLOAD_FILES;
@@ -126,7 +126,7 @@ const useSendBoxDraft = (conversation_id: string) => {
   };
 };
 
-const AionrsSendBox: React.FC<{
+const SorbitCliSendBox: React.FC<{
   conversation_id: string;
   modelSelection: AionrsModelSelection;
   session_mode?: string;
@@ -154,7 +154,7 @@ const AionrsSendBox: React.FC<{
   const teamPermission = useTeamPermission();
   const propagateMode = teamPermission?.propagateMode;
 
-  const { thought, running, turnStartedAtMs, setActiveMsgId, setWaitingResponse, resetState } = useAionrsMessage(
+  const { thought, running, turnStartedAtMs, setActiveMsgId, setWaitingResponse, resetState } = useSorbitCliMessage(
     conversation_id,
     {
       onConfigChanged: (capabilities) => {
@@ -362,8 +362,8 @@ const AionrsSendBox: React.FC<{
   useEffect(() => {
     if (!conversation_id || !current_model?.use_model) return;
 
-    const storageKey = `aionrs_initial_message_${conversation_id}`;
-    const processedKey = `aionrs_initial_processed_${conversation_id}`;
+    const storageKey = `sorbit_cli_initial_message_${conversation_id}`;
+    const processedKey = `sorbit_cli_initial_processed_${conversation_id}`;
 
     const processInitialMessage = async () => {
       if (sessionStorage.getItem(processedKey)) return;
@@ -383,7 +383,7 @@ const AionrsSendBox: React.FC<{
           : [];
         await executeCommand({ input, files: initialRefs });
       } catch (error) {
-        console.error('[AionrsSendBox] Failed to send initial message:', error);
+        console.error('[SorbitCliSendBox] Failed to send initial message:', error);
         sessionStorage.removeItem(processedKey);
       }
     };
@@ -570,7 +570,7 @@ const AionrsSendBox: React.FC<{
         propagateMode?.(mode);
         Message.success(t('agentMode.switchSuccess'));
       } catch (error) {
-        console.error('[AionrsSendBox] Failed to switch mode via sheet:', error);
+        console.error('[SorbitCliSendBox] Failed to switch mode via sheet:', error);
         Message.error(t(configErrorMessageKey(error)));
       }
     },
@@ -799,7 +799,7 @@ const AionrsSendBox: React.FC<{
       const result = await ipcBridge.conversation.stop.invoke({ conversation_id, turn_id: turnId });
       runtimeView.markStopAcknowledged(turnId, result.runtime);
     } catch (error) {
-      console.warn('[AionrsSendBox] stop request failed', error);
+      console.warn('[SorbitCliSendBox] stop request failed', error);
       runtimeView.resetLocalGate('stop_failed');
     } finally {
       resetState();
@@ -1002,4 +1002,4 @@ const AionrsSendBox: React.FC<{
   );
 };
 
-export default AionrsSendBox;
+export default SorbitCliSendBox;

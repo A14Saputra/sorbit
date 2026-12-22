@@ -490,9 +490,10 @@ for aid, name, status, lat, ok_at, fail_at in cur.execute("""
     seen_agen.add(aid)
     st = status if status in ("online", "offline") else "unknown"
     ac = agent_counts.get(aid, {"pesan": 0, "alat": 0})
+    nama_tampil = "Sorbit CLI" if (name or "").strip().lower() == "aion cli" else (name or aid)
     agen.append({
         "id": aid,
-        "nama": name or aid,
+        "nama": nama_tampil,
         "status": st,
         "latensiMs": int(lat or 0),
         "terakhirSukses": ok_at,

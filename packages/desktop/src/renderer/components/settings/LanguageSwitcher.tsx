@@ -1,4 +1,4 @@
-import AionSelect from '@/renderer/components/base/AionSelect';
+import SorbitSelect from '@/renderer/components/base/SorbitSelect';
 import type { SelectHandle } from '@arco-design/web-react/es/Select/interface';
 import React, { useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -29,10 +29,10 @@ const LanguageSwitcher: React.FC = () => {
 
   return (
     <div className='flex items-center gap-8px'>
-      <AionSelect ref={selectRef} className='w-160px' value={i18n.language} onChange={handleLanguageChange}>
-        <AionSelect.Option value='id-ID'>Indonesia</AionSelect.Option>
-        <AionSelect.Option value='en-US'>English</AionSelect.Option>
-      </AionSelect>
+      <SorbitSelect ref={selectRef} className='w-160px' value={i18n.language} onChange={handleLanguageChange}>
+        <SorbitSelect.Option value='id-ID'>Indonesia</SorbitSelect.Option>
+        <SorbitSelect.Option value='en-US'>English</SorbitSelect.Option>
+      </SorbitSelect>
     </div>
   );
 };

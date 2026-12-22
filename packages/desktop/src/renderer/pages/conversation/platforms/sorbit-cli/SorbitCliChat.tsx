@@ -24,10 +24,10 @@ import { usePendingConfirmationsRecovery } from '@renderer/pages/conversation/Me
 import HOC from '@renderer/utils/ui/HOC';
 import React, { useMemo } from 'react';
 import type { TeamSendBoxRuntime } from '@/renderer/pages/team/components/teamSendRuntime';
-import AionrsSendBox from './AionrsSendBox';
-import type { AionrsModelSelection } from './useAionrsModelSelection';
+import SorbitCliSendBox from './SorbitCliSendBox';
+import type { AionrsModelSelection } from './useSorbitCliModelSelection';
 
-const AionrsChat: React.FC<{
+const SorbitCliChat: React.FC<{
   conversation_id: string;
   workspace: string;
   modelSelection: AionrsModelSelection;
@@ -92,7 +92,7 @@ const AionrsChat: React.FC<{
             <MessageList className='flex-1' emptySlot={emptySlot} />
           </FlexFullContainer>
           <ConversationPlanBar conversation_id={conversation_id} />
-          <AionrsSendBox
+          <SorbitCliSendBox
             conversation_id={conversation_id}
             modelSelection={modelSelection}
             session_mode={session_mode}
@@ -106,4 +106,4 @@ const AionrsChat: React.FC<{
   );
 };
 
-export default HOC.Wrapper(MessageListProvider, MessageListLoadingProvider, MessagePaginationProvider)(AionrsChat);
+export default HOC.Wrapper(MessageListProvider, MessageListLoadingProvider, MessagePaginationProvider)(SorbitCliChat);

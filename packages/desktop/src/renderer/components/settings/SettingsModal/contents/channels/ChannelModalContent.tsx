@@ -7,7 +7,7 @@
 import type { IChannelPluginStatus } from '@/common/types/channel/channel';
 import type { IProvider, TProviderWithModel } from '@/common/config/storage';
 import { channel, webui, type IWebUIStatus } from '@/common/adapter/ipcBridge';
-import AionScrollArea from '@/renderer/components/base/AionScrollArea';
+import SorbitScrollArea from '@/renderer/components/base/SorbitScrollArea';
 import { useModelProviderList } from '@/renderer/hooks/agent/useModelProviderList';
 import type { GoogleModelSelection } from '@/renderer/pages/conversation/platforms/gemini/useGoogleModelSelection';
 import { useGoogleModelSelection } from '@/renderer/pages/conversation/platforms/gemini/useGoogleModelSelection';
@@ -960,7 +960,7 @@ const ChannelModalContent: React.FC = () => {
   const otherChannelsOpen = showOtherChannels || hasEnabledSecondary;
 
   return (
-    <AionScrollArea className={isPageMode ? 'h-full' : ''}>
+    <SorbitScrollArea className={isPageMode ? 'h-full' : ''}>
       <div className='px-[4px] md:px-[24px] pb-16px'>
         <h2 className='text-18px md:text-20px font-600 text-t-primary m-0'>{t('settings.channels.title', 'Channels')}</h2>
         <div className='space-y-8px mt-8px'>
@@ -1030,7 +1030,7 @@ const ChannelModalContent: React.FC = () => {
           )}
         </div>
       </div>
-    </AionScrollArea>
+    </SorbitScrollArea>
   );
 };
 

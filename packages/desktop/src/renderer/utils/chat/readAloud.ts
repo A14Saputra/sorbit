@@ -11,7 +11,7 @@ export function stripMarkdownForSpeech(rawText: string): string {
   if (!rawText || typeof rawText !== 'string') return '';
   let text = rawText;
 
-  // Remove internal Sorbit/AionUi marker blocks
+  // Remove internal Sorbit marker blocks
   text = text.replace(/\[\[SORBIT_MEMORI\]\][\s\S]*?\[\[\/SORBIT_MEMORI\]\]/g, ' ');
   text = text.replace(/\[\[AION_FILES\]\][\s\S]*$/g, ' ');
   text = text.replace(/\[\[AION_SESSIONS\]\][\s\S]*?\[\[\/AION_SESSIONS\]\]/g, ' ');

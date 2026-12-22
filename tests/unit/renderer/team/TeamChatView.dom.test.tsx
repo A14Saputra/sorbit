@@ -21,7 +21,7 @@ vi.mock('@/renderer/pages/conversation/platforms/acp/AcpChat', () => ({
   default: (props: unknown) => acpChatMock(props),
 }));
 
-vi.mock('@/renderer/pages/conversation/platforms/aionrs/AionrsChat', () => ({
+vi.mock('@/renderer/pages/conversation/platforms/sorbit-cli/SorbitCliChat', () => ({
   __esModule: true,
   default: (props: unknown) => aionrsChatMock(props),
 }));

@@ -14,7 +14,7 @@
  * Data-testid references:
  * - AgentPillBar: data-agent-backend="aionrs"
  * - AgentModeSelector: data-testid="agent-mode-selector-aionrs"
- * - AionrsSendBox: data-testid="aionrs-sendbox"
+ * - SorbitCliSendBox: data-testid="aionrs-sendbox"
  * - FileAttachButton: data-testid="aionrs-attach-folder-btn"
  */
 
@@ -64,7 +64,7 @@ test.describe('Aionrs Chat - Basic Flow (P0)', () => {
       const keysToRemove: string[] = [];
       for (let i = 0; i < sessionStorage.length; i++) {
         const key = sessionStorage.key(i);
-        if (key && (key.startsWith('aionrs_initial_message_') || key.startsWith('aionrs_initial_processed_'))) {
+        if (key && (key.startsWith('sorbit_cli_initial_message_') || key.startsWith('sorbit_cli_initial_processed_'))) {
           keysToRemove.push(key);
         }
       }

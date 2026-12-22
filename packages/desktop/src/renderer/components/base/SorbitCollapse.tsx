@@ -11,7 +11,7 @@ import React, { useMemo, useState } from 'react';
 /**
  * 可折叠面板组件属性 / Collapsible panel component props
  */
-export interface AionCollapseProps {
+export interface SorbitCollapseProps {
   children: React.ReactNode;
   /** 额外的类名 / Additional class name */
   className?: string;
@@ -34,7 +34,7 @@ export interface AionCollapseProps {
 /**
  * 可折叠面板子项属性 / Collapsible panel item props
  */
-export interface AionCollapseItemProps {
+export interface SorbitCollapseItemProps {
   /** 唯一标识符 / Unique identifier */
   name: string;
   /** 面板标题 / Panel header */
@@ -76,8 +76,8 @@ const DefaultIcon: React.FC<{ active: boolean }> = ({ active }) => (
  * 折叠面板子项组件（仅用于类型检查和结构化）
  * Collapse item component (used for type checking and structure only)
  */
-const AionCollapseItem: React.FC<AionCollapseItemProps> = ({ children }) => <>{children}</>;
-AionCollapseItem.displayName = 'AionCollapseItem';
+const SorbitCollapseItem: React.FC<SorbitCollapseItemProps> = ({ children }) => <>{children}</>;
+SorbitCollapseItem.displayName = 'SorbitCollapseItem';
 
 /**
  * 可折叠面板组件 / Collapsible panel component
@@ -88,31 +88,31 @@ AionCollapseItem.displayName = 'AionCollapseItem';
  * @example
  * ```tsx
  * // 基本用法 / Basic usage
- * <AionCollapse defaultActiveKey={['1']}>
- *   <AionCollapse.Item name="1" header="面板1">
+ * <SorbitCollapse defaultActiveKey={['1']}>
+ *   <SorbitCollapse.Item name="1" header="面板1">
  *     内容1
- *   </AionCollapse.Item>
- *   <AionCollapse.Item name="2" header="面板2">
+ *   </SorbitCollapse.Item>
+ *   <SorbitCollapse.Item name="2" header="面板2">
  *     内容2
- *   </AionCollapse.Item>
- * </AionCollapse>
+ *   </SorbitCollapse.Item>
+ * </SorbitCollapse>
  *
  * // 手风琴模式 / Accordion mode
- * <AionCollapse accordion defaultActiveKey="1">
- *   <AionCollapse.Item name="1" header="面板1">内容1</AionCollapse.Item>
- *   <AionCollapse.Item name="2" header="面板2">内容2</AionCollapse.Item>
- * </AionCollapse>
+ * <SorbitCollapse accordion defaultActiveKey="1">
+ *   <SorbitCollapse.Item name="1" header="面板1">内容1</SorbitCollapse.Item>
+ *   <SorbitCollapse.Item name="2" header="面板2">内容2</SorbitCollapse.Item>
+ * </SorbitCollapse>
  *
  * // 自定义图标 / Custom icon
- * <AionCollapse
+ * <SorbitCollapse
  *   expandIcon={(active) => <Icon type={active ? 'up' : 'down'} />}
  *   expandIconPosition="right"
  * >
- *   <AionCollapse.Item name="1" header="面板1">内容1</AionCollapse.Item>
- * </AionCollapse>
+ *   <SorbitCollapse.Item name="1" header="面板1">内容1</SorbitCollapse.Item>
+ * </SorbitCollapse>
  * ```
  */
-const AionCollapseComponent: React.FC<AionCollapseProps> & { Item: typeof AionCollapseItem } = ({
+const SorbitCollapseComponent: React.FC<SorbitCollapseProps> & { Item: typeof SorbitCollapseItem } = ({
   children,
   className,
   defaultActiveKey,
@@ -130,8 +130,8 @@ const AionCollapseComponent: React.FC<AionCollapseProps> & { Item: typeof AionCo
 
   // 提取并过滤有效的子面板项 / Extract and filter valid child panel items
   const items = useMemo(() => {
-    return React.Children.toArray(children).filter((child): child is React.ReactElement<AionCollapseItemProps> => {
-      return React.isValidElement(child) && child.type === AionCollapseItem;
+    return React.Children.toArray(children).filter((child): child is React.ReactElement<SorbitCollapseItemProps> => {
+      return React.isValidElement(child) && child.type === SorbitCollapseItem;
     });
   }, [children]);
 
@@ -223,6 +223,6 @@ const AionCollapseComponent: React.FC<AionCollapseProps> & { Item: typeof AionCo
   );
 };
 
-AionCollapseComponent.Item = AionCollapseItem;
+SorbitCollapseComponent.Item = SorbitCollapseItem;
 
-export default AionCollapseComponent;
+export default SorbitCollapseComponent;

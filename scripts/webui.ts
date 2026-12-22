@@ -7,16 +7,16 @@
  * Pure Bun CLI — launches the WebUI (backend + static server + auth) without
  * starting Electron. Replaces the former `electron-vite dev -- --webui` flow.
  *
- * Env vars:
- *   AIONUI_PORT           : static server port (default 33000)
- *   AIONUI_HOST           : listen host; set to 0.0.0.0 to imply --remote
- *   AIONUI_ALLOW_REMOTE   : "1"/"true" to expose to LAN
- *   AIONUI_DATA_DIR       : override userData path (default Electron-compatible)
- *   AIONUI_LOG_DIR        : override log dir (default <dataDir>/logs)
- *   AIONUI_STATIC_DIR     : override static dir (default out/renderer)
- *   AIONUI_BACKEND_BIN    : absolute path to aioncore binary (else PATH lookup)
- *   AIONUI_BACKEND_BUNDLED_DIR : dir containing bundled-aioncore/<plat-arch>/binary
- *   AIONUI_OPEN_BROWSER   : "1"/"true" to force open, "0"/"false" to disable
+ * Env vars (SORBIT_* prioritas utama, kompatibel mundur dengan AIONUI_*):
+ *   SORBIT_PORT           : static server port (default 25808 prod / 25809 dev)
+ *   SORBIT_HOST           : listen host; set to 0.0.0.0 to imply --remote
+ *   SORBIT_ALLOW_REMOTE   : "1"/"true" to expose to LAN
+ *   SORBIT_DATA_DIR       : override userData path (default ~/.sorbit)
+ *   SORBIT_LOG_DIR        : override log dir (default <dataDir>/logs)
+ *   SORBIT_STATIC_DIR     : override static dir (default out/renderer)
+ *   SORBIT_BACKEND_BIN    : absolute path to backend binary (else PATH lookup)
+ *   SORBIT_BACKEND_BUNDLED_DIR : dir containing bundled backend binary
+ *   SORBIT_OPEN_BROWSER   : "1"/"true" to force open, "0"/"false" to disable
  */
 
 import { execSync } from 'child_process';
@@ -30,7 +30,7 @@ import { openBrowserUrl, shouldAutoOpenBrowser } from '../packages/web-cli/src/b
 // Aligned with packages/desktop/src/common/config/constants.ts WEBUI_DEFAULT_PORT.
 const DEFAULT_PORT = (() => {
   if (process.env.NODE_ENV === 'production') return 25808;
-  if (process.env.AIONUI_MULTI_INSTANCE === '1') return 25810;
+  if (process.env.SORBIT_MULTI_INSTANCE === '1' || process.env.AIONUI_MULTI_INSTANCE === '1') return 25810;
   return 25809;
 })();
 const BACKEND_BINARY = process.platform === 'win32' ? 'aioncore.exe' : 'aioncore';
@@ -79,15 +79,15 @@ const getFlag = (name: string): string | undefined => {
  * `bun run webui` just follows it.
  */
 function resolveBackendDataDir(): string {
-  const override = getFlag('--data-dir') ?? process.env.AIONUI_DATA_DIR;
+  const override = getFlag('--data-dir') ?? process.env.SORBIT_DATA_DIR ?? process.env.AIONUI_DATA_DIR;
   if (override && override.trim().length > 0) {
     const resolved = path.resolve(override);
     fs.mkdirSync(resolved, { recursive: true });
     return resolved;
   }
-  const suffix =
-    process.env.NODE_ENV === 'production' ? '' : process.env.AIONUI_MULTI_INSTANCE === '1' ? '-dev-2' : '-dev';
-  const dir = path.join(os.homedir(), `.aionui-web${suffix}`);
+  const isMulti = process.env.SORBIT_MULTI_INSTANCE === '1' || process.env.AIONUI_MULTI_INSTANCE === '1';
+  const suffix = process.env.NODE_ENV === 'production' ? '' : isMulti ? '-dev-2' : '-dev';
+  const dir = path.join(os.homedir(), `.sorbit${suffix}`);
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 }
@@ -100,36 +100,42 @@ function parseBoolean(v: string | undefined): boolean {
 function resolvePort(): number {
   const cli = getFlag('--port');
   if (cli && /^\d+$/.test(cli)) return Number(cli);
-  const env = process.env.AIONUI_PORT ?? process.env.PORT;
+  const env = process.env.SORBIT_PORT ?? process.env.AIONUI_PORT ?? process.env.PORT;
   if (env && /^\d+$/.test(env)) return Number(env);
   return DEFAULT_PORT;
 }
 
 function resolveAllowRemote(): boolean {
   if (has('--remote')) return true;
-  const host = process.env.AIONUI_HOST?.trim();
+  const host = (process.env.SORBIT_HOST ?? process.env.AIONUI_HOST)?.trim();
   if (host && ['0.0.0.0', '::', '::0'].includes(host)) return true;
-  return parseBoolean(process.env.AIONUI_ALLOW_REMOTE ?? process.env.AIONUI_REMOTE);
+  return parseBoolean(
+    process.env.SORBIT_ALLOW_REMOTE ??
+      process.env.SORBIT_REMOTE ??
+      process.env.AIONUI_ALLOW_REMOTE ??
+      process.env.AIONUI_REMOTE
+  );
 }
 
 function resolveStaticDir(): string {
-  if (process.env.AIONUI_STATIC_DIR) return process.env.AIONUI_STATIC_DIR;
+  const staticOverride = process.env.SORBIT_STATIC_DIR ?? process.env.AIONUI_STATIC_DIR;
+  if (staticOverride) return staticOverride;
   const candidate = path.join(repoRoot, 'out', 'renderer');
   if (fs.existsSync(path.join(candidate, 'index.html'))) return candidate;
-  throw new Error(`Renderer assets not found at ${candidate}. Run "bun run package" first, or set AIONUI_STATIC_DIR.`);
+  throw new Error(`Renderer assets not found at ${candidate}. Run "bun run package" first, or set SORBIT_STATIC_DIR.`);
 }
 
 /**
  * Rebuild renderer/main bundles before launching, so that `bun run webui` always
  * serves the latest source. Skipped when:
  *   --no-build flag           : explicit opt-out (e.g., iterating on this script)
- *   $AIONUI_NO_BUILD=1        : env-level opt-out
- *   $AIONUI_STATIC_DIR is set : caller is pointing us at a prebuilt artifact dir
+ *   $SORBIT_NO_BUILD=1        : env-level opt-out
+ *   $SORBIT_STATIC_DIR is set : caller is pointing us at a prebuilt artifact dir
  */
 function runPackageIfNeeded(): void {
   if (has('--no-build')) return;
-  if (parseBoolean(process.env.AIONUI_NO_BUILD)) return;
-  if (process.env.AIONUI_STATIC_DIR) return;
+  if (parseBoolean(process.env.SORBIT_NO_BUILD ?? process.env.AIONUI_NO_BUILD)) return;
+  if (process.env.SORBIT_STATIC_DIR ?? process.env.AIONUI_STATIC_DIR) return;
   console.log('[webui] running "bun run package" to refresh out/renderer (pass --no-build to skip)...');
   const start = Date.now();
   execSync('bun run package', { cwd: repoRoot, stdio: 'inherit' });
@@ -137,9 +143,13 @@ function runPackageIfNeeded(): void {
 }
 
 function resolveBackendBinary(): string {
-  if (process.env.AIONUI_BACKEND_BIN) return process.env.AIONUI_BACKEND_BIN;
+  const binOverride = process.env.SORBIT_BACKEND_BIN ?? process.env.AIONUI_BACKEND_BIN;
+  if (binOverride) return binOverride;
 
-  const bundledBase = process.env.AIONUI_BACKEND_BUNDLED_DIR ?? path.join(repoRoot, 'resources', 'bundled-aioncore');
+  const bundledBase =
+    process.env.SORBIT_BACKEND_BUNDLED_DIR ??
+    process.env.AIONUI_BACKEND_BUNDLED_DIR ??
+    path.join(repoRoot, 'resources', 'bundled-aioncore');
   const runtimeKey = `${process.platform}-${process.arch}`;
   const bundled = path.join(bundledBase, runtimeKey, BACKEND_BINARY);
   if (fs.existsSync(bundled)) return bundled;
@@ -219,7 +229,7 @@ async function main(): Promise<void> {
   }
   const staticDir = resolveStaticDir();
   const backendBin = resolveBackendBinary();
-  const logDir = process.env.AIONUI_LOG_DIR ?? path.join(workDir, 'logs');
+  const logDir = process.env.SORBIT_LOG_DIR ?? process.env.AIONUI_LOG_DIR ?? path.join(workDir, 'logs');
 
   console.log('[webui] work dir   :', workDir);
   console.log('[webui] static dir :', staticDir);
@@ -253,7 +263,7 @@ async function main(): Promise<void> {
   });
 
   console.log('');
-  console.log('AionUi WebUI is ready');
+  console.log('Sorbit WebUI is ready');
   console.log(`  Local  : ${handle.localUrl}`);
   if (handle.networkUrl) console.log(`  Network: ${handle.networkUrl}`);
 

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { normalizeSorbitBrandName } from '@/common/backendContract';
 import type { Assistant } from '@/common/types/agent/assistantTypes';
 
 type AssistantNameSource = Pick<Assistant, 'id' | 'name' | 'name_i18n'>;
@@ -18,5 +19,6 @@ export function resolveAssistantName(
   }
 
   const localizedName = assistant.name_i18n?.[localeKey] || assistant.name_i18n?.['en-US'];
-  return localizedName?.trim() || assistant.name?.trim() || assistant.id || fallback;
+  const rawName = localizedName?.trim() || assistant.name?.trim() || assistant.id || fallback;
+  return normalizeSorbitBrandName(rawName);
 }

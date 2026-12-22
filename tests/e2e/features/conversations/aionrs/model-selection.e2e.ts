@@ -11,7 +11,7 @@
  * - At least 2 ACP models available (filtered Google Auth)
  *
  * Data-testid references:
- * - AionrsModelSelector: data-testid="aionrs-model-selector"
+ * - SorbitCliModelSelector: data-testid="aionrs-model-selector"
  * - Model options: data-testid="aionrs-model-option-{modelId}"
  */
 
@@ -51,7 +51,7 @@ test.describe('Aionrs Chat - Model Selection (P0 + P1)', () => {
       const keysToRemove: string[] = [];
       for (let i = 0; i < sessionStorage.length; i++) {
         const key = sessionStorage.key(i);
-        if (key && (key.startsWith('aionrs_initial_message_') || key.startsWith('aionrs_initial_processed_'))) {
+        if (key && (key.startsWith('sorbit_cli_initial_message_') || key.startsWith('sorbit_cli_initial_processed_'))) {
           keysToRemove.push(key);
         }
       }

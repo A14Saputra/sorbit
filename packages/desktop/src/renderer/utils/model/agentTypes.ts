@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { normalizeSorbitBrandLogo, normalizeSorbitBrandName } from '@/common/backendContract';
 import { ipcBridge } from '@/common';
 import type { TFunction } from 'i18next';
 
@@ -169,7 +170,18 @@ export async function fetchManagedAgents(): Promise<ManagedAgent[]> {
   try {
     const agents = await ipcBridge.acpConversation.getManagedAgents.invoke();
     if (Array.isArray(agents)) {
-      return agents as ManagedAgent[];
+      return (agents as ManagedAgent[]).map((agent) => {
+        const normalizedName = agent.name ? normalizeSorbitBrandName(agent.name) : agent.name;
+        const normalizedIcon = normalizeSorbitBrandLogo(agent.icon);
+        const normalizedAvatar = normalizeSorbitBrandLogo(agent.avatar);
+        if (normalizedName === agent.name && normalizedIcon === agent.icon && normalizedAvatar === agent.avatar) {
+          return agent;
+        }
+        const next: ManagedAgent = Object.assign({}, agent, { name: normalizedName });
+        if (normalizedIcon !== undefined) next.icon = normalizedIcon;
+        if (normalizedAvatar !== undefined) next.avatar = normalizedAvatar;
+        return next;
+      });
     }
   } catch {
     // fallback to empty

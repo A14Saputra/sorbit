@@ -110,7 +110,7 @@
       "selectFolder": "Pilih Folder",
       "clearFolder": "Bersihkan",
       "model": "Model",
-      "aionrsModelRequired": "Silakan pilih model untuk Aion CLI",
+      "aionrsModelRequired": "Silakan pilih model untuk Sorbit CLI",
       "aionrsNoProvider": "Tidak ada model tersedia",
       "assistantLockedExistingConversation": "Tugas percakapan berjalan harus mempertahankan asisten aslinya. Buat tugas baru untuk memakai asisten lain.",
       "teamTaskExecutionModeLockedReason": "Tugas terjadwal tim harus tetap berjalan dalam percakapan tim pemiliknya, sehingga mode eksekusi tidak bisa diubah."

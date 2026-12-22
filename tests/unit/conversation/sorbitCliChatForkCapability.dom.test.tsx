@@ -3,7 +3,7 @@
  * Copyright 2025 AionUi (aionui.com)
  * SPDX-License-Identifier: Apache-2.0
  *
- * AionrsChat must inject the conversation detail's `fork_capability` into
+ * SorbitCliChat must inject the conversation detail's `fork_capability` into
  * ConversationContext — that context value is the only thing gating the
  * shared message fork button (see MessageText + isForkEnabled). A dropped
  * prop silently hides the fork entry point for every aionrs conversation,
@@ -30,7 +30,7 @@ vi.mock('@renderer/pages/conversation/Messages/MessageList', async () => {
   return { __esModule: true, default: Probe };
 });
 
-vi.mock('@renderer/pages/conversation/platforms/aionrs/AionrsSendBox', () => ({
+vi.mock('@renderer/pages/conversation/platforms/sorbit-cli/SorbitCliSendBox', () => ({
   __esModule: true,
   default: () => null,
 }));
@@ -68,12 +68,12 @@ vi.mock('@renderer/pages/conversation/Messages/artifacts', () => ({
   ConversationArtifactProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
 }));
 
-import AionrsChat from '@renderer/pages/conversation/platforms/aionrs/AionrsChat';
-import type { AionrsModelSelection } from '@renderer/pages/conversation/platforms/aionrs/useAionrsModelSelection';
+import SorbitCliChat from '@renderer/pages/conversation/platforms/sorbit-cli/SorbitCliChat';
+import type { AionrsModelSelection } from '@renderer/pages/conversation/platforms/sorbit-cli/useSorbitCliModelSelection';
 
 const renderChat = (forkCapability?: { at_turn: boolean }) =>
   render(
-    <AionrsChat
+    <SorbitCliChat
       conversation_id='conv-aionrs-1'
       workspace='/workspace/demo'
       modelSelection={{} as AionrsModelSelection}
@@ -83,7 +83,7 @@ const renderChat = (forkCapability?: { at_turn: boolean }) =>
 
 afterEach(cleanup);
 
-describe('AionrsChat fork capability wiring', () => {
+describe('SorbitCliChat fork capability wiring', () => {
   it('exposes the fork capability from the conversation detail to the message context', () => {
     renderChat({ at_turn: false });
     expect(screen.getByTestId('fork-capability-probe').textContent).toBe('{"at_turn":false}');

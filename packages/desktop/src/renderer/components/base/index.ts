@@ -13,37 +13,37 @@
 
 // ==================== 组件导出 / Component Exports ====================
 
-export { default as AionModal } from './AionModal';
-export { default as AionCollapse } from './AionCollapse';
-export { default as AionSelect } from './AionSelect';
-export { default as AionScrollArea } from './AionScrollArea';
-export { default as AionSteps } from './AionSteps';
-export { default as AionSearchInput } from './AionSearchInput';
-export { default as AionInlineSearchInput } from './AionInlineSearchInput';
+export { default as SorbitModal } from './SorbitModal';
+export { default as SorbitCollapse } from './SorbitCollapse';
+export { default as SorbitSelect } from './SorbitSelect';
+export { default as SorbitScrollArea } from './SorbitScrollArea';
+export { default as SorbitSteps } from './SorbitSteps';
+export { default as SorbitSearchInput } from './SorbitSearchInput';
+export { default as SorbitInlineSearchInput } from './SorbitInlineSearchInput';
 
 // ==================== 类型导出 / Type Exports ====================
 
-// AionModal 类型 / AionModal types
+// SorbitModal 类型 / SorbitModal types
 export type {
   ModalSize,
   ModalHeaderConfig,
   ModalFooterConfig,
   ModalContentStyleConfig,
-  AionModalProps,
-} from './AionModal';
-export { MODAL_SIZES } from './AionModal';
+  SorbitModalProps,
+} from './SorbitModal';
+export { MODAL_SIZES } from './SorbitModal';
 
-// AionCollapse 类型 / AionCollapse types
-export type { AionCollapseProps, AionCollapseItemProps } from './AionCollapse';
+// SorbitCollapse 类型 / SorbitCollapse types
+export type { SorbitCollapseProps, SorbitCollapseItemProps } from './SorbitCollapse';
 
-// AionSelect 类型 / AionSelect types
-export type { AionSelectProps } from './AionSelect';
+// SorbitSelect 类型 / SorbitSelect types
+export type { SorbitSelectProps } from './SorbitSelect';
 
-// AionSteps 类型 / AionSteps types
-export type { AionStepsProps } from './AionSteps';
+// SorbitSteps 类型 / SorbitSteps types
+export type { SorbitStepsProps } from './SorbitSteps';
 
-// AionSearchInput 类型 / AionSearchInput types
-export type { AionSearchInputProps } from './AionSearchInput';
+// SorbitSearchInput 类型 / SorbitSearchInput types
+export type { SorbitSearchInputProps } from './SorbitSearchInput';
 
-// AionInlineSearchInput 类型 / AionInlineSearchInput types
-export type { AionInlineSearchInputProps } from './AionInlineSearchInput';
+// SorbitInlineSearchInput 类型 / SorbitInlineSearchInput types
+export type { SorbitInlineSearchInputProps } from './SorbitInlineSearchInput';

@@ -6,8 +6,8 @@
 
 import { ipcBridge } from '@/common';
 import type { IMessageSearchItem } from '@/common/types/team/database';
-import AionModal from '@/renderer/components/base/AionModal';
-import { AionSearchInput } from '@/renderer/components/base';
+import SorbitModal from '@/renderer/components/base/SorbitModal';
+import { SorbitSearchInput } from '@/renderer/components/base';
 import { formatDateTime } from '@/renderer/services/i18n/format';
 import { usePresetAssistantInfo } from '@/renderer/hooks/agent/usePresetAssistantInfo';
 import { useAgentLogos } from '@/renderer/utils/model/agentLogo';
@@ -478,7 +478,7 @@ const ConversationSearchPopover: React.FC<ConversationSearchPopoverProps> = ({
         </button>
       )}
 
-      <AionModal
+      <SorbitModal
         visible={visible}
         onCancel={handleClose}
         footer={null}
@@ -529,7 +529,7 @@ const ConversationSearchPopover: React.FC<ConversationSearchPopoverProps> = ({
           </div>
 
           <div className='mb-14px conversation-search-modal__input-wrap'>
-            <AionSearchInput
+            <SorbitSearchInput
               className='w-full'
               autoFocus={visible}
               value={keyword}
@@ -541,7 +541,7 @@ const ConversationSearchPopover: React.FC<ConversationSearchPopoverProps> = ({
 
           <div className='flex-1 min-h-0'>{resultContent}</div>
         </div>
-      </AionModal>
+      </SorbitModal>
     </>
   );
 };

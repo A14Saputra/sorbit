@@ -55,7 +55,7 @@ test.describe('Aionrs Chat - Edge Cases (P2)', () => {
       const keysToRemove: string[] = [];
       for (let i = 0; i < sessionStorage.length; i++) {
         const key = sessionStorage.key(i);
-        if (key && (key.startsWith('aionrs_initial_message_') || key.startsWith('aionrs_initial_processed_'))) {
+        if (key && (key.startsWith('sorbit_cli_initial_message_') || key.startsWith('sorbit_cli_initial_processed_'))) {
           keysToRemove.push(key);
         }
       }

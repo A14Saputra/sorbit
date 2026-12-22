@@ -15,22 +15,22 @@ import React from 'react';
  */
 type NativeSelectProps = Omit<SelectProps, 'size'>;
 type NativeSelectSize = NonNullable<SelectProps['size']>;
-type AionSelectSize = NativeSelectSize | 'middle';
+type SorbitSelectSize = NativeSelectSize | 'middle';
 
-export interface AionSelectProps extends NativeSelectProps {
+export interface SorbitSelectProps extends NativeSelectProps {
   /** 额外的类名 / Additional class name */
   className?: string;
   /** 统一尺寸，新增 middle（32px）/ Unified size with additional "middle" (32px) */
-  size?: AionSelectSize;
+  size?: SorbitSelectSize;
 }
 
 /**
  * 基础样式类名
- * 注意：主题相关样式（背景色、边框色）在 arco-override.css 的 .aion-select 类中定义
- * Note: Theme-related styles (background, border colors) are defined in .aion-select class in arco-override.css
+ * 注意：主题相关样式（背景色、边框色）在 arco-override.css 的 .sorbit-select 类中定义
+ * Note: Theme-related styles (background, border colors) are defined in .sorbit-select class in arco-override.css
  */
 const BASE_CLASS = classNames(
-  'aion-select',
+  'sorbit-select',
   '[&_.arco-select-view]:rounded-[4px]',
   '[&_.arco-select-view]:border',
   '[&_.arco-select-view]:border-solid',
@@ -75,42 +75,42 @@ const defaultGetPopupContainer = (): HTMLElement => {
  * @example
  * ```tsx
  * // 基本用法 / Basic usage
- * <AionSelect placeholder="请选择" style={{ width: 200 }}>
- *   <AionSelect.Option value="1">选项1</AionSelect.Option>
- *   <AionSelect.Option value="2">选项2</AionSelect.Option>
- * </AionSelect>
+ * <SorbitSelect placeholder="请选择" style={{ width: 200 }}>
+ *   <SorbitSelect.Option value="1">选项1</SorbitSelect.Option>
+ *   <SorbitSelect.Option value="2">选项2</SorbitSelect.Option>
+ * </SorbitSelect>
  *
  * // 多选 / Multiple selection
- * <AionSelect mode="multiple" placeholder="请选择多个">
- *   <AionSelect.Option value="1">选项1</AionSelect.Option>
- *   <AionSelect.Option value="2">选项2</AionSelect.Option>
- * </AionSelect>
+ * <SorbitSelect mode="multiple" placeholder="请选择多个">
+ *   <SorbitSelect.Option value="1">选项1</SorbitSelect.Option>
+ *   <SorbitSelect.Option value="2">选项2</SorbitSelect.Option>
+ * </SorbitSelect>
  *
  * // 分组 / Grouped options
- * <AionSelect placeholder="请选择">
- *   <AionSelect.OptGroup label="分组1">
- *     <AionSelect.Option value="1">选项1</AionSelect.Option>
- *   </AionSelect.OptGroup>
- *   <AionSelect.OptGroup label="分组2">
- *     <AionSelect.Option value="2">选项2</AionSelect.Option>
- *   </AionSelect.OptGroup>
- * </AionSelect>
+ * <SorbitSelect placeholder="请选择">
+ *   <SorbitSelect.OptGroup label="分组1">
+ *     <SorbitSelect.Option value="1">选项1</SorbitSelect.Option>
+ *   </SorbitSelect.OptGroup>
+ *   <SorbitSelect.OptGroup label="分组2">
+ *     <SorbitSelect.Option value="2">选项2</SorbitSelect.Option>
+ *   </SorbitSelect.OptGroup>
+ * </SorbitSelect>
  * ```
  *
- * @see arco-override.css for theme-related styles (.aion-select)
+ * @see arco-override.css for theme-related styles (.sorbit-select)
  */
-const mapSizeToNative = (size?: AionSelectSize): NativeSelectSize | undefined => {
+const mapSizeToNative = (size?: SorbitSelectSize): NativeSelectSize | undefined => {
   if (!size) return undefined;
   if (size === 'middle') return 'default';
   return size;
 };
 
-type AionSelectComponent = React.ForwardRefExoticComponent<AionSelectProps & React.RefAttributes<SelectHandle>> & {
+type SorbitSelectComponent = React.ForwardRefExoticComponent<SorbitSelectProps & React.RefAttributes<SelectHandle>> & {
   Option: typeof Select.Option;
   OptGroup: typeof Select.OptGroup;
 };
 
-const InternalSelect = React.forwardRef<SelectHandle, AionSelectProps>(
+const InternalSelect = React.forwardRef<SelectHandle, SorbitSelectProps>(
   ({ className, getPopupContainer, size = 'middle', ...rest }, ref) => {
     const normalizedSize = mapSizeToNative(size);
     return (
@@ -125,12 +125,12 @@ const InternalSelect = React.forwardRef<SelectHandle, AionSelectProps>(
   }
 );
 
-const AionSelect = InternalSelect as AionSelectComponent;
+const SorbitSelect = InternalSelect as SorbitSelectComponent;
 
-AionSelect.displayName = 'AionSelect';
+SorbitSelect.displayName = 'SorbitSelect';
 
 // 导出子组件 / Export sub-components
-AionSelect.Option = Select.Option;
-AionSelect.OptGroup = Select.OptGroup;
+SorbitSelect.Option = Select.Option;
+SorbitSelect.OptGroup = Select.OptGroup;
 
-export default AionSelect;
+export default SorbitSelect;

@@ -241,6 +241,36 @@ describe('buildSpawnEnv', () => {
     expect(env.PATH).toBe(process.env.PATH); // inherits
   });
 
+  it('bridges SORBIT_* env vars to backend contract env vars when AIONUI_* is unset', () => {
+    const keys = [
+      'SORBIT_BUILTIN_ASSISTANTS_PATH',
+      'SORBIT_BUILTIN_SKILLS_PATH',
+      'SORBIT_EXTENSIONS_PATH',
+      'AIONUI_BUILTIN_ASSISTANTS_PATH',
+      'AIONUI_BUILTIN_SKILLS_PATH',
+      'AIONUI_EXTENSIONS_PATH',
+    ] as const;
+    const saved = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
+    try {
+      delete process.env.AIONUI_BUILTIN_ASSISTANTS_PATH;
+      delete process.env.AIONUI_BUILTIN_SKILLS_PATH;
+      delete process.env.AIONUI_EXTENSIONS_PATH;
+      process.env.SORBIT_BUILTIN_ASSISTANTS_PATH = '/sorbit/assistants';
+      process.env.SORBIT_BUILTIN_SKILLS_PATH = '/sorbit/skills';
+      process.env.SORBIT_EXTENSIONS_PATH = '/sorbit/extensions';
+
+      const env = buildSpawnEnv({ cacheDir: '/c', workDir: '/w', logDir: '/l' });
+      expect(env.AIONUI_BUILTIN_ASSISTANTS_PATH).toBe('/sorbit/assistants');
+      expect(env.AIONUI_BUILTIN_SKILLS_PATH).toBe('/sorbit/skills');
+      expect(env.AIONUI_EXTENSIONS_PATH).toBe('/sorbit/extensions');
+    } finally {
+      for (const k of keys) {
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+      }
+    }
+  });
+
   it('strips PREBUILDS_ONLY so agent CLIs spawned under aioncore can load their build/Release natives (#4070)', () => {
     const prev = process.env.PREBUILDS_ONLY;
     process.env.PREBUILDS_ONLY = '1';

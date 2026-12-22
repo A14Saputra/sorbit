@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { AionrsModelSelection } from './useAionrsModelSelection';
+import type { AionrsModelSelection } from './useSorbitCliModelSelection';
 import type { AcpConfigSetStatus, AcpDerivedOption } from '@/renderer/hooks/agent/useAcpConfigOptions';
 import {
   composeRuntimeSelectorLabel,
@@ -28,7 +28,7 @@ import classNames from 'classnames';
 /** Composite id for a provider+model pair, so the shared flat model list can track selection. */
 const compositeId = (providerId: string, modelName: string) => `${providerId}::${modelName}`;
 
-const AionrsModelSelector: React.FC<{
+const SorbitCliModelSelector: React.FC<{
   selection?: AionrsModelSelection;
   disabled?: boolean;
   thoughtLevel?: AcpDerivedOption | null;
@@ -181,4 +181,4 @@ const AionrsModelSelector: React.FC<{
   );
 };
 
-export default AionrsModelSelector;
+export default SorbitCliModelSelector;

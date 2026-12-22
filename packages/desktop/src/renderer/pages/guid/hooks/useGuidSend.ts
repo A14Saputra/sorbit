@@ -64,7 +64,7 @@ export type GuidSendResult = {
 };
 
 /**
- * Hook that manages the send logic for ACP and Aion CLI conversations.
+ * Hook that manages the send logic for ACP and Sorbit CLI conversations.
  */
 export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
   const {
@@ -219,12 +219,12 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
             input,
             files: files.length > 0 ? files : undefined,
           };
-          sessionStorage.setItem(`aionrs_initial_message_${conversation.id}`, JSON.stringify(initialMessage));
+          sessionStorage.setItem(`sorbit_cli_initial_message_${conversation.id}`, JSON.stringify(initialMessage));
         }
 
         await navigate(`/conversation/${conversation.id}`);
       } catch (error: unknown) {
-        console.error('Failed to create Aion CLI conversation:', error);
+        console.error('Failed to create Sorbit CLI conversation:', error);
         throw error;
       }
       return;

@@ -23,7 +23,7 @@ type TokenUsage = {
   output_tokens?: number;
 };
 
-export const useAionrsMessage = (
+export const useSorbitCliMessage = (
   conversation_id: string,
   options?: {
     onError?: (message: IResponseMessage) => void;

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { normalizeSorbitBrandLogo } from '@/common/backendContract';
 import { resolveBackendAssetUrl } from '@/renderer/utils/platform';
 
 export type AssistantAvatar =
@@ -12,7 +13,7 @@ export type AssistantAvatar =
   | { kind: 'fallback' };
 
 export function isBackendRelativeAssetPath(value: string): boolean {
-  return value.startsWith('/api/') || value.startsWith('/assets/');
+  return value.startsWith('/api/') || value.startsWith('/assets/') || value.startsWith('/pwa/');
 }
 
 export function isLikelyLocalFilePath(value: string): boolean {
@@ -25,7 +26,7 @@ export function isLikelyLocalFilePath(value: string): boolean {
 }
 
 export function resolveAssistantAvatar(avatar: string | undefined): AssistantAvatar {
-  const value = avatar?.trim();
+  const value = normalizeSorbitBrandLogo(avatar)?.trim();
   if (!value) return { kind: 'fallback' };
 
   if (isLikelyLocalFilePath(value)) {

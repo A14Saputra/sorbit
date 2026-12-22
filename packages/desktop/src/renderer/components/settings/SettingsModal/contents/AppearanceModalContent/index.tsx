@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Down } from '@icon-park/react';
 import ScaleControl from '@/renderer/components/settings/ScaleControl';
 import CssThemeSettings from '@renderer/pages/settings/AppearanceSettings/CssThemeSettings';
-import AionScrollArea from '@/renderer/components/base/AionScrollArea';
+import SorbitScrollArea from '@/renderer/components/base/SorbitScrollArea';
 import { FONT_SIZE_KEYS, FONT_SIZE_SPECS, FONT_SIZE_STEP, type FontSizeKey } from '@/common/config/fontSizes';
 import { useThemeContext } from '@renderer/hooks/context/ThemeContext';
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
@@ -60,7 +60,7 @@ const AppearanceModalContent: React.FC = () => {
 
   return (
     <div className='flex flex-col h-full w-full'>
-      <AionScrollArea className='flex-1 min-h-0 pb-16px' disableOverflow={isPageMode}>
+      <SorbitScrollArea className='flex-1 min-h-0 pb-16px' disableOverflow={isPageMode}>
         <div className='space-y-14px'>
           {/* 1. Preset Tema Galaxy Sorbit — paling atas */}
           <div className='px-16px md:px-24px lg:px-28px py-14px md:py-16px bg-2 rd-16px'>
@@ -141,7 +141,7 @@ const AppearanceModalContent: React.FC = () => {
             </div>
           )}
         </div>
-      </AionScrollArea>
+      </SorbitScrollArea>
     </div>
   );
 };

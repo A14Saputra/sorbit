@@ -429,7 +429,8 @@ const EMOJI_CATEGORIES = {
 
 type CategoryKey = keyof typeof EMOJI_CATEGORIES;
 
-const RECENT_EMOJIS_KEY = 'aionui.emoji.recent';
+const RECENT_EMOJIS_KEY = 'sorbit.emoji.recent';
+const LEGACY_RECENT_EMOJIS_KEY = 'aionui.emoji.recent';
 const MAX_RECENT_EMOJIS = 24;
 
 // Arco Design Popover position types
@@ -459,10 +460,10 @@ const EmojiPicker: React.FC<EmojiPickerProps> = ({
   const [activeCategory, setActiveCategory] = useState<CategoryKey>('smileys');
   const [activeTab, setActiveTab] = useState<'emoji' | 'builtin'>('emoji');
 
-  // Load recent emojis from localStorage
+  // Load recent emojis from localStorage (with one-time legacy key fallback)
   const recentEmojis = useMemo(() => {
     try {
-      const stored = localStorage.getItem(RECENT_EMOJIS_KEY);
+      const stored = localStorage.getItem(RECENT_EMOJIS_KEY) ?? localStorage.getItem(LEGACY_RECENT_EMOJIS_KEY);
       return stored ? JSON.parse(stored) : [];
     } catch {
       return [];

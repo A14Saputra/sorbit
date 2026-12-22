@@ -7,7 +7,7 @@ protocols:
   - name: Sorbit Protocol
     schemes:
       - sorbit
-      - aionui
+      - sorbit
 
 asar:
   smartUnpack: true
@@ -170,8 +170,8 @@ linux:
   icon: resources/app.png
   artifactName: ${productName}-${version}-${os}-${arch}.${ext}
   category: Utility
-  maintainer: aionui
-  vendor: aionui
+  maintainer: sorbit
+  vendor: sorbit
   synopsis: ${description}
   description: ${description}
   desktop:
@@ -180,7 +180,7 @@ linux:
       Comment: ${description}
       Icon: Sorbit
       Categories: Office;Utility;
-      MimeType: x-scheme-handler/aionui;
+      MimeType: x-scheme-handler/sorbit;
 
 npmRebuild: false
 buildDependenciesFromSource: false

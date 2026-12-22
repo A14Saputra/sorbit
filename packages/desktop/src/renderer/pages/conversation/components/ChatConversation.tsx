@@ -29,9 +29,9 @@ import AcpRuntimeRestartButton from '@/renderer/components/agent/AcpRuntimeResta
 import { getConversationOrNull } from '@/renderer/pages/conversation/utils/conversationCache';
 import { getConversationCreateErrorMessage } from '@/renderer/pages/conversation/utils/conversationCreateError';
 import GoogleModelSelector from '../platforms/gemini/GoogleModelSelector';
-import AionrsChat from '../platforms/aionrs/AionrsChat';
-import AionrsModelSelector from '../platforms/aionrs/AionrsModelSelector';
-import { useAionrsModelSelection } from '../platforms/aionrs/useAionrsModelSelection';
+import SorbitCliChat from '../platforms/sorbit-cli/SorbitCliChat';
+import SorbitCliModelSelector from '../platforms/sorbit-cli/SorbitCliModelSelector';
+import { useSorbitCliModelSelection } from '../platforms/sorbit-cli/useSorbitCliModelSelection';
 import { useConversationRuntimeView } from '../runtime/useConversationRuntimeView';
 import { isLegacyReadOnlyConversationType } from '../utils/conversationRuntime';
 import { resolveConversationBackend } from '../utils/conversationAssistantIdentity';
@@ -168,7 +168,7 @@ const AionrsConversationPanel: React.FC<{ conversation: AionrsConversation; slid
     [conversation.id, runtimeView]
   );
 
-  const modelSelection = useAionrsModelSelection({
+  const modelSelection = useSorbitCliModelSelection({
     initialModel: conversation.model,
     onSelectModel,
   });
@@ -210,7 +210,7 @@ const AionrsConversationPanel: React.FC<{ conversation: AionrsConversation; slid
       <div className='flex items-center gap-8px'>
         <CronJobManager conversation_id={conversation.id} cron_job_id={cronJobId} />
         {!isMobile && (
-          <AionrsModelSelector
+          <SorbitCliModelSelector
             selection={modelSelection}
             thoughtLevel={runtimeConfig.thoughtLevel}
             setStatus={runtimeConfig.setStatus}
@@ -245,7 +245,7 @@ const AionrsConversationPanel: React.FC<{ conversation: AionrsConversation; slid
 
   return (
     <ChatLayout {...chatLayoutProps} conversation_id={conversation.id}>
-      <AionrsChat
+      <SorbitCliChat
         conversation_id={conversation.id}
         workspace={conversation.extra.workspace}
         emptySlot={emptySlot}

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import AionModal from '@renderer/components/base/AionModal';
+import SorbitModal from '@renderer/components/base/SorbitModal';
 import { openExternalUrl } from '@/renderer/utils/platform';
 import { Button } from '@arco-design/web-react';
 import { Down } from '@icon-park/react';
@@ -18,7 +18,7 @@ export const OPEN_MIGRATION_DIALOG_EVENT = 'sorbit-open-migration-dialog';
 
 // Official website users are guided to for the Sorbit Pro download. Kept as a
 // module constant (not i18n) — it is a URL, not translatable copy.
-const SORBIT_WEBSITE_URL = 'https://www.aionui.com/';
+const SORBIT_WEBSITE_URL = 'https://github.com/A14Saputra/sorbit/releases';
 
 // localStorage flag remembering that the migration invite already auto-opened
 // once on this machine. First launch of the discontinued build pops the card
@@ -103,7 +103,7 @@ const UpdateMigrationDialog: React.FC = () => {
   };
 
   return (
-    <AionModal
+    <SorbitModal
       variant='standard'
       visible={visible}
       onCancel={close}
@@ -192,7 +192,7 @@ const UpdateMigrationDialog: React.FC = () => {
           </div>
         )}
       </div>
-    </AionModal>
+    </SorbitModal>
   );
 };
 

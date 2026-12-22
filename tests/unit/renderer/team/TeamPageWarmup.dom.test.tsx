@@ -173,7 +173,7 @@ vi.mock('@/renderer/hooks/agent/useAcpConfigOptions', async () => {
   return { ...actual, revalidateAcpConfigOptions: revalidateConfigOptionsMock };
 });
 
-vi.mock('@/renderer/pages/conversation/platforms/aionrs/AionrsModelSelector', () => ({
+vi.mock('@/renderer/pages/conversation/platforms/sorbit-cli/SorbitCliModelSelector', () => ({
   __esModule: true,
   default: () => <div data-testid='mock-aionrs-model-selector' />,
 }));

@@ -19,8 +19,8 @@ import { useTeamPendingPermissions } from './hooks/useTeamPendingPermissions';
 import { buildTeamRetryStartHandler } from './components/teamSendRuntime';
 import AcpModelSelector, { type AcpWarmupStatus } from '@/renderer/components/agent/AcpModelSelector';
 import AcpRuntimeRestartButton, { useAcpRuntimeRestart } from '@/renderer/components/agent/AcpRuntimeRestartButton';
-import AionrsModelSelector from '@/renderer/pages/conversation/platforms/aionrs/AionrsModelSelector';
-import { useAionrsModelSelection } from '@/renderer/pages/conversation/platforms/aionrs/useAionrsModelSelection';
+import SorbitCliModelSelector from '@/renderer/pages/conversation/platforms/sorbit-cli/SorbitCliModelSelector';
+import { useSorbitCliModelSelection } from '@/renderer/pages/conversation/platforms/sorbit-cli/useSorbitCliModelSelection';
 import { CronJobManager } from '@/renderer/pages/cron';
 import { resolveCronJobId } from '@/renderer/pages/cron/cronUtils';
 import TeamTabs from './components/TeamTabs';
@@ -88,7 +88,7 @@ const AionrsHeaderModelSelector: React.FC<{ conversation_id: string; initialMode
     },
     [conversation_id]
   );
-  const modelSelection = useAionrsModelSelection({ initialModel, onSelectModel });
+  const modelSelection = useSorbitCliModelSelection({ initialModel, onSelectModel });
   const runtimeConfig = useAcpConfigOptions({
     conversation_id,
     prepareSetRuntime: teamPermission?.warmupSession,
@@ -109,7 +109,7 @@ const AionrsHeaderModelSelector: React.FC<{ conversation_id: string; initialMode
     [runtimeConfig, t]
   );
   return (
-    <AionrsModelSelector
+    <SorbitCliModelSelector
       selection={modelSelection}
       disabled={runtimeConfig.isConfigOptionBlocked?.('model') ?? false}
       thoughtLevel={runtimeConfig.thoughtLevel}

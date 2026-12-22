@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
-export const WORKSPACE_EXPANSION_STORAGE_KEY = 'aionui_workspace_expansion';
+export const WORKSPACE_EXPANSION_STORAGE_KEY = 'sorbit_workspace_expansion';
+const LEGACY_WORKSPACE_EXPANSION_STORAGE_KEY = 'aionui_workspace_expansion';
 export const WORKSPACE_EXPANSION_EVENT = 'sorbit:workspace-expansion-changed';
 
 type WorkspaceExpansionChangeDetail = {
@@ -13,7 +14,9 @@ export const readExpandedWorkspaces = (): string[] => {
   }
 
   try {
-    const stored = localStorage.getItem(WORKSPACE_EXPANSION_STORAGE_KEY);
+    const stored =
+      localStorage.getItem(WORKSPACE_EXPANSION_STORAGE_KEY) ??
+      localStorage.getItem(LEGACY_WORKSPACE_EXPANSION_STORAGE_KEY);
     if (!stored) {
       return [];
     }

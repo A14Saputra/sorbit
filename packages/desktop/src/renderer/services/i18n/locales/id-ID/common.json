@@ -79,12 +79,12 @@
   "backendStartup": {
     "incompatibleRuntime": {
       "title": "Sistem ini tidak didukung oleh backend bawaan",
-      "description": "Sorbit terbuka, tetapi backend AionCore lokal tidak dapat berjalan di versi Linux ini. Silakan tingkatkan ke distribusi Linux yang didukung, lalu mulai ulang Sorbit.",
+      "description": "Sorbit terbuka, tetapi mesin Sorbit lokal tidak dapat berjalan di versi Linux ini. Silakan tingkatkan ke distribusi Linux yang didukung, lalu mulai ulang Sorbit.",
       "requiredVersions": "Simbol runtime yang diperlukan: {{versions}}"
     },
     "incompleteInstallation": {
       "title": "Instalasi Sorbit tidak lengkap",
-      "description": "Instalasi ini tidak memiliki sumber daya lokal yang diperlukan, sehingga AionCore tidak dapat start. Silakan unduh dan instal ulang Sorbit versi terbaru. Jika masalah kembali setelah instal ulang, periksa apakah perangkat lunak keamanan atau antivirus mengkarantina AionCore.",
+      "description": "Instalasi ini tidak memiliki sumber daya lokal yang diperlukan, sehingga mesin Sorbit tidak dapat start. Silakan unduh dan instal ulang Sorbit versi terbaru. Jika masalah kembali setelah instal ulang, periksa apakah perangkat lunak keamanan atau antivirus mengkarantina mesin Sorbit.",
       "downloadLatest": "Unduh versi terbaru",
       "sendDiagnostics": "Kirim laporan diagnostik",
       "diagnosticsSent": "Laporan diagnostik terkirim",
@@ -98,7 +98,7 @@
     },
     "dataMigration": {
       "title": "Migrasi data lokal gagal",
-      "description": "Sorbit terbuka, tetapi AionCore berhenti saat menginisialisasi data lokal. Menginstal ulang Sorbit mungkin tidak memperbaiki ini. Kirim laporan diagnostik atau hubungi dukungan agar migrasi basis data lokal dapat diperiksa.",
+      "description": "Sorbit terbuka, tetapi mesin Sorbit berhenti saat menginisialisasi data lokal. Menginstal ulang Sorbit mungkin tidak memperbaiki ini. Kirim laporan diagnostik atau hubungi dukungan agar migrasi basis data lokal dapat diperiksa.",
       "sendDiagnostics": "Kirim laporan diagnostik",
       "diagnosticsSent": "Laporan diagnostik terkirim",
       "diagnosticsReportSuccess": "Laporan diagnostik berhasil dikirim",
@@ -111,7 +111,7 @@
     },
     "localDataRepair": {
       "title": "Perbaikan data lokal gagal",
-      "description": "Sorbit terbuka, tetapi AionCore berhenti saat menyiapkan data start lokal seperti catatan asisten atau agen. Menginstal ulang Sorbit mungkin tidak memperbaiki ini. Kirim laporan diagnostik atau hubungi dukungan agar basis data lokal dapat diperiksa.",
+      "description": "Sorbit terbuka, tetapi mesin Sorbit berhenti saat menyiapkan data start lokal seperti catatan asisten atau agen. Menginstal ulang Sorbit mungkin tidak memperbaiki ini. Kirim laporan diagnostik atau hubungi dukungan agar basis data lokal dapat diperiksa.",
       "sendDiagnostics": "Kirim laporan diagnostik",
       "diagnosticsSent": "Laporan diagnostik terkirim",
       "diagnosticsReportSuccess": "Laporan diagnostik berhasil dikirim",
@@ -119,7 +119,7 @@
     },
     "startupDirectory": {
       "title": "Direktori start tidak tersedia",
-      "description": "Sorbit terbuka, tetapi AionCore tidak dapat start karena direktori kerja atau log yang dikonfigurasi tidak ada, tidak tersedia, atau diblokir oleh izin. Periksa bahwa direktori yang dikonfigurasi ada dan dapat ditulis, lalu mulai ulang Sorbit.",
+      "description": "Sorbit terbuka, tetapi mesin Sorbit tidak dapat start karena direktori kerja atau log yang dikonfigurasi tidak ada, tidak tersedia, atau diblokir oleh izin. Periksa bahwa direktori yang dikonfigurasi ada dan dapat ditulis, lalu mulai ulang Sorbit.",
       "sendDiagnostics": "Kirim laporan diagnostik",
       "diagnosticsSent": "Laporan diagnostik terkirim",
       "diagnosticsReportSuccess": "Laporan diagnostik berhasil dikirim",
@@ -153,11 +153,11 @@
     },
     "pendingSlow": {
       "title": "Sedang start",
-      "description": "AionCore sedang start, mohon tunggu. Jika tidak merespons setelah beberapa saat, Anda dapat keluar dan membuka kembali aplikasi."
+      "description": "mesin Sorbit sedang start, mohon tunggu. Jika tidak merespons setelah beberapa saat, Anda dapat keluar dan membuka kembali aplikasi."
     },
     "exited": {
       "title": "Start tidak selesai",
-      "description": "AionCore tidak dapat menyelesaikan start dan telah keluar. Silakan mulai ulang aplikasi; jika ini terus terjadi, silakan kirim diagnostik.",
+      "description": "mesin Sorbit tidak dapat menyelesaikan start dan telah keluar. Silakan mulai ulang aplikasi; jika ini terus terjadi, silakan kirim diagnostik.",
       "sendDiagnostics": "Kirim laporan diagnostik",
       "diagnosticsSent": "Laporan diagnostik terkirim",
       "diagnosticsReportSuccess": "Diagnostik dilaporkan",
@@ -165,7 +165,7 @@
     },
     "portReportTimeout": {
       "title": "Start kehabisan waktu",
-      "description": "AionCore tidak menyelesaikan start dalam waktu yang diharapkan. Silakan mulai ulang aplikasi; jika ini terus terjadi, silakan kirim diagnostik.",
+      "description": "mesin Sorbit tidak menyelesaikan start dalam waktu yang diharapkan. Silakan mulai ulang aplikasi; jika ini terus terjadi, silakan kirim diagnostik.",
       "sendDiagnostics": "Kirim laporan diagnostik",
       "diagnosticsSent": "Laporan diagnostik terkirim",
       "diagnosticsReportSuccess": "Diagnostik dilaporkan",
@@ -173,7 +173,7 @@
     },
     "startupFailed": {
       "title": "Start gagal",
-      "description": "AionCore gagal start. Silakan mulai ulang aplikasi; jika ini terus terjadi, silakan kirim diagnostik.",
+      "description": "mesin Sorbit gagal start. Silakan mulai ulang aplikasi; jika ini terus terjadi, silakan kirim diagnostik.",
       "sendDiagnostics": "Kirim laporan diagnostik",
       "diagnosticsSent": "Laporan diagnostik terkirim",
       "diagnosticsReportSuccess": "Diagnostik dilaporkan",

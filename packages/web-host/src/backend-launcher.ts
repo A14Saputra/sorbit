@@ -194,7 +194,7 @@ export class BackendStartupCancelledError extends Error {
 }
 
 export function buildSpawnArgs(config: SpawnConfig): string[] {
-  const logLevel = process.env.AIONUI_LOG_LEVEL || (config.isPackaged ? 'info' : 'debug');
+  const logLevel = process.env.SORBIT_LOG_LEVEL || process.env.AIONUI_LOG_LEVEL || (config.isPackaged ? 'info' : 'debug');
   const args = [
     '--port',
     String(config.port),
@@ -207,7 +207,9 @@ export function buildSpawnArgs(config: SpawnConfig): string[] {
     config.appVersion,
   ];
   if (config.isPackaged) args.push('--managed-resources-mode', 'bundled');
-  if (!config.isPackaged && process.env.AIONUI_DUMP_PROMPTS === '1') args.push('--dump-prompts');
+  if (!config.isPackaged && (process.env.SORBIT_DUMP_PROMPTS === '1' || process.env.AIONUI_DUMP_PROMPTS === '1')) {
+    args.push('--dump-prompts');
+  }
   if (config.logDir) args.push('--log-dir', config.logDir);
   if (config.workDir) args.push('--work-dir', config.workDir);
   if (config.local) args.push('--local');
@@ -228,9 +230,26 @@ export function buildSpawnEnv(dirs?: BackendDirConfig): NodeJS.ProcessEnv {
   // build/Release only, and node-gyp-build skips that directory for any
   // non-empty value, aborting the agent before the ACP handshake (#4070).
   const { PREBUILDS_ONLY: _prebuildsOnly, ...parentEnv } = process.env;
-  if (!dirs) return parentEnv;
+  // Terjemahkan konfigurasi SORBIT_* ke kontrak env biner backend secara transparan.
+  const bridgedEnv: NodeJS.ProcessEnv = { ...parentEnv };
+  const envBridgePairs: ReadonlyArray<readonly [string, string]> = [
+    ['SORBIT_BUILTIN_ASSISTANTS_PATH', 'AIONUI_BUILTIN_ASSISTANTS_PATH'],
+    ['SORBIT_BUILTIN_SKILLS_PATH', 'AIONUI_BUILTIN_SKILLS_PATH'],
+    ['SORBIT_EXTENSIONS_PATH', 'AIONUI_EXTENSIONS_PATH'],
+    ['SORBIT_DATA_DIR', 'AIONUI_DATA_DIR'],
+    ['SORBIT_LOG_DIR', 'AIONUI_LOG_DIR'],
+    ['SORBIT_WORK_DIR', 'AIONUI_WORK_DIR'],
+    ['SORBIT_CACHE_DIR', 'AIONUI_CACHE_DIR'],
+    ['SORBIT_LOG_LEVEL', 'AIONUI_LOG_LEVEL'],
+  ];
+  for (const [sorbitKey, backendKey] of envBridgePairs) {
+    if (bridgedEnv[sorbitKey] && !bridgedEnv[backendKey]) {
+      bridgedEnv[backendKey] = bridgedEnv[sorbitKey];
+    }
+  }
+  if (!dirs) return bridgedEnv;
   return {
-    ...parentEnv,
+    ...bridgedEnv,
     AIONUI_CACHE_DIR: dirs.cacheDir,
     AIONUI_WORK_DIR: dirs.workDir,
     AIONUI_LOG_DIR: dirs.logDir,

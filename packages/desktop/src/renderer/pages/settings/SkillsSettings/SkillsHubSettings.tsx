@@ -1,3 +1,4 @@
+import { normalizeSorbitBrandName, normalizeSorbitSkillLabel } from '@/common/backendContract';
 import { ipcBridge } from '@/common';
 import type { Assistant } from '@/common/types/agent/assistantTypes';
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
@@ -11,7 +12,7 @@ import SkillUsedByStack, { getAssistantsUsingSkill } from './SkillUsedByStack';
 import SettingsPageWrapper from '../components/SettingsPageWrapper';
 import SettingsPageHeader from '../components/SettingsPageHeader';
 import TalkToButlerButton from '@/renderer/components/base/TalkToButlerButton';
-import { AionSearchInput } from '@/renderer/components/base';
+import { SorbitSearchInput } from '@/renderer/components/base';
 import { formatDateTime } from '@/renderer/services/i18n/format';
 import { buildSkillImportNotice, getSkillImportErrorMessage } from './skillImportMessages';
 
@@ -672,15 +673,20 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
             <div
               className={`w-40px h-40px rd-10px flex items-center justify-center font-bold text-16px shadow-sm text-transform-uppercase ${getAvatarColorClass(skill.name)}`}
             >
-              {skill.name.charAt(0).toUpperCase()}
+              {normalizeSorbitSkillLabel(skill.name).charAt(0).toUpperCase()}
             </div>
           )}
         </div>
         <div className='flex-1 min-w-0 flex flex-col justify-center gap-4px'>
-          <h3 className='text-14px font-semibold text-t-primary/90 truncate m-0'>{skill.name}</h3>
+          <h3 className='text-14px font-semibold text-t-primary/90 truncate m-0'>
+            {normalizeSorbitSkillLabel(skill.name)}
+          </h3>
           {skill.description && (
-            <p className='text-13px text-t-secondary leading-relaxed line-clamp-2 m-0' title={skill.description}>
-              {skill.description}
+            <p
+              className='text-13px text-t-secondary leading-relaxed line-clamp-2 m-0'
+              title={normalizeSorbitBrandName(skill.description)}
+            >
+              {normalizeSorbitBrandName(skill.description)}
             </p>
           )}
         </div>
@@ -692,7 +698,7 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
   };
 
   const searchBox = (testId: string) => (
-    <AionSearchInput
+    <SorbitSearchInput
       className='shrink-0 w-[200px] hidden md:flex'
       data-testid={testId}
       placeholder={t('settings.skillsHub.searchPlaceholder', { defaultValue: 'Search skills...' })}
@@ -856,15 +862,20 @@ const SkillsHubSettings: React.FC<SkillsHubSettingsProps> = ({ withWrapper = tru
                 <div
                   className={`w-40px h-40px rd-10px flex items-center justify-center font-bold text-16px shadow-sm text-transform-uppercase ${getAvatarColorClass(skill.name)}`}
                 >
-                  {skill.name.charAt(0).toUpperCase()}
+                  {normalizeSorbitSkillLabel(skill.name).charAt(0).toUpperCase()}
                 </div>
               </div>
 
               <div className='flex-1 min-w-0 flex flex-col justify-center gap-4px'>
-                <h3 className='text-14px font-semibold text-t-primary/90 truncate m-0'>{skill.name}</h3>
+                <h3 className='text-14px font-semibold text-t-primary/90 truncate m-0'>
+                  {normalizeSorbitSkillLabel(skill.name)}
+                </h3>
                 {skill.description && (
-                  <p className='text-13px text-t-secondary leading-relaxed line-clamp-2 m-0' title={skill.description}>
-                    {skill.description}
+                  <p
+                    className='text-13px text-t-secondary leading-relaxed line-clamp-2 m-0'
+                    title={normalizeSorbitBrandName(skill.description)}
+                  >
+                    {normalizeSorbitBrandName(skill.description)}
                   </p>
                 )}
               </div>

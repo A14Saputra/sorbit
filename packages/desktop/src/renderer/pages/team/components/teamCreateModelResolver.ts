@@ -12,7 +12,7 @@ import { assistantRuntimeKey, type AssistantDetail } from '@/common/types/agent/
  *
  * Backend `service.rs` consumes `input.model` verbatim with no default, so an
  * empty or backend-name-only value (e.g. "gemini") ends up persisted as
- * `use_model: null`. Downstream, GeminiSendBox / AionrsSendBox gate the
+ * `use_model: null`. Downstream, GeminiSendBox / SorbitCliSendBox gate the
  * textarea on `current_model?.useModel` and render disabled. See mnemo #297.
  *
  * This resolver reads assistant-owned defaults first and then falls back to

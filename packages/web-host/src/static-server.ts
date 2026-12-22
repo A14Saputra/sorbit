@@ -304,7 +304,8 @@ function peekWsRoute(buf: Buffer): 'backend' | 'peramban' | false | null {
 export async function startStaticServer(opts: StaticServerOptions): Promise<StaticServerHandle> {
   const port = opts.port ?? DEFAULT_PORT;
   const perambanPort = opts.perambanPort ?? PERAMBAN_PORT;
-  const resolvedDataDir = opts.dataDir || process.env.AIONUI_DATA_DIR || path.join(os.homedir(), '.aionui-web');
+  const resolvedDataDir =
+    opts.dataDir || process.env.SORBIT_DATA_DIR || process.env.AIONUI_DATA_DIR || path.join(os.homedir(), '.sorbit');
   const cronAutoApproveDaemon = mulaiDaemonCronOtonom({
     backendPort: opts.backendPort,
     dataDir: resolvedDataDir,
@@ -334,6 +335,23 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       if (req.url === '/logout' || req.url.startsWith('/logout?') || req.url.startsWith('/api/auth/logout')) {
         bersihkanCacheSesi();
       }
+      // Alihkan permintaan ikon merek lama ke ikon resmi Sorbit agar 0% logo lama tampil.
+      if (req.url === '/api/assets/logos/brand/aion.svg' || req.url.startsWith('/api/assets/logos/brand/aion.svg?')) {
+        try {
+          const sorbitIconPath = path.join(opts.staticDir, 'pwa', 'icon-192.png');
+          const buf = await fs.readFile(sorbitIconPath);
+          res.writeHead(200, {
+            'content-type': 'image/png',
+            'content-length': String(buf.length),
+            'cache-control': 'public, max-age=3600',
+          });
+          res.end(buf);
+          return;
+        } catch {
+          // fallback ke backend jika aset tidak tersedia
+        }
+      }
+
       if (req.url.startsWith('/api/') || req.url.startsWith('/api?') || req.url === '/login' || req.url === '/logout') {
         forwardToBackend(req, res, opts.backendPort);
         return;
@@ -391,9 +409,7 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
 
       // /notifikasi-api/* — notifikasi proaktif Telegram / Webhook (wajib sudah masuk).
       if (req.url.startsWith(NOTIFIKASI_API_PREFIX)) {
-        const dataDir =
-          opts.dataDir || process.env.AIONUI_DATA_DIR || path.join(os.homedir(), '.aionui-web');
-        await layaniNotifikasiApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, dataDir);
+        await layaniNotifikasiApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, resolvedDataDir);
         return;
       }
 

@@ -43,7 +43,7 @@
     "subAgentsPlaceholder": "Pilih asisten anggota tim",
     "confirm": "Konfirmasi Buat",
     "noSupportedAgents": "Tidak ada asisten yang didukung tersedia",
-    "supportedAgentsHint": "Saat ini mendukung asisten Claude dan Aion CLI. Asisten lain segera hadir.",
+    "supportedAgentsHint": "Saat ini mendukung asisten Claude dan Sorbit CLI. Asisten lain segera hadir.",
     "leaderDesc": "Memahami tujuan Bos dan mengoordinasikan asisten untuk menyelesaikan tugas",
     "searchPlaceholder": "Cari",
     "noSearchResults": "Tidak ada hasil ditemukan",

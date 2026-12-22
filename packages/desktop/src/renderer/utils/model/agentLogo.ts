@@ -18,6 +18,7 @@
  * {@link resolveAgentLogo}; non-React utilities receive the map as an argument.
  */
 
+import { normalizeSorbitBrandLogo } from '@/common/backendContract';
 import { ipcBridge } from '@/common';
 import type { AssistantAvatar } from '@/renderer/utils/model/assistantAvatar';
 import {
@@ -78,7 +79,8 @@ export function useAgentLogos(): AgentLogoMap {
 }
 
 function normalizeLogoUrl(logo: string): string | null {
-  const value = logo.trim();
+  const branded = normalizeSorbitBrandLogo(logo);
+  const value = (branded ?? logo).trim();
   if (!value || isLikelyLocalFilePath(value)) return null;
   if (value.startsWith('/') && !isBackendRelativeAssetPath(value)) return null;
 

@@ -375,7 +375,7 @@ describe('useGuidSend', () => {
 
     expect(createConversationInvokeMock).toHaveBeenCalledTimes(1);
     expect(deps.navigate).toHaveBeenCalledWith('/conversation/conv-1');
-    expect(setItemSpy).not.toHaveBeenCalledWith('aionrs_initial_message_conv-1', expect.anything());
+    expect(setItemSpy).not.toHaveBeenCalledWith('sorbit_cli_initial_message_conv-1', expect.anything());
     setItemSpy.mockRestore();
   });
 });

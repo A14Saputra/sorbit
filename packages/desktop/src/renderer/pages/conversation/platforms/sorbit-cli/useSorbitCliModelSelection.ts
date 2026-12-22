@@ -21,7 +21,7 @@ export type UseAionrsModelSelectionOptions = {
   onSelectModel: (provider: IProvider, modelName: string) => Promise<boolean>;
 };
 
-export const useAionrsModelSelection = ({
+export const useSorbitCliModelSelection = ({
   initialModel,
   onSelectModel,
 }: UseAionrsModelSelectionOptions): AionrsModelSelection => {
@@ -33,7 +33,7 @@ export const useAionrsModelSelection = ({
 
   const { providers: allProviders, getAvailableModels, formatModelLabel } = useModelProviderList();
 
-  // AionCore does not support Google Auth — filter it out
+  // Sorbit CLI backend does not support Google Auth — filter it out
   const providers = useMemo(
     () => allProviders.filter((p) => !p.platform?.toLowerCase().includes('gemini-with-google-auth')),
     [allProviders]
