@@ -30,10 +30,10 @@ const BrankasFormBlock: React.FC<Props> = ({ alamat, tinggi = 520 }) => {
       style={{
         width: '100%',
         maxWidth: '100%',
-        border: '1px solid var(--color-border-2)',
-        borderRadius: 14,
+        border: '1px solid var(--sorbit-accent-border, var(--color-border-2))',
+        borderRadius: 16,
         overflow: 'hidden',
-        background: 'var(--bg-2)',
+        background: 'rgba(15, 23, 42, 0.72)',
       }}
     >
       <div
@@ -41,20 +41,29 @@ const BrankasFormBlock: React.FC<Props> = ({ alamat, tinggi = 520 }) => {
           display: 'flex',
           alignItems: 'center',
           gap: 8,
-          padding: '9px 12px',
+          padding: '10px 14px',
           borderBottom: '1px solid var(--color-border-2)',
+          background: 'rgba(7, 11, 24, 0.55)',
         }}
       >
-        <span style={{ width: 8, height: 8, borderRadius: 999, background: '#F2B44C', flex: '0 0 auto' }} />
-        <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-1)' }}>Form aman - Brankas</span>
+        <span
+          style={{
+            width: 8,
+            height: 8,
+            borderRadius: 999,
+            background: 'rgb(var(--sorbit-accent-rgb, 34, 211, 238))',
+            flex: '0 0 auto',
+          }}
+        />
+        <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-1)' }}>Form Aman · Brankas</span>
         <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--text-3)' }}>
-          isian tidak tampil di obrolan
+          terenkripsi · tidak tampil di obrolan
         </span>
       </div>
       <iframe
         src={jalur}
         title='Form aman Brankas'
-        style={{ display: 'block', width: '100%', height: tinggi, border: 0, background: 'transparent' }}
+        style={{ display: 'block', width: '100%', height: tinggi, border: 0, background: '#070b18' }}
       />
     </div>
   );

@@ -189,6 +189,13 @@ const QuickJumpModal: React.FC = () => {
         aksi: () => void navigate('/catatan'),
       },
       {
+        id: 'page-brankas',
+        grup: 'Halaman',
+        judul: 'Brankas (Vault Rahasia Terenkripsi)',
+        subjudul: 'Kelola login, kartu, API key, Form Aman, & riwayat audit',
+        aksi: () => void navigate('/brankas'),
+      },
+      {
         id: 'page-tugas',
         grup: 'Halaman',
         judul: 'Papan Tugas & Fokus Harian',
