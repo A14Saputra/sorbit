@@ -24,6 +24,7 @@ import path from 'node:path';
 import serveHandler from 'serve-handler';
 import { promisify } from 'node:util';
 import { brotliCompress, constants as zlibConstants, gzip } from 'node:zlib';
+import { createSorbitCoreRouter, type SorbitCoreModule } from '@sorbit/core';
 import { bersihkanCacheSesi, CADANGAN_API_PREFIX, layaniCadanganApi, sudahMasuk, sudahMasukHeader } from './cadangan.js';
 import { BERKAS_API_PREFIX, layaniBerkasApi } from './berkas.js';
 import {
@@ -51,6 +52,8 @@ export type StaticServerOptions = {
   dataDir?: string;
   catatanVault?: string;
   perambanPort?: number;
+  sorbitCoreModules?: ReadonlySet<SorbitCoreModule>;
+  sorbitCoreDbPath?: string;
 };
 
 // Cache LRU terkompresi (br/gzip) untuk aset ber-hash (/assets/*).
@@ -310,6 +313,17 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
     backendPort: opts.backendPort,
     dataDir: resolvedDataDir,
   });
+  const sorbitCore = createSorbitCoreRouter({
+    dataDir: resolvedDataDir,
+    dbPath: opts.sorbitCoreDbPath,
+    enabledModules: opts.sorbitCoreModules,
+    fallbackBackendPort: opts.backendPort,
+    dirs: {
+      cacheDir: resolvedDataDir,
+      workDir: resolvedDataDir,
+      logDir: path.join(resolvedDataDir, 'logs'),
+    },
+  });
   const allowRemote = opts.allowRemote === true;
   const host = allowRemote ? '0.0.0.0' : '127.0.0.1';
 
@@ -334,6 +348,7 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       // so WebUI browser clients reach the backend without a path-rewrite.
       if (req.url === '/logout' || req.url.startsWith('/logout?') || req.url.startsWith('/api/auth/logout')) {
         bersihkanCacheSesi();
+        sorbitCore.clearAuthCache();
       }
       // Alihkan permintaan ikon merek lama ke ikon resmi Sorbit agar 0% logo lama tampil.
       if (req.url === '/api/assets/logos/brand/aion.svg' || req.url.startsWith('/api/assets/logos/brand/aion.svg?')) {
@@ -353,6 +368,9 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       }
 
       if (req.url.startsWith('/api/') || req.url.startsWith('/api?') || req.url === '/login' || req.url === '/logout') {
+        if (await sorbitCore.handleRequest(req, res, new URL(req.url, 'http://127.0.0.1'))) {
+          return;
+        }
         forwardToBackend(req, res, opts.backendPort);
         return;
       }
@@ -673,6 +691,7 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
     stop: () =>
       new Promise<void>((resolve) => {
         cronAutoApproveDaemon.stop();
+        sorbitCore.close();
         tcp_server.close(() => {
           http_server.close(() => resolve());
         });

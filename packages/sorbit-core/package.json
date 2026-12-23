@@ -1,0 +1,20 @@
+{
+  "name": "@sorbit/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mesin backend asli Sorbit (Fase 0-6: SQLite, Auth, Settings, FS, ACP, Tim, Cron, MCP)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "vitest": "^4.1.0"
+  }
+}
