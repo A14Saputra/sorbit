@@ -36,12 +36,7 @@ describe('SQLite adapter & Sorbit DB Migrator (Fase 0)', () => {
 
     const src = openSorbitDb(srcPath);
     ensureCoreFase1Schema(src);
-    src.exec(`
-      CREATE TABLE agent_metadata (agent_id TEXT PRIMARY KEY, name TEXT, agent_type TEXT, backend TEXT, icon TEXT);
-      CREATE TABLE assistant_definitions (id TEXT PRIMARY KEY, assistant_id TEXT, source_ref TEXT, name TEXT);
-      CREATE TABLE conversations (id TEXT PRIMARY KEY, type TEXT, name TEXT);
-      CREATE TABLE skills (id TEXT PRIMARY KEY, name TEXT, description TEXT);
-    `);
+    src.exec('CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, type TEXT, name TEXT);');
     const now = Date.now();
     src
       .prepare(
@@ -50,18 +45,20 @@ describe('SQLite adapter & Sorbit DB Migrator (Fase 0)', () => {
       .run(now, now);
     src
       .prepare(
-        "INSERT INTO agent_metadata VALUES ('632f31d2', 'Aion CLI', 'aionrs', 'aionrs', '/api/assets/logos/brand/aion.svg')"
+        "INSERT INTO agent_metadata (id, agent_id, name, agent_type, backend, icon, agent_source, enabled, sort_order, created_at, updated_at) VALUES ('632f31d2', '632f31d2', 'Aion CLI', 'aionrs', 'aionrs', '/api/assets/logos/brand/aion.svg', 'internal', 1, 10, ?, ?)"
       )
-      .run();
+      .run(now, now);
     src
       .prepare(
-        "INSERT INTO assistant_definitions VALUES ('asst-1', 'aionui-assistant', 'aionui-assistant', 'Sorbit Butler')"
+        "INSERT INTO assistant_definitions (id, assistant_id, source, owner_type, source_ref, name, agent_id, rule_resource_type, default_model_mode, default_permission_mode, default_thought_level_mode, default_skills_mode, default_mcps_mode, created_at, updated_at) VALUES ('asst-1', 'aionui-assistant', 'builtin', 'system', 'aionui-assistant', 'Sorbit Butler', '632f31d2', 'user_file', 'auto', 'auto', 'auto', 'auto', 'auto', ?, ?)"
       )
-      .run();
+      .run(now, now);
     src.prepare("INSERT INTO conversations VALUES ('conv-1', 'aionrs', 'Halo')").run();
     src
-      .prepare("INSERT INTO skills VALUES ('sk-1', 'cfg', 'Configure Sorbit with bundled aioncore CLI')")
-      .run();
+      .prepare(
+        "INSERT INTO skills (id, name, description, path, source, enabled, created_at, updated_at) VALUES ('sk-1', 'cfg', 'Configure Sorbit with bundled aioncore CLI', '/tmp/sk', 'builtin', 1, ?, ?)"
+      )
+      .run(now, now);
     src.close();
 
     // 1. Dry-run tidak membuat file target
@@ -84,7 +81,9 @@ describe('SQLite adapter & Sorbit DB Migrator (Fase 0)', () => {
 
     const dst = openSorbitDb(dstPath, { readonly: true });
     try {
-      const agent = dst.prepare("SELECT * FROM agent_metadata WHERE agent_id = '632f31d2'").get<{
+      const agent = dst
+        .prepare("SELECT agent_id, name, agent_type, backend, icon FROM agent_metadata WHERE agent_id = '632f31d2'")
+        .get<{
         name: string;
         agent_type: string;
         backend: string;

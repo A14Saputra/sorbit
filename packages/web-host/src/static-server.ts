@@ -368,8 +368,11 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       }
 
       if (req.url.startsWith('/api/') || req.url.startsWith('/api?') || req.url === '/login' || req.url === '/logout') {
-        if (await sorbitCore.handleRequest(req, res, new URL(req.url, 'http://127.0.0.1'))) {
-          return;
+        const parsedApiUrl = new URL(req.url, 'http://127.0.0.1');
+        if (sorbitCore.shouldHandle(parsedApiUrl)) {
+          if (await sorbitCore.handleRequest(req, res, parsedApiUrl)) {
+            return;
+          }
         }
         forwardToBackend(req, res, opts.backendPort);
         return;

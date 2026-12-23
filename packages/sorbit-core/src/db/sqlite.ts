@@ -276,5 +276,148 @@ export function ensureCoreFase1Schema(db: SorbitDb): void {
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS agent_metadata (
+      id TEXT PRIMARY KEY NOT NULL,
+      agent_id TEXT NOT NULL,
+      user_id TEXT,
+      icon TEXT,
+      name TEXT NOT NULL,
+      name_i18n TEXT,
+      description TEXT,
+      description_i18n TEXT,
+      backend TEXT,
+      agent_type TEXT NOT NULL,
+      agent_source TEXT NOT NULL,
+      agent_source_info TEXT,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      command TEXT,
+      args TEXT,
+      env TEXT,
+      native_skills_dirs TEXT,
+      behavior_policy TEXT,
+      yolo_id TEXT,
+      agent_capabilities TEXT,
+      auth_methods TEXT,
+      config_options TEXT,
+      available_modes TEXT,
+      available_models TEXT,
+      available_commands TEXT,
+      sort_order INTEGER NOT NULL DEFAULT 1000,
+      last_check_status TEXT,
+      last_check_kind TEXT,
+      last_check_error_code TEXT,
+      last_check_error_message TEXT,
+      last_check_guidance TEXT,
+      last_check_latency_ms INTEGER,
+      last_check_at INTEGER,
+      last_success_at INTEGER,
+      last_failure_at INTEGER,
+      command_override TEXT,
+      env_override TEXT,
+      skill_delivery TEXT,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS assistant_definitions (
+      id TEXT PRIMARY KEY NOT NULL,
+      user_id TEXT,
+      assistant_id TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'user',
+      owner_type TEXT NOT NULL DEFAULT 'user',
+      source_ref TEXT,
+      name TEXT NOT NULL,
+      name_i18n TEXT NOT NULL DEFAULT '{}',
+      description TEXT,
+      description_i18n TEXT NOT NULL DEFAULT '{}',
+      avatar_type TEXT NOT NULL DEFAULT 'none',
+      avatar_value TEXT,
+      agent_id TEXT NOT NULL,
+      rule_resource_type TEXT NOT NULL DEFAULT 'user_file',
+      rule_resource_ref TEXT,
+      recommended_prompts TEXT NOT NULL DEFAULT '[]',
+      recommended_prompts_i18n TEXT NOT NULL DEFAULT '{}',
+      default_model_mode TEXT NOT NULL DEFAULT 'auto',
+      default_model_value TEXT,
+      default_permission_mode TEXT NOT NULL DEFAULT 'auto',
+      default_permission_value TEXT,
+      default_thought_level_mode TEXT NOT NULL DEFAULT 'auto',
+      default_thought_level_value TEXT,
+      default_skills_mode TEXT NOT NULL DEFAULT 'auto',
+      default_skill_ids TEXT NOT NULL DEFAULT '[]',
+      custom_skill_names TEXT NOT NULL DEFAULT '[]',
+      default_disabled_builtin_skill_ids TEXT NOT NULL DEFAULT '[]',
+      default_mcps_mode TEXT NOT NULL DEFAULT 'auto',
+      default_mcp_ids TEXT NOT NULL DEFAULT '[]',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      deleted_at INTEGER
+    );
+
+    CREATE TABLE IF NOT EXISTS assistant_overlays (
+      user_id TEXT NOT NULL DEFAULT 'system_default_user',
+      assistant_definition_id TEXT NOT NULL,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      agent_id_override TEXT,
+      last_used_at INTEGER,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, assistant_definition_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS skills (
+      id TEXT PRIMARY KEY NOT NULL,
+      user_id TEXT,
+      name TEXT NOT NULL,
+      description TEXT,
+      path TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'user',
+      enabled INTEGER NOT NULL DEFAULT 1,
+      deleted_at INTEGER,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS skill_import_records (
+      id TEXT PRIMARY KEY NOT NULL,
+      operation_id TEXT NOT NULL,
+      source_label TEXT NOT NULL,
+      source_path TEXT,
+      source_name TEXT NOT NULL,
+      skill_id TEXT,
+      skill_name TEXT,
+      status TEXT NOT NULL,
+      error_code TEXT,
+      error_path TEXT,
+      actual_bytes INTEGER,
+      limit_bytes INTEGER,
+      line INTEGER,
+      column INTEGER,
+      created_at INTEGER NOT NULL,
+      user_id TEXT NOT NULL DEFAULT 'system_default_user'
+    );
+
+    CREATE TABLE IF NOT EXISTS providers (
+      id TEXT PRIMARY KEY NOT NULL,
+      platform TEXT NOT NULL,
+      name TEXT NOT NULL,
+      base_url TEXT NOT NULL,
+      api_key_encrypted TEXT NOT NULL,
+      models TEXT NOT NULL DEFAULT '[]',
+      enabled INTEGER NOT NULL DEFAULT 1,
+      capabilities TEXT NOT NULL DEFAULT '[]',
+      context_limit INTEGER,
+      model_protocols TEXT,
+      model_enabled TEXT,
+      model_health TEXT,
+      bedrock_config TEXT,
+      is_full_url INTEGER NOT NULL DEFAULT 0,
+      model_settings TEXT NOT NULL DEFAULT '{}',
+      user_id TEXT NOT NULL DEFAULT 'system_default_user',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
   `);
 }

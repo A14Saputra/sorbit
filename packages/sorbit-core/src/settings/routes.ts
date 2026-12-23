@@ -75,8 +75,8 @@ export async function handleSettingsRoutes(
     }
     sendOk(res, {
       engine: 'sorbit-core',
-      version: '0.1.0',
-      phase: 'fase-0+1',
+      version: '0.2.0',
+      phase: 'fase-0+1+2',
       active_modules: [...enabledModules].toSorted(),
       db_file: path.basename(db.filePath),
       runtime: typeof (globalThis as { Bun?: unknown }).Bun !== 'undefined' ? 'bun' : 'node',

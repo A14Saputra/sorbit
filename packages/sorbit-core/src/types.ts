@@ -2,9 +2,31 @@
  * Tipe inti mesin backend asli Sorbit (`@sorbit/core`).
  */
 
-export type SorbitCoreModule = 'auth' | 'settings' | 'system' | 'fs' | 'shell';
+export type SorbitCoreModule =
+  | 'auth'
+  | 'settings'
+  | 'system'
+  | 'fs'
+  | 'shell'
+  | 'agents'
+  | 'assistants'
+  | 'skills'
+  | 'providers'
+  | 'extensions'
+  | 'stubs';
 
 export const ALL_FASE1_MODULES: readonly SorbitCoreModule[] = ['auth', 'settings', 'system', 'fs', 'shell'];
+
+export const ALL_FASE2_MODULES: readonly SorbitCoreModule[] = [
+  'agents',
+  'assistants',
+  'skills',
+  'providers',
+  'extensions',
+  'stubs',
+];
+
+export const ALL_IMPLEMENTED_MODULES: readonly SorbitCoreModule[] = [...ALL_FASE1_MODULES, ...ALL_FASE2_MODULES];
 
 export type SorbitAuthUser = {
   id: string;
@@ -26,6 +48,10 @@ export type SorbitCoreConfig = {
   dbPath?: string;
   /** Direktori sistem untuk GET /api/system/info. */
   dirs?: SorbitCoreDirs;
+  /** Direktori ekstensi (opsional; default env SORBIT_EXTENSIONS_PATH atau <dataDir>/extensions). */
+  extensionsDir?: string;
+  /** Direktori builtin-skills (opsional; default env SORBIT_BUILTIN_SKILLS_PATH atau <dataDir>/builtin-skills). */
+  builtinSkillsDir?: string;
   /** Modul aktif untuk pola Strangler Fig (diambil dari env SORBIT_CORE_MODULES bila tidak diset). */
   enabledModules?: ReadonlySet<SorbitCoreModule>;
   /** Port backend transisi (untuk validasi sesi fallback ketika modul `auth` belum diambil alih). */
