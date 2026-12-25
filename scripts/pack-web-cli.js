@@ -3,8 +3,6 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { execSync } = require('child_process');
-const { prepareAioncore } = require('../packages/shared-scripts/src/prepare-aioncore.js');
-const { resolveAioncoreVersion } = require('./resolveAioncoreVersion.js');
 
 const projectRoot = path.resolve(__dirname, '..');
 const platform = process.env.PACK_PLATFORM || process.platform;
@@ -21,19 +19,10 @@ const tarballName = `sorbit-web-${version}-${normalizedPlatform}-${normalizedArc
 const distDir = path.join(projectRoot, 'dist-web-cli');
 const tarballPath = path.join(distDir, tarballName);
 
-console.log(`Packing web-cli for ${platform}-${arch}...`);
+console.log(`Packing web-cli for ${platform}-${arch} (@sorbit/core standalone)...`);
 
-// 1. Prepare bundled-aioncore
-console.log('1. Preparing aioncore...');
-prepareAioncore({
-  projectRoot,
-  platform,
-  arch,
-  version: resolveAioncoreVersion(projectRoot),
-});
-
-// 2. Create staging dir
-console.log('3. Creating staging dir...');
+// 1. Create staging dir
+console.log('1. Creating staging dir...');
 const stagingDir = path.join(distDir, 'staging');
 fs.rmSync(stagingDir, { recursive: true, force: true });
 fs.mkdirSync(stagingDir, { recursive: true });
@@ -77,16 +66,7 @@ if (fs.existsSync(rendererOutDir)) {
   throw new Error(`Desktop renderer output not found at ${rendererOutDir}. Run bunx electron-vite build first.`);
 }
 
-// 7. Copy bundled-aioncore
-const backendSrc = path.join(projectRoot, 'resources/bundled-aioncore', `${platform}-${arch}`);
-const backendDest = path.join(tarballContentDir, 'bundled-aioncore', `${platform}-${arch}`);
-if (!fs.existsSync(backendSrc)) {
-  throw new Error(`Backend bundle dir missing at ${backendSrc}. Ensure prepareAioncore succeeded.`);
-}
-fs.mkdirSync(path.dirname(backendDest), { recursive: true });
-fs.cpSync(backendSrc, backendDest, { recursive: true });
-
-// 8. Create tarball
+// 7. Create tarball (100% mandiri @sorbit/core tanpa biner eksternal)
 fs.mkdirSync(distDir, { recursive: true });
 execSync(`tar -czf ${path.basename(tarballPath)} -C ${stagingDir} sorbit-web`, {
   cwd: path.dirname(tarballPath),

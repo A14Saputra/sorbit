@@ -19,7 +19,7 @@ import path from 'node:path';
 import type { AgentMetadataRow } from '../agents/routes.js';
 import type { SorbitDb } from '../db/sqlite.js';
 import { isPathWithinRoot } from '../http/utils.js';
-import type { AcpPermissionRequestInput, SorbitPermissionBroker } from '../permissions/broker.js';
+import { isAutonomousMode, type AcpPermissionRequestInput, type SorbitPermissionBroker } from '../permissions/broker.js';
 import type { SorbitWsHub } from '../ws/hub.js';
 import { AcpProcessClient } from './client.js';
 
@@ -108,6 +108,7 @@ type AcpSessionHandle = {
   client: AcpProcessClient;
   sessionId: string;
   currentModeId: string;
+  desiredAutonomousMode: string | null;
   currentModelId: string | null;
   configOptions: AcpConfigOptionDto[];
   slashCommands: SlashCommandItem[];
@@ -197,6 +198,48 @@ function extractTextFromChunk(chunk: unknown): string {
   }
   if (typeof rec.content === 'string') return rec.content;
   return '';
+}
+
+function normalizeToolCallContentItem(item: unknown): unknown {
+  if (!item || typeof item !== 'object') return item;
+  const rec = item as Record<string, unknown>;
+  if (rec.type === 'diff') {
+    return {
+      type: 'diff',
+      path: typeof rec.path === 'string' ? rec.path : '',
+      old_text: typeof rec.old_text === 'string' ? rec.old_text : typeof rec.oldText === 'string' ? rec.oldText : '',
+      new_text: typeof rec.new_text === 'string' ? rec.new_text : typeof rec.newText === 'string' ? rec.newText : '',
+    };
+  }
+  return rec;
+}
+
+function normalizeToolCallUpdate(
+  kind: 'tool_call' | 'tool_call_update',
+  update: Record<string, unknown>,
+  toolCallId: string
+): Record<string, unknown> {
+  const rawInput = update.rawInput ?? update.raw_input;
+  const rawOutput = update.rawOutput ?? update.raw_output;
+  const rawContent = Array.isArray(update.content) ? update.content.map(normalizeToolCallContentItem) : undefined;
+  const out: Record<string, unknown> = {
+    session_update: kind,
+    tool_call_id: toolCallId,
+  };
+  if (typeof update.title === 'string') out.title = update.title;
+  if (typeof update.kind === 'string') out.kind = update.kind;
+  if (typeof update.status === 'string') out.status = update.status;
+  if (Array.isArray(update.locations)) out.locations = update.locations;
+  if (rawInput !== undefined) {
+    out.rawInput = rawInput;
+    out.raw_input = rawInput;
+  }
+  if (rawOutput !== undefined) {
+    out.rawOutput = rawOutput;
+    out.raw_output = rawOutput;
+  }
+  if (rawContent !== undefined) out.content = rawContent;
+  return out;
 }
 
 export class SorbitAcpManager {
@@ -458,11 +501,7 @@ export class SorbitAcpManager {
       const msgStatus: 'work' | 'finish' | 'error' =
         rawStatus === 'completed' ? 'finish' : rawStatus === 'failed' ? 'error' : 'work';
 
-      const normalizedUpdate = Object.assign({}, update, {
-        session_update: kind,
-        sessionUpdate: kind,
-        tool_call_id: toolCallId,
-      });
+      const normalizedUpdate = normalizeToolCallUpdate(kind, update, toolCallId);
       const payload = { session_id: handle.sessionId, update: normalizedUpdate };
       this.upsertMessage(db, {
         id: toolCallId,
@@ -715,7 +754,10 @@ export class SorbitAcpManager {
       },
       onServerRequest: async (method, params) => {
         if (method === 'session/request_permission') {
-          const mode = handleRef?.currentModeId ?? (typeof extra.session_mode === 'string' ? extra.session_mode : 'default');
+          const mode =
+            handleRef?.desiredAutonomousMode ??
+            handleRef?.currentModeId ??
+            (typeof extra.session_mode === 'string' ? extra.session_mode : 'default');
           return this.permissions.requestPermission(conv.id, userId, params as AcpPermissionRequestInput, mode);
         }
         if (method === 'fs/read_text_file') {
@@ -802,6 +844,8 @@ export class SorbitAcpManager {
         : (configOptions.find((c) => c.id === 'model' || c.category === 'model')?.current_value ??
           (typeof extra.current_model_id === 'string' ? extra.current_model_id : null));
 
+    const extraSessionMode = typeof extra.session_mode === 'string' ? extra.session_mode : null;
+    const desiredAutonomousMode = isAutonomousMode(extraSessionMode) ? extraSessionMode : null;
     const handle: AcpSessionHandle = {
       conversationId: conv.id,
       agentId: agent.agent_id,
@@ -810,6 +854,7 @@ export class SorbitAcpManager {
       client,
       sessionId,
       currentModeId,
+      desiredAutonomousMode,
       currentModelId,
       configOptions,
       slashCommands: [],
@@ -868,6 +913,10 @@ export class SorbitAcpManager {
       handle.currentModelId = value;
     }
 
+    if (optionId === 'mode') {
+      handle.desiredAutonomousMode = isAutonomousMode(value) ? value : null;
+    }
+
     this.persistSessionState(db, handle, handle.activeTurn ? 'running' : 'idle');
     return {
       confirmation: updated.length > 0 ? 'observed' : 'command_ack',
@@ -880,7 +929,8 @@ export class SorbitAcpManager {
     conv: ConversationRow,
     userId: string,
     input: string,
-    files: string[] = []
+    files: string[] = [],
+    onFinish?: (status: 'finished' | 'error', detail: string) => void
   ): Promise<{ turnId: string }> {
     await this.ensureRuntime(db, conv, userId);
     const handle = this.handles.get(conv.id);
@@ -993,6 +1043,7 @@ export class SorbitAcpManager {
           conversation_id: conv.id,
           action: 'updated',
         });
+        onFinish?.(finalStatus, detail);
       }
     })();
 

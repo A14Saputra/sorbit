@@ -16,18 +16,30 @@ import crypto from 'node:crypto';
 import type { SorbitWsHub } from '../ws/hub.js';
 
 export type AcpPermissionOption = {
-  optionId: string;
+  optionId?: string;
+  option_id?: string;
   name?: string;
   kind?: string;
 };
 
 export type AcpPermissionRequestInput = {
   sessionId?: string;
+  session_id?: string;
   toolCall?: {
     toolCallId?: string;
+    tool_call_id?: string;
     title?: string;
     kind?: string;
     rawInput?: Record<string, unknown>;
+    raw_input?: Record<string, unknown>;
+  };
+  tool_call?: {
+    toolCallId?: string;
+    tool_call_id?: string;
+    title?: string;
+    kind?: string;
+    rawInput?: Record<string, unknown>;
+    raw_input?: Record<string, unknown>;
   };
   options?: AcpPermissionOption[];
 };
@@ -62,6 +74,15 @@ type PendingEntry = {
 
 const AUTONOMOUS_MODES = new Set(['yolo', 'bypasspermissions', 'dontask', 'auto_approve', 'auto-approve']);
 
+export function isAutonomousMode(mode?: string | null): boolean {
+  if (!mode) return false;
+  return AUTONOMOUS_MODES.has(mode.trim().toLowerCase());
+}
+
+function getOptionId(opt: AcpPermissionOption): string {
+  return (opt.optionId ?? opt.option_id ?? '').trim();
+}
+
 function extractCommandType(rawInput: Record<string, unknown> | undefined): string | undefined {
   if (!rawInput) return undefined;
   const cmd = rawInput.command ?? rawInput.CommandLine ?? rawInput.cmd;
@@ -75,9 +96,12 @@ function pickAutonomousOption(options: AcpPermissionOption[]): string | null {
   const preferred =
     options.find((o) => o.kind === 'allow_always') ??
     options.find((o) => o.kind === 'allow_once') ??
-    options.find((o) => /allow|proceed|approve|yes/i.test(o.optionId) || /allow|proceed|approve/i.test(o.name ?? '')) ??
+    options.find(
+      (o) => /allow|proceed|approve|yes/i.test(getOptionId(o)) || /allow|proceed|approve/i.test(o.name ?? '')
+    ) ??
     options[0];
-  return preferred?.optionId ?? null;
+  const id = preferred ? getOptionId(preferred) : '';
+  return id || null;
 }
 
 function isAllowDecision(optionId: string): boolean {
@@ -132,8 +156,10 @@ export class SorbitPermissionBroker {
     currentMode?: string
   ): Promise<AcpPermissionOutcome> {
     const options = Array.isArray(input.options) ? input.options : [];
-    const action = input.toolCall?.kind || 'execute';
-    const commandType = extractCommandType(input.toolCall?.rawInput);
+    const tc = input.toolCall ?? input.tool_call;
+    const rawInput = tc?.rawInput ?? tc?.raw_input;
+    const action = tc?.kind || 'execute';
+    const commandType = extractCommandType(rawInput);
     const modeNorm = (currentMode ?? '').trim().toLowerCase();
 
     // Auto-approve untuk mode otonom, jadwal otonom aktif, atau keputusan always_allow dalam sesi yang sama
@@ -150,15 +176,31 @@ export class SorbitPermissionBroker {
       }
     }
 
-    const callId = input.toolCall?.toolCallId || `perm_${crypto.randomBytes(6).toString('hex')}`;
+    const callId = tc?.toolCallId || tc?.tool_call_id || `perm_${crypto.randomBytes(6).toString('hex')}`;
     const msgId = `confirm_${callId}`;
-    const title = input.toolCall?.title || 'Konfirmasi Tindakan Agen';
+    const title = tc?.title || 'Konfirmasi Tindakan Agen';
     const description =
-      typeof input.toolCall?.rawInput?.command === 'string'
-        ? input.toolCall.rawInput.command
-        : typeof input.toolCall?.rawInput?.CommandLine === 'string'
-          ? input.toolCall.rawInput.CommandLine
+      typeof rawInput?.command === 'string'
+        ? rawInput.command
+        : typeof rawInput?.CommandLine === 'string'
+          ? rawInput.CommandLine
           : title;
+
+    const optionsSnake = options.map((opt, idx) => {
+      const optId = getOptionId(opt) || `option_${idx}`;
+      return {
+        option_id: optId,
+        name: opt.name || optId,
+        kind: opt.kind || (/reject|deny|cancel|abort|decline/i.test(optId) ? 'reject_once' : 'allow_once'),
+      };
+    });
+
+    const toolCallSnake = {
+      tool_call_id: callId,
+      title,
+      kind: action,
+      ...(rawInput ? { raw_input: rawInput } : {}),
+    };
 
     const dto: PendingConfirmationDto = {
       id: msgId,
@@ -167,9 +209,9 @@ export class SorbitPermissionBroker {
       action,
       description,
       ...(commandType ? { command_type: commandType } : {}),
-      options: options.map((opt) => ({
-        label: opt.name || opt.optionId,
-        value: opt.optionId,
+      options: optionsSnake.map((opt) => ({
+        label: opt.name,
+        value: opt.option_id,
       })),
     };
 
@@ -191,7 +233,7 @@ export class SorbitPermissionBroker {
       };
       convMap.set(callId, entry);
 
-      // Kirim kartu izin via WebSocket `message.stream` (acp_permission)
+      // Kirim kartu izin via WebSocket `message.stream` (acp_permission) sesuai kontrak MessageAcpPermission.tsx
       this.wsHub.emitToUser(userId, 'message.stream', {
         type: 'acp_permission',
         msg_id: msgId,
@@ -200,14 +242,11 @@ export class SorbitPermissionBroker {
         position: 'left',
         status: 'pending',
         data: {
-          sessionId: input.sessionId ?? conversationId,
+          session_id: input.sessionId ?? input.session_id ?? conversationId,
+          tool_call: toolCallSnake,
+          options: optionsSnake,
           call_id: callId,
           id: msgId,
-          title,
-          description,
-          action,
-          toolCall: input.toolCall ?? { toolCallId: callId, title, kind: action },
-          options,
         },
       });
     });

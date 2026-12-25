@@ -337,8 +337,17 @@ describe('Modul Fase 3 @sorbit/core (WS, ACP, Permissions, Sorbit CLI, Conversat
     const permEv = await ws.waitForEvent(
       (e) => e.name === 'message.stream' && (e.data as { type?: string }).type === 'acp_permission'
     );
-    const permCallId = (permEv.data as { data: { call_id: string } }).data.call_id;
-    expect(permCallId).toBe('tc-1');
+    const permData = (permEv.data as {
+      data: {
+        session_id: string;
+        call_id: string;
+        tool_call: { tool_call_id: string; title: string };
+        options: Array<{ option_id: string; name: string; kind: string }>;
+      };
+    }).data;
+    expect(permData.call_id).toBe('tc-1');
+    expect(permData.tool_call.tool_call_id).toBe('tc-1');
+    expect(permData.options.map((o) => o.option_id)).toContain('allow_always');
 
     const pendingList = (await (
       await fetch(`${baseUrl}/api/conversations/${conv.id}/confirmations`, { headers: authHeaders })
@@ -365,11 +374,16 @@ describe('Modul Fase 3 @sorbit/core (WS, ACP, Permissions, Sorbit CLI, Conversat
 
     const msgsPage = (await (
       await fetch(`${baseUrl}/api/conversations/${conv.id}/messages`, { headers: authHeaders })
-    ).json()) as { data: { items: Array<{ type: string; content: { content?: string } }> } };
+    ).json()) as {
+      data: { items: Array<{ type: string; content: { content?: string; update?: { tool_call_id?: string; session_update?: string } } }> };
+    };
     const types = msgsPage.data.items.map((m) => m.type);
     expect(types).toContain('text');
     expect(types).toContain('thinking');
     expect(types).toContain('acp_tool_call');
+    const toolRow = msgsPage.data.items.find((m) => m.type === 'acp_tool_call');
+    expect(toolRow?.content.update?.tool_call_id).toBe('tc-1');
+    expect(toolRow?.content.update?.session_update).toBe('tool_call_update');
     const finalReply = msgsPage.data.items.findLast((m) => m.type === 'text');
     expect(finalReply?.content.content).toContain('Selesai dengan izin: allow_always');
 

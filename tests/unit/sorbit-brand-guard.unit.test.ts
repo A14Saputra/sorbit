@@ -96,9 +96,16 @@ describe('Sorbit Brand Guard (anti-regresi rebranding total)', () => {
     const manifest = fs.readFileSync(path.join(REPO_ROOT, 'public/manifest.webmanifest'), 'utf8');
 
     expect(webCli).not.toContain('AionUi WebUI');
+    expect(webCli).not.toMatch(/aioncore/i);
+    expect(webCli).toContain('sorbitCoreStandalone');
     expect(webCli).toContain('Sorbit WebUI is ready');
     expect(webuiScript).not.toContain('AionUi WebUI');
+    expect(webuiScript).not.toMatch(/aioncore/i);
+    expect(webuiScript).toContain('sorbitCoreStandalone');
     expect(webuiScript).toContain('Sorbit WebUI is ready');
     expect(manifest).not.toMatch(/aionui/i);
+    expect(fs.existsSync(path.join(REPO_ROOT, 'resources/bundled-aioncore'))).toBe(false);
+    expect(fs.existsSync(path.join(REPO_ROOT, 'scripts/prepareAioncore.js'))).toBe(false);
+    expect(fs.existsSync(path.join(REPO_ROOT, 'scripts/resolveAioncoreVersion.js'))).toBe(false);
   });
 });

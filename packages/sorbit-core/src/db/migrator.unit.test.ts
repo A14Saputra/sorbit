@@ -19,14 +19,32 @@ afterEach(async () => {
 
 describe('SQLite adapter & Sorbit DB Migrator (Fase 0)', () => {
   it('memilih sorbit.db jika ada, fallback ke aionui-backend.db selama masa transisi', async () => {
-    const dir = await makeTempDir();
-    expect(resolveActiveDbPath(dir)).toBe(path.join(dir, 'sorbit.db'));
+    const prevMods = process.env.SORBIT_CORE_MODULES;
+    const prevStandalone = process.env.SORBIT_STANDALONE;
+    delete process.env.SORBIT_CORE_MODULES;
+    delete process.env.SORBIT_STANDALONE;
+    try {
+      const dir = await makeTempDir();
+      expect(resolveActiveDbPath(dir)).toBe(path.join(dir, 'sorbit.db'));
 
-    await fs.writeFile(path.join(dir, 'aionui-backend.db'), '');
-    expect(resolveActiveDbPath(dir)).toBe(path.join(dir, 'aionui-backend.db'));
+      await fs.writeFile(path.join(dir, 'aionui-backend.db'), '');
+      expect(resolveActiveDbPath(dir)).toBe(path.join(dir, 'aionui-backend.db'));
 
-    await fs.writeFile(path.join(dir, 'sorbit.db'), '');
-    expect(resolveActiveDbPath(dir)).toBe(path.join(dir, 'sorbit.db'));
+      await fs.writeFile(path.join(dir, 'sorbit.db'), '');
+      expect(resolveActiveDbPath(dir)).toBe(path.join(dir, 'sorbit.db'));
+
+      // Saat rollback ke mode transisi parsial (tanpa SORBIT_STANDALONE=1), cegah split-brain
+      process.env.SORBIT_CORE_MODULES = 'settings,system';
+      expect(resolveActiveDbPath(dir)).toBe(path.join(dir, 'aionui-backend.db'));
+
+      process.env.SORBIT_STANDALONE = '1';
+      expect(resolveActiveDbPath(dir)).toBe(path.join(dir, 'sorbit.db'));
+    } finally {
+      if (prevMods === undefined) delete process.env.SORBIT_CORE_MODULES;
+      else process.env.SORBIT_CORE_MODULES = prevMods;
+      if (prevStandalone === undefined) delete process.env.SORBIT_STANDALONE;
+      else process.env.SORBIT_STANDALONE = prevStandalone;
+    }
   });
 
   it('menjalankan dry-run dan migrasi penuh 100% baris dengan opsi rebrand identitas internal', async () => {

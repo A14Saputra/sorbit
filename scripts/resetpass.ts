@@ -23,14 +23,11 @@
  *   NODE_ENV=production bun run resetpass
  */
 
-import { execSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { startBackend, stopBackend } from '@sorbit/web-host';
-
-const BACKEND_BINARY = process.platform === 'win32' ? 'aioncore.exe' : 'aioncore';
+import { startWebHost } from '@sorbit/web-host';
 
 const __filename = fileURLToPath(import.meta.url);
 const repoRoot = path.resolve(path.dirname(__filename), '..');
@@ -66,52 +63,26 @@ function getFlag(name: string): string | undefined {
  * See the comment there for why the default is `~/.aionui-web*` (not `~/.aionui*`).
  */
 function resolveWorkDir(): string {
-  const override = getFlag('--data-dir') ?? process.env.AIONUI_DATA_DIR;
+  const override = getFlag('--data-dir') ?? process.env.SORBIT_DATA_DIR;
   if (override && override.trim().length > 0) {
     const resolved = path.resolve(override);
     fs.mkdirSync(resolved, { recursive: true });
     return resolved;
   }
   const suffix =
-    process.env.NODE_ENV === 'production' ? '' : process.env.AIONUI_MULTI_INSTANCE === '1' ? '-dev-2' : '-dev';
-  const dir = path.join(os.homedir(), `.aionui-web${suffix}`);
+    process.env.NODE_ENV === 'production' ? '' : process.env.SORBIT_MULTI_INSTANCE === '1' ? '-dev-2' : '-dev';
+  const dir = path.join(os.homedir(), `.sorbit${suffix}`);
   fs.mkdirSync(dir, { recursive: true });
   return dir;
 }
 
-function resolveBackendBinary(): string {
-  if (process.env.AIONUI_BACKEND_BIN) return process.env.AIONUI_BACKEND_BIN;
-
-  const bundledBase = process.env.AIONUI_BACKEND_BUNDLED_DIR ?? path.join(repoRoot, 'resources', 'bundled-aioncore');
-  const runtimeKey = `${process.platform}-${process.arch}`;
-  const bundled = path.join(bundledBase, runtimeKey, BACKEND_BINARY);
-  if (fs.existsSync(bundled)) return bundled;
-
-  try {
-    const cmd = process.platform === 'win32' ? `where ${BACKEND_BINARY}` : `which ${BACKEND_BINARY}`;
-    const found = execSync(cmd, { encoding: 'utf-8', timeout: 5000 }).trim().split(/\r?\n/)[0];
-    if (found && fs.existsSync(found)) return found;
-  } catch {
-    // fall through
-  }
-
-  throw new Error(
-    `Cannot find "${BACKEND_BINARY}". Set AIONUI_BACKEND_BIN, put it on PATH, or place it at ${bundled}.`
-  );
-}
-
-/**
- * Same default port as scripts/webui.ts (mirrors WEBUI_DEFAULT_PORT on the
- * desktop side). Callers can override with `--port` / `AIONUI_PORT` to match
- * a non-default webui launch.
- */
 function resolveWebUIProbePort(): number {
   const cli = getFlag('--port');
   if (cli && /^\d+$/.test(cli)) return Number(cli);
-  const env = process.env.AIONUI_PORT ?? process.env.PORT;
+  const env = process.env.SORBIT_PORT ?? process.env.PORT;
   if (env && /^\d+$/.test(env)) return Number(env);
   if (process.env.NODE_ENV === 'production') return 25808;
-  if (process.env.AIONUI_MULTI_INSTANCE === '1') return 25810;
+  if (process.env.SORBIT_MULTI_INSTANCE === '1') return 25810;
   return 25809;
 }
 
@@ -191,23 +162,22 @@ async function main(): Promise<void> {
     }
   }
 
-  // Slow path: no webui running. Spawn a short-lived backend against the same
-  // data-dir, reset, stop.
-  const logDir = process.env.AIONUI_LOG_DIR ?? path.join(workDir, 'logs');
+  // Slow path: no webui running. Start ephemeral @sorbit/core standalone host against the same data-dir.
+  const logDir = process.env.SORBIT_LOG_DIR ?? path.join(workDir, 'logs');
   fs.mkdirSync(logDir, { recursive: true });
 
-  const backendBin = resolveBackendBinary();
-  log.info(`No running WebUI on port ${webuiPort} — starting short-lived backend`);
-  log.info(`Backend bin: ${backendBin}`);
+  log.info(`No running WebUI on port ${webuiPort} — starting short-lived @sorbit/core`);
 
-  const handle = await startBackend({
+  const handle = await startWebHost({
     app: {
       version: '0.0.0',
       isPackaged: false,
       resourcesPath: repoRoot,
       userDataPath: workDir,
     },
-    resolveBackend: () => backendBin,
+    staticDir: path.join(repoRoot, 'out', 'renderer'),
+    port: 0,
+    allowRemote: false,
     dataDir: workDir,
     logDir,
     dirs: {
@@ -215,10 +185,11 @@ async function main(): Promise<void> {
       workDir,
       logDir,
     },
+    backend: { kind: 'sorbitCoreStandalone' },
   });
 
   try {
-    const newPassword = await resetPasswordVia(`http://127.0.0.1:${handle.port}/api/webui/reset-password`);
+    const newPassword = await resetPasswordVia(`http://127.0.0.1:${handle.backendPort}/api/webui/reset-password`);
     log.success('Password reset successfully.');
     log.info('New password:');
     log.highlight(newPassword);
@@ -228,7 +199,7 @@ async function main(): Promise<void> {
     log.error(error instanceof Error ? error.message : 'Password reset failed');
     process.exitCode = 1;
   } finally {
-    await stopBackend(handle).catch((err) => {
+    await handle.stop().catch((err) => {
       log.warning(`backend stop failed: ${err instanceof Error ? err.message : String(err)}`);
     });
   }

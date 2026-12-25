@@ -1,5 +1,5 @@
-import { startWebHost, startStaticServer } from '@sorbit/web-host';
-import type { WebHostHandle, StaticServerHandle } from '@sorbit/web-host';
+import { startWebHost } from '@sorbit/web-host';
+import type { WebHostHandle } from '@sorbit/web-host';
 import { setTimeout as delay } from 'node:timers/promises';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -10,10 +10,9 @@ import { ensureAdminPassword } from './ensureAdminPassword.js';
 
 // tarball layout:
 //   sorbit-web/
-//   ├── sorbit-web              ← bun-compiled standalone binary (process.execPath)
-//   ├── package.json             ← for runtime version lookup
-//   ├── bundled-aioncore/<plat-arch>/aioncore[.exe]
-//   └── static/                  ← SPA assets
+//   ├── sorbit-web              ← bun-compiled standalone binary (process.execPath, built-in @sorbit/core)
+//   ├── package.json            ← for runtime version lookup
+//   └── static/                 ← SPA assets
 //
 // Under `bun build --compile`, import.meta.url resolves to a virtual /$bunfs/
 // path, NOT the real tarball location — we MUST use process.execPath to find
@@ -49,11 +48,10 @@ const isPackaged = (() => {
   return exeName === 'sorbit-web' || exeName === 'sorbit-web.exe';
 })();
 
-const BACKEND_BINARY = process.platform === 'win32' ? 'aioncore.exe' : 'aioncore';
 const DEFAULT_PORT = 25808;
 const RESET_COMMAND = isPackaged ? 'sorbit-web resetpass' : 'bun run resetpass';
 
-let currentHandle: WebHostHandle | StaticServerHandle | null = null;
+let currentHandle: WebHostHandle | null = null;
 
 function parseArgs(argv: string[]): { command: string; flags: Map<string, string | true> } {
   const [command = 'start', ...rest] = argv;
@@ -73,16 +71,6 @@ function parseArgs(argv: string[]): { command: string; flags: Map<string, string
   return { command, flags };
 }
 
-function resolveBackendBinary(flags: Map<string, string | true>): string {
-  const override = flags.get('backend-bin');
-  if (typeof override === 'string') return path.resolve(override);
-  const envOverride = process.env.SORBIT_BACKEND_BIN ?? process.env.AIONUI_BACKEND_BIN;
-  if (envOverride) return path.resolve(envOverride);
-  const platArch = `${process.platform}-${process.arch}`;
-  const bundled = path.join(cliRoot, 'bundled-aioncore', platArch, BACKEND_BINARY);
-  return bundled;
-}
-
 function resolveStaticDir(flags: Map<string, string | true>): string {
   const override = flags.get('static-dir');
   if (typeof override === 'string') return path.resolve(override);
@@ -92,7 +80,7 @@ function resolveStaticDir(flags: Map<string, string | true>): string {
 function resolveDataDir(flags: Map<string, string | true>): string {
   const override = flags.get('data-dir');
   if (typeof override === 'string') return path.resolve(override);
-  const envOverride = process.env.SORBIT_DATA_DIR ?? process.env.AIONUI_DATA_DIR;
+  const envOverride = process.env.SORBIT_DATA_DIR;
   if (envOverride) return path.resolve(envOverride);
   return path.join(os.homedir(), '.sorbit');
 }
@@ -100,7 +88,7 @@ function resolveDataDir(flags: Map<string, string | true>): string {
 function resolveLogDir(flags: Map<string, string | true>, dataDir: string): string {
   const override = flags.get('log-dir');
   if (typeof override === 'string') return path.resolve(override);
-  const envOverride = process.env.SORBIT_LOG_DIR ?? process.env.AIONUI_LOG_DIR;
+  const envOverride = process.env.SORBIT_LOG_DIR;
   if (envOverride) return path.resolve(envOverride);
   return path.join(dataDir, 'logs');
 }
@@ -108,18 +96,14 @@ function resolveLogDir(flags: Map<string, string | true>, dataDir: string): stri
 function resolvePort(flags: Map<string, string | true>): number {
   const cli = flags.get('port');
   if (typeof cli === 'string' && /^\d+$/.test(cli)) return Number(cli);
-  const env = process.env.SORBIT_PORT ?? process.env.AIONUI_PORT ?? process.env.PORT;
+  const env = process.env.SORBIT_PORT ?? process.env.PORT;
   if (env && /^\d+$/.test(env)) return Number(env);
   return DEFAULT_PORT;
 }
 
 function resolveAllowRemote(flags: Map<string, string | true>): boolean {
   if (flags.has('remote')) return true;
-  const env =
-    process.env.SORBIT_ALLOW_REMOTE ??
-    process.env.SORBIT_REMOTE ??
-    process.env.AIONUI_ALLOW_REMOTE ??
-    process.env.AIONUI_REMOTE;
+  const env = process.env.SORBIT_ALLOW_REMOTE ?? process.env.SORBIT_REMOTE;
   if (!env) return false;
   return ['1', 'true', 'yes', 'on'].includes(env.trim().toLowerCase());
 }
@@ -135,7 +119,6 @@ function readPackageVersion(): string {
 }
 
 async function runStart(flags: Map<string, string | true>): Promise<void> {
-  const backendBin = resolveBackendBinary(flags);
   const staticDir = resolveStaticDir(flags);
   const dataDir = resolveDataDir(flags);
   fs.mkdirSync(dataDir, { recursive: true });
@@ -161,101 +144,58 @@ async function runStart(flags: Map<string, string | true>): Promise<void> {
   console.log(`[sorbit-web] data dir   : ${dataDir}`);
   console.log(`[sorbit-web] log dir    : ${logDir}`);
   console.log(`[sorbit-web] static dir : ${staticDir}`);
-  console.log(`[sorbit-web] backend bin: ${backendBin}`);
+  console.log(`[sorbit-web] engine     : @sorbit/core (mandiri penuh)`);
   console.log(`[sorbit-web] launching  : port=${port} allowRemote=${allowRemote}`);
 
-  const backendAvailable = fs.existsSync(backendBin);
-
-  if (!backendAvailable) {
-    // Graceful degradation: serve the SPA shell without spawning backend.
-    // API calls from the browser will 502/ECONNREFUSED — frontend is expected
-    // to surface this to the user (e.g. "backend missing" banner).
-    console.warn('');
-    console.warn('⚠️  Backend binary not found — starting in FRONTEND-ONLY mode.');
-    console.warn(`   Missing: ${backendBin}`);
-    console.warn('   The web UI will load but API calls will fail until a backend is available.');
-    console.warn('   To enable backend: install backend binary and set SORBIT_BACKEND_BIN.');
-    console.warn('');
-
-    const handle = await startStaticServer({
-      staticDir,
-      backendPort: 0, // invalid port → API proxy will fail cleanly
-      port,
-      allowRemote,
-    });
-    currentHandle = handle;
-
-    console.log('');
-    console.log('Sorbit WebUI (frontend only) is ready');
-    console.log(`  Local  : ${handle.localUrl}`);
-    if (handle.networkUrl) console.log(`  Network: ${handle.networkUrl}`);
-    if (autoOpenBrowser) {
-      const openResult = openBrowserUrl(handle.localUrl);
-      if (openResult.ok) {
-        console.log(`[sorbit-web] opened ${handle.localUrl} in your browser.`);
-      } else {
-        console.warn(`[sorbit-web] could not open the browser automatically: ${openResult.reason}`);
-      }
-    }
-    console.log('');
-    console.log('Press Ctrl+C to stop.');
-  } else {
-    const handle = await startWebHost({
-      app: {
-        version,
-        isPackaged: true,
-        resourcesPath: cliRoot,
-        userDataPath: dataDir,
-      },
-      staticDir,
-      port,
-      allowRemote,
-      dataDir,
+  const handle = await startWebHost({
+    app: {
+      version,
+      isPackaged: true,
+      resourcesPath: cliRoot,
+      userDataPath: dataDir,
+    },
+    staticDir,
+    port,
+    allowRemote,
+    dataDir,
+    logDir,
+    dirs: {
+      cacheDir: dataDir,
+      workDir: dataDir,
       logDir,
-      dirs: {
-        cacheDir: dataDir,
-        workDir: dataDir,
-        logDir,
-      },
-      backend: {
-        kind: 'ownBackend',
-        resolveBackend: () => backendBin,
-      },
-    });
+    },
+    backend: { kind: 'sorbitCoreStandalone' },
+  });
 
-    currentHandle = handle;
+  currentHandle = handle;
 
-    console.log('');
-    console.log('Sorbit WebUI is ready');
-    console.log(`  Local  : ${handle.localUrl}`);
-    if (handle.networkUrl) console.log(`  Network: ${handle.networkUrl}`);
+  console.log('');
+  console.log('Sorbit WebUI is ready');
+  console.log(`  Local  : ${handle.localUrl}`);
+  if (handle.networkUrl) console.log(`  Network: ${handle.networkUrl}`);
 
-    // First-launch bootstrap: if SQLite has no admin password yet, seed one via
-    // backend and print plaintext credentials. Failure must not abort startup —
-    // the user can always fall back to running resetpass manually.
-    await ensureAdminPassword(
-      { backendPort: handle.backendPort, resetCommand: RESET_COMMAND },
-      {
-        fetch: (...args) => fetch(...args),
-        log: (msg) => console.log(msg),
-        warn: (msg) => console.warn(msg),
-        sleep: (ms) => delay(ms),
-        now: () => Date.now(),
-      }
-    );
-
-    if (autoOpenBrowser) {
-      const openResult = openBrowserUrl(handle.localUrl);
-      if (openResult.ok) {
-        console.log(`[sorbit-web] opened ${handle.localUrl} in your browser.`);
-      } else {
-        console.warn(`[sorbit-web] could not open the browser automatically: ${openResult.reason}`);
-      }
+  await ensureAdminPassword(
+    { backendPort: handle.backendPort, resetCommand: RESET_COMMAND },
+    {
+      fetch: (...args) => fetch(...args),
+      log: (msg) => console.log(msg),
+      warn: (msg) => console.warn(msg),
+      sleep: (ms) => delay(ms),
+      now: () => Date.now(),
     }
+  );
 
-    console.log('');
-    console.log('Press Ctrl+C to stop.');
+  if (autoOpenBrowser) {
+    const openResult = openBrowserUrl(handle.localUrl);
+    if (openResult.ok) {
+      console.log(`[sorbit-web] opened ${handle.localUrl} in your browser.`);
+    } else {
+      console.warn(`[sorbit-web] could not open the browser automatically: ${openResult.reason}`);
+    }
   }
+
+  console.log('');
+  console.log('Press Ctrl+C to stop.');
 
   let shuttingDown = false;
   const shutdown = async (signal: string): Promise<void> => {
@@ -280,12 +220,6 @@ async function runStart(flags: Map<string, string | true>): Promise<void> {
  * DB the user normally runs against.
  */
 async function runResetPassword(flags: Map<string, string | true>): Promise<void> {
-  const backendBin = resolveBackendBinary(flags);
-  if (!fs.existsSync(backendBin)) {
-    console.error(`[sorbit-web] backend binary not found: ${backendBin}`);
-    console.error('  hint: pass --backend-bin <path> or set AIONUI_BACKEND_BIN');
-    process.exit(1);
-  }
   const dataDir = resolveDataDir(flags);
   fs.mkdirSync(dataDir, { recursive: true });
   const logDir = resolveLogDir(flags, dataDir);
@@ -302,16 +236,13 @@ async function runResetPassword(flags: Map<string, string | true>): Promise<void
       resourcesPath: cliRoot,
       userDataPath: dataDir,
     },
-    // resetpass only needs the backend up; serve static anyway so the web-host
-    // does not choke on a missing staticDir.
     staticDir,
-    // Use an ephemeral port (0) so a concurrent running instance does not clash.
     port: 0,
     allowRemote: false,
     dataDir,
     logDir,
     dirs: { cacheDir: dataDir, workDir: dataDir, logDir },
-    backend: { kind: 'ownBackend', resolveBackend: () => backendBin },
+    backend: { kind: 'sorbitCoreStandalone' },
   });
   currentHandle = handle;
 
@@ -392,15 +323,13 @@ Options for start:
   --data-dir <path>       Override data dir (default: ~/.sorbit)
   --log-dir <path>        Override log dir (default: <data-dir>/logs)
   --static-dir <path>     Override static assets dir
-  --backend-bin <path>    Override backend binary path
 
 Options for resetpass:
   --data-dir <path>       Which data dir to reset (default: ~/.sorbit)
-  --backend-bin <path>    Override backend binary path
 
 Environment variables:
   SORBIT_PORT, SORBIT_ALLOW_REMOTE, SORBIT_DATA_DIR, SORBIT_LOG_DIR,
-  SORBIT_BACKEND_BIN, SORBIT_OPEN_BROWSER
+  SORBIT_OPEN_BROWSER
 `);
     return;
   }

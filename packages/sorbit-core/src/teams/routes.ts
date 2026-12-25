@@ -324,23 +324,47 @@ export class SorbitTeamOrchestrator {
       .get<ConversationRow>(target.conversation_id);
     if (conv) {
       const userMsgId = crypto.randomBytes(4).toString('hex');
+      const visibleContent = fromSlotId === 'user' ? content : `Dari anggota tim (${fromSlotId}):\n${content}`;
       const promptText = `## New Messages\n\n- From \`${fromSlotId}\` [${msgType}]: ${content}`;
       db.prepare(
         `INSERT INTO messages (id, conversation_id, msg_id, type, content, position, status, hidden, created_at)
          VALUES (?, ?, ?, 'text', ?, 'right', 'finish', 0, ?)`
-      ).run(userMsgId, conv.id, userMsgId, JSON.stringify({ content: promptText }), now);
+      ).run(userMsgId, conv.id, userMsgId, JSON.stringify({ content: visibleContent }), now);
       this.wsHub.emitToUser(userId, 'message.userCreated', {
         conversation_id: conv.id,
         msg_id: userMsgId,
-        content: promptText,
+        content: visibleContent,
         position: 'right',
         status: 'finish',
         hidden: false,
         created_at: now,
       });
 
+      const emitSlotState = (state: 'running' | 'idle') => {
+        const slotWork = this.buildSlotWork(team, target);
+        slotWork.state = state;
+        this.wsHub.emitToUser(userId, 'team.slotWorkChanged', {
+          team_id: team.id,
+          slot_id: target.slot_id,
+          slot_work: slotWork,
+        });
+      };
+
       void this.acpManager
-        .sendPrompt(db, conv, userId, promptText, files)
+        .sendPrompt(db, conv, userId, promptText, files, (finalStatus) => {
+          run.status = finalStatus === 'error' ? 'failed' : 'completed';
+          this.wsHub.emitToUser(
+            userId,
+            finalStatus === 'error' ? 'team.runFailed' : 'team.runCompleted',
+            this.buildRunEvent(team, run)
+          );
+          this.wsHub.emitToUser(userId, 'team.agentStatusChanged', {
+            team_id: team.id,
+            slot_id: target.slot_id,
+            status: 'idle',
+          });
+          emitSlotState('idle');
+        })
         .then(() => {
           run.status = 'running';
           this.wsHub.emitToUser(userId, 'team.runStarted', this.buildRunEvent(team, run));
@@ -349,10 +373,17 @@ export class SorbitTeamOrchestrator {
             slot_id: target.slot_id,
             status: 'working',
           });
+          emitSlotState('running');
         })
         .catch(() => {
           run.status = 'failed';
           this.wsHub.emitToUser(userId, 'team.runFailed', this.buildRunEvent(team, run));
+          this.wsHub.emitToUser(userId, 'team.agentStatusChanged', {
+            team_id: team.id,
+            slot_id: target.slot_id,
+            status: 'idle',
+          });
+          emitSlotState('idle');
         });
     }
 

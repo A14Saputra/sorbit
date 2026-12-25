@@ -155,8 +155,19 @@ function wrapNodeSqliteDb(rawDb: RawNodeSqliteDb, filePath: string, readonly: bo
 export function resolveActiveDbPath(dataDir: string, explicitPath?: string): string {
   if (explicitPath) return path.resolve(explicitPath);
   const sorbitDb = path.join(dataDir, 'sorbit.db');
-  if (fs.existsSync(sorbitDb)) return sorbitDb;
   const legacyDb = path.join(dataDir, 'aionui-backend.db');
+
+  // Cegah split-brain saat rollback ke mode transisi parsial:
+  // bila SORBIT_STANDALONE tidak aktif tetapi SORBIT_CORE_MODULES parsial (bukan 'all') dan DB lama ada,
+  // tetap pakai DB lama agar berbagi sumber kebenaran tunggal.
+  const standalone = ['1', 'true', 'yes', 'on'].includes((process.env.SORBIT_STANDALONE ?? '').trim().toLowerCase());
+  const rawMods = (process.env.SORBIT_CORE_MODULES ?? '').trim().toLowerCase();
+  const isPartialTransition = !standalone && rawMods.length > 0 && rawMods !== 'all' && rawMods !== '*';
+  if (isPartialTransition && fs.existsSync(legacyDb)) {
+    return legacyDb;
+  }
+
+  if (fs.existsSync(sorbitDb)) return sorbitDb;
   if (fs.existsSync(legacyDb)) return legacyDb;
   return sorbitDb;
 }
