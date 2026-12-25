@@ -70,13 +70,116 @@ function serializeMessage(row: MessageRow): Record<string, unknown> {
   };
 }
 
+export type ConversationLookups = {
+  projectKindById: Map<string, string>;
+  assistantById: Map<string, { id: string; name: string; avatar: string | null; backend: string }>;
+  agentById: Map<string, { id: string; name: string; avatar: string | null; backend: string }>;
+};
+
+export function loadConversationLookups(db: SorbitDb, userId: string): ConversationLookups {
+  const projectKindById = new Map<string, string>();
+  const assistantById = new Map<string, { id: string; name: string; avatar: string | null; backend: string }>();
+  const agentById = new Map<string, { id: string; name: string; avatar: string | null; backend: string }>();
+
+  try {
+    const projs = db
+      .prepare("SELECT project_id, kind FROM projects WHERE user_id = ? OR user_id = 'system_default_user'")
+      .all<{ project_id: string; kind: string }>(userId);
+    for (const p of projs) projectKindById.set(p.project_id, p.kind);
+  } catch {
+    // abaikan
+  }
+
+  try {
+    const agents = db
+      .prepare('SELECT agent_id, name, icon, backend FROM agent_metadata')
+      .all<{ agent_id: string; name: string; icon: string | null; backend: string }>();
+    for (const a of agents) {
+      agentById.set(a.agent_id, {
+        id: `bare:${a.agent_id}`,
+        name: a.name,
+        avatar: a.icon,
+        backend: a.backend || 'acp',
+      });
+    }
+  } catch {
+    // abaikan
+  }
+
+  try {
+    const assts = db
+      .prepare('SELECT assistant_id, name, avatar, agent_id FROM assistant_definitions')
+      .all<{ assistant_id: string; name: string; avatar: string | null; agent_id: string }>();
+    for (const a of assts) {
+      const ag = agentById.get(a.agent_id);
+      assistantById.set(a.assistant_id, {
+        id: a.assistant_id,
+        name: a.name,
+        avatar: a.avatar ?? ag?.avatar ?? null,
+        backend: ag?.backend ?? 'acp',
+      });
+    }
+  } catch {
+    // abaikan
+  }
+
+  return { projectKindById, assistantById, agentById };
+}
+
+export function enrichConversationExtraAndAssistant(
+  row: ConversationRow,
+  rawExtra: Record<string, unknown>,
+  lookups?: ConversationLookups
+): {
+  extra: Record<string, unknown>;
+  assistant?: { id: string; name: string; avatar?: string; backend: string };
+} {
+  const workspace = typeof rawExtra.workspace === 'string' ? rawExtra.workspace : '';
+  const wsBase = workspace ? path.basename(workspace) : '';
+  const projectKind = row.project_id ? lookups?.projectKindById.get(row.project_id) : undefined;
+  const wsLooksTemp =
+    workspace.includes('/conversations/users/') ||
+    /^(?:acp|hermes|aionrs|sorbit-cli|gemini|codex|claude|custom)-temp-/i.test(wsBase);
+  const isTemporary = rawExtra.is_temporary_workspace === true || projectKind === 'temp' || wsLooksTemp;
+  const hasExplicitCustom = rawExtra.custom_workspace === true || rawExtra.customWorkspace === true;
+  const customWorkspace =
+    !isTemporary && (hasExplicitCustom || (workspace.length > 0 && projectKind === 'standard'));
+
+  const extra = Object.assign({}, rawExtra, {
+    is_temporary_workspace: isTemporary,
+    custom_workspace: customWorkspace,
+  });
+
+  let assistant: { id: string; name: string; avatar?: string; backend: string } | undefined;
+  if (lookups) {
+    const asstId = typeof rawExtra.assistant_id === 'string' ? rawExtra.assistant_id.trim() : '';
+    const agentId = typeof rawExtra.agent_id === 'string' ? rawExtra.agent_id.trim() : '';
+    const found =
+      (asstId ? lookups.assistantById.get(asstId) : undefined) ??
+      (asstId.startsWith('bare:') ? lookups.agentById.get(asstId.slice('bare:'.length)) : undefined) ??
+      (agentId ? lookups.agentById.get(agentId) : undefined);
+    if (found) {
+      assistant = {
+        id: found.id,
+        name: found.name,
+        ...(found.avatar ? { avatar: found.avatar } : {}),
+        backend: found.backend,
+      };
+    }
+  }
+
+  return { extra, assistant };
+}
+
 function serializeConversation(
   row: ConversationRow,
   acpManager: SorbitAcpManager,
   cliEngine: SorbitCliEngine,
-  includeDetailCaps = false
+  includeDetailCaps = false,
+  lookups?: ConversationLookups
 ): Record<string, unknown> {
-  const extra = parseJson<Record<string, unknown>>(row.extra, {});
+  const rawExtra = parseJson<Record<string, unknown>>(row.extra, {});
+  const { extra, assistant } = enrichConversationExtraAndAssistant(row, rawExtra, lookups);
   const model = row.model ? parseJson<Record<string, unknown> | null>(row.model, null) : undefined;
   const runtime = isSorbitCliType(row.type)
     ? cliEngine.getRuntimeSummary(row.id)
@@ -87,6 +190,7 @@ function serializeConversation(
     name: row.name,
     type: row.type,
     extra,
+    ...(assistant ? { assistant } : {}),
     ...(model ? { model } : {}),
     status: runtime.is_processing ? 'running' : row.status,
     runtime,
@@ -179,12 +283,13 @@ export async function handleConversationsRoutes(
         offset
       );
 
+    const lookups = loadConversationLookups(db, authUser.id);
     const items = rows.map((r) => ({
       message_id: r.m_id,
       message_type: r.m_type,
       message_created_at: r.m_created_at,
       preview_text: extractPreviewText(r.m_type, r.m_content),
-      conversation: serializeConversation(r, acpManager, cliEngine, false),
+      conversation: serializeConversation(r, acpManager, cliEngine, false, lookups),
     }));
     sendOk(res, { items, total, has_more: offset + items.length < total });
     return true;
@@ -226,10 +331,11 @@ export async function handleConversationsRoutes(
             )
             .all<ConversationRow>(authUser.id, limit + 1);
 
+    const lookups = loadConversationLookups(db, authUser.id);
     const hasMore = rows.length > limit;
     const slice = rows.slice(0, limit);
     sendOk(res, {
-      items: slice.map((r) => serializeConversation(r, acpManager, cliEngine, false)),
+      items: slice.map((r) => serializeConversation(r, acpManager, cliEngine, false, lookups)),
       total,
       has_more: hasMore,
     });
@@ -340,7 +446,8 @@ export async function handleConversationsRoutes(
   // GET / PATCH / DELETE /api/conversations/:id
   if (subPath === '') {
     if (method === 'GET') {
-      sendOk(res, serializeConversation(conv, acpManager, cliEngine, true));
+      const lookups = loadConversationLookups(db, authUser.id);
+      sendOk(res, serializeConversation(conv, acpManager, cliEngine, true, lookups));
       return true;
     }
     if (method === 'DELETE') {

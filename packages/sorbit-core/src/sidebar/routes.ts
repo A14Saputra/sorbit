@@ -17,6 +17,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ConversationRow } from '../acp/manager.js';
 import type { SorbitSessionManager } from '../auth/session.js';
+import {
+  enrichConversationExtraAndAssistant,
+  loadConversationLookups,
+  type ConversationLookups,
+} from '../conversations/routes.js';
 import type { SorbitDb } from '../db/sqlite.js';
 import { sendError, sendOk } from '../http/utils.js';
 import type { SorbitCoreConfig } from '../types.js';
@@ -49,14 +54,20 @@ function parseJson<T>(raw: string | null | undefined, fallback: T): T {
   }
 }
 
-function serializeWireConversation(row: ConversationRow, isPinned: boolean): Record<string, unknown> {
-  const extra = parseJson<Record<string, unknown>>(row.extra, {});
+function serializeWireConversation(
+  row: ConversationRow,
+  isPinned: boolean,
+  lookups?: ConversationLookups
+): Record<string, unknown> {
+  const rawExtra = parseJson<Record<string, unknown>>(row.extra, {});
+  const { extra, assistant } = enrichConversationExtraAndAssistant(row, rawExtra, lookups);
   const model = row.model ? parseJson<Record<string, unknown> | null>(row.model, null) : undefined;
   return {
     id: row.id,
     name: row.name,
     type: row.type,
     extra,
+    ...(assistant ? { assistant } : {}),
     ...(model ? { model } : {}),
     status: row.status,
     source: row.source ?? 'aionui',
@@ -189,12 +200,14 @@ function buildSidebarGroups(db: SorbitDb, userId: string, archived: boolean, lim
     }
   }
 
+  const lookups = loadConversationLookups(db, userId);
+
   for (const conv of convRows) {
     if (teamMemberConvIds.has(conv.id)) continue;
     const isPinned = !archived && (Boolean(conv.pinned) || pinnedConvIds.has(conv.id));
     const item: SidebarItemWire = {
       type: 'conversation',
-      conversation: serializeWireConversation(conv, isPinned),
+      conversation: serializeWireConversation(conv, isPinned, lookups),
       _sortAt: conv.updated_at,
       _id: conv.id,
     };

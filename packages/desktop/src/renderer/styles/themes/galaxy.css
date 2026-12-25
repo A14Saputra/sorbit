@@ -37,9 +37,9 @@
 
 [data-theme='dark'][data-aurora='nebula'] .layout-sider,
 [data-theme='dark']:not([data-aurora]) .layout-sider {
-  background: rgba(8, 12, 26, 0.92) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(8, 12, 26, 0.985) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
 [data-theme='dark'][data-aurora='nebula'] .sorbit-user-bubble,
@@ -82,7 +82,7 @@
 }
 
 [data-theme='dark'][data-aurora='amoled'] .layout-sider {
-  background: rgba(4, 6, 12, 0.96) !important;
+  background: rgba(4, 6, 12, 0.99) !important;
   border-inline-end-color: rgba(34, 211, 238, 0.16) !important;
 }
 
@@ -128,7 +128,7 @@
 }
 
 [data-theme='dark'][data-aurora='milkyway'] .layout-sider {
-  background: rgba(7, 13, 30, 0.93) !important;
+  background: rgba(7, 13, 30, 0.985) !important;
   border-inline-end-color: rgba(245, 158, 11, 0.18) !important;
 }
 
