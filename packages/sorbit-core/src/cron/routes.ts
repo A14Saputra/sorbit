@@ -8,12 +8,15 @@
  */
 
 import crypto from 'node:crypto';
+import fs from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import path from 'node:path';
 import type { ConversationRow, SorbitAcpManager } from '../acp/manager.js';
 import type { SorbitSessionManager } from '../auth/session.js';
 import type { SorbitCliEngine } from '../chat/sorbitCli.js';
 import type { SorbitDb } from '../db/sqlite.js';
 import { readJsonBody, sendError, sendOk } from '../http/utils.js';
+import type { SorbitPermissionBroker } from '../permissions/broker.js';
 import type { SorbitCoreConfig } from '../types.js';
 import type { SorbitWsHub } from '../ws/hub.js';
 
@@ -204,8 +207,24 @@ export class SorbitCronScheduler {
     private readonly getDb: () => SorbitDb,
     private readonly wsHub: SorbitWsHub,
     private readonly acpManager: SorbitAcpManager,
-    private readonly cliEngine: SorbitCliEngine
+    private readonly cliEngine: SorbitCliEngine,
+    private readonly permissions?: SorbitPermissionBroker,
+    private readonly dataDir?: string
   ) {}
+
+  private async isAutonomousEnabled(jobId: string): Promise<boolean> {
+    if (!this.dataDir) return true;
+    try {
+      const raw = await fs.readFile(path.join(this.dataDir, 'cron-otonom.json'), 'utf8');
+      const parsed = JSON.parse(raw) as { disabledJobIds?: unknown };
+      if (Array.isArray(parsed.disabledJobIds) && parsed.disabledJobIds.includes(jobId)) {
+        return false;
+      }
+    } catch {
+      // default aktif bila berkas belum ada
+    }
+    return true;
+  }
 
   start(): void {
     if (this.timer) return;
@@ -243,6 +262,8 @@ export class SorbitCronScheduler {
         `INSERT INTO messages (id, conversation_id, msg_id, type, content, position, status, hidden, created_at)
          VALUES (?, ?, ?, 'text', ?, 'right', 'finish', 0, ?)`
       ).run(msgId, conv.id, msgId, JSON.stringify({ content: promptText }), now);
+      const autoApprove = await this.isAutonomousEnabled(job.id);
+      if (autoApprove) this.permissions?.setAutonomous(conv.id, true);
       try {
         if (conv.type === 'aionrs' || conv.type === 'sorbit-cli') {
           await this.cliEngine.sendPrompt(db, conv, job.user_id);
@@ -252,6 +273,8 @@ export class SorbitCronScheduler {
       } catch (err) {
         status = 'error';
         errText = err instanceof Error ? err.message : String(err);
+      } finally {
+        if (autoApprove) this.permissions?.setAutonomous(conv.id, false);
       }
     } else {
       status = 'error';

@@ -87,8 +87,14 @@ function isAllowDecision(optionId: string): boolean {
 export class SorbitPermissionBroker {
   private readonly pendingByConv = new Map<string, Map<string, PendingEntry>>();
   private readonly approvedKeysByConv = new Map<string, Set<string>>();
+  private readonly autonomousConvs = new Set<string>();
 
   constructor(private readonly wsHub: SorbitWsHub) {}
+
+  setAutonomous(conversationId: string, enabled: boolean): void {
+    if (enabled) this.autonomousConvs.add(conversationId);
+    else this.autonomousConvs.delete(conversationId);
+  }
 
   private approvalKey(action: string, commandType?: string): string {
     return `${action.toLowerCase()}::${(commandType ?? '*').toLowerCase()}`;
@@ -130,8 +136,9 @@ export class SorbitPermissionBroker {
     const commandType = extractCommandType(input.toolCall?.rawInput);
     const modeNorm = (currentMode ?? '').trim().toLowerCase();
 
-    // Auto-approve untuk mode otonom atau keputusan always_allow dalam sesi yang sama
+    // Auto-approve untuk mode otonom, jadwal otonom aktif, atau keputusan always_allow dalam sesi yang sama
     const isAutonomous =
+      this.autonomousConvs.has(conversationId) ||
       AUTONOMOUS_MODES.has(modeNorm) ||
       (modeNorm === 'accept-edits' && (action === 'edit' || action === 'read')) ||
       this.isApproved(conversationId, action, commandType);

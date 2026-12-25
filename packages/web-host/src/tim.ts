@@ -8,6 +8,7 @@
  * roster tim di memori saat tim dibuat).
  */
 import { execFile } from 'node:child_process';
+import fs from 'node:fs';
 import { type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -16,7 +17,10 @@ import { sudahMasuk } from './cadangan.js';
 const execFileAsync = promisify(execFile);
 
 export const TIM_API_PREFIX = '/tim-api/';
-const NAMA_DB = 'aionui-backend.db';
+function resolveTimDbPath(dataDir: string): string {
+  const sorbitDb = path.join(dataDir, 'sorbit.db');
+  return fs.existsSync(sorbitDb) ? sorbitDb : path.join(dataDir, 'aionui-backend.db');
+}
 
 function kirimJson(res: ServerResponse, kode: number, data: unknown): void {
   res.writeHead(kode, { 'content-type': 'application/json; charset=utf-8' }).end(JSON.stringify(data));
@@ -45,7 +49,7 @@ function bacaBadanJson(req: IncomingMessage): Promise<Record<string, unknown>> {
 
 /** Ganti lead tim di DB; true bila berhasil, false bila tim tidak ditemukan. */
 export async function gantiKetua(dataDir: string, teamId: string, slotId: string): Promise<boolean> {
-  const db = path.join(dataDir, NAMA_DB);
+  const db = resolveTimDbPath(dataDir);
   const skrip = [
     'import sqlite3, json, sys',
     'db, team_id, slot = sys.argv[1], sys.argv[2], sys.argv[3]',

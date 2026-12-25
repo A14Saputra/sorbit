@@ -143,7 +143,7 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
     return db;
   };
 
-  const cronScheduler = new SorbitCronScheduler(getDb, wsHub, acpManager, cliEngine);
+  const cronScheduler = new SorbitCronScheduler(getDb, wsHub, acpManager, cliEngine, permissions, config.dataDir);
   if (enabledModules.has('cron')) {
     cronScheduler.start();
   }

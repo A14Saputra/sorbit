@@ -23,7 +23,7 @@ const execFileAsync = promisify(execFile);
 
 export const STATISTIK_API_PREFIX = '/statistik-api/';
 const STORE_FILE = 'statistik-pemakaian.json';
-const DB_FILE = 'aionui-backend.db';
+const DB_CANDIDATES = ['sorbit.db', 'aionui-backend.db'] as const;
 const MAX_BODY_BYTES = 32 * 1024;
 const MAX_DAYS = 400;
 const MAX_CONVS = 200;
@@ -590,10 +590,17 @@ const emptyDbSnapshot = (): DbStatistikSnapshot => ({
 const dbCache = new Map<string, { at: number; data: DbStatistikSnapshot }>();
 
 export async function bacaStatistikDbReadOnly(dataDir: string, hari: number): Promise<DbStatistikSnapshot> {
-  const dbPath = path.join(dataDir, DB_FILE);
-  try {
-    await fs.access(dbPath);
-  } catch {
+  const candidates = DB_CANDIDATES.map((name) => path.join(dataDir, name));
+  const existsFlags = await Promise.all(
+    candidates.map((p) =>
+      fs
+        .access(p)
+        .then(() => true)
+        .catch(() => false)
+    )
+  );
+  const dbPath = candidates.find((_, idx) => existsFlags[idx]) ?? '';
+  if (!dbPath) {
     return emptyDbSnapshot();
   }
 

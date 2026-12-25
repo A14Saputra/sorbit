@@ -24,12 +24,19 @@ const execFileAsync = promisify(execFile);
 export const CADANGAN_API_PREFIX = '/cadangan-api/';
 const MAX_UNGGAH_BYTES = 64 * 1024 * 1024;
 const MAX_EKSTRAK_BYTES = 512 * 1024 * 1024;
-const NAMA_DB = 'aionui-backend.db';
+const NAMA_DB_UTAMA = 'sorbit.db';
+const NAMA_DB_LAMA = 'aionui-backend.db';
 const DIR_TERTUNDA = '.pulihkan-tertunda';
 
 // Berkas/direktori tambahan di dataDir yang ikut dicadangkan (opsional, tidak rahasia).
 const EKSTRA_CADANGAN = ['extension-states.json', 'extension-user-states.json', 'builtin-assistants', 'conversations'];
-const BERKAS_DIZINKAN = new Set([NAMA_DB, ...EKSTRA_CADANGAN]);
+const BERKAS_DIZINKAN = new Set([NAMA_DB_UTAMA, NAMA_DB_LAMA, ...EKSTRA_CADANGAN]);
+
+async function pilihNamaDbAktif(dir: string): Promise<string | null> {
+  if (await adaBerkas(path.join(dir, NAMA_DB_UTAMA))) return NAMA_DB_UTAMA;
+  if (await adaBerkas(path.join(dir, NAMA_DB_LAMA))) return NAMA_DB_LAMA;
+  return null;
+}
 
 function kirimJson(res: ServerResponse, kode: number, data: unknown): void {
   res.writeHead(kode, { 'content-type': 'application/json; charset=utf-8' }).end(JSON.stringify(data));
@@ -147,15 +154,16 @@ async function adaBerkas(p: string): Promise<boolean> {
 
 /** Buat arsip `.tar.gz` cadangan aman (WAL-safe) ke berkas sementara, siap di-stream. */
 async function buatArsipCadanganBerkas(dataDir: string): Promise<{ arsipPath: string; ukuran: number; bersihkan: () => Promise<void> }> {
-  const dbAsal = path.join(dataDir, NAMA_DB);
-  if (!(await adaBerkas(dbAsal))) {
+  const namaDb = await pilihNamaDbAktif(dataDir);
+  if (!namaDb) {
     throw new Error('DB_TIDAK_DITEMUKAN');
   }
+  const dbAsal = path.join(dataDir, namaDb);
 
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'sorbit-cadangan-'));
   const bersihkan = () => fs.rm(tmpDir, { recursive: true, force: true });
   try {
-    const dbSalinan = path.join(tmpDir, NAMA_DB);
+    const dbSalinan = path.join(tmpDir, namaDb);
     // Salin memakai sqlite3.backup agar transaksi di file -wal ikut terbawa utuh.
     await execFileAsync(
       'python3',
@@ -169,7 +177,7 @@ async function buatArsipCadanganBerkas(dataDir: string): Promise<{ arsipPath: st
     );
 
     const arsipPath = path.join(tmpDir, 'cadangan.tar.gz');
-    const argTar = ['-czf', arsipPath, '-C', tmpDir, NAMA_DB];
+    const argTar = ['-czf', arsipPath, '-C', tmpDir, namaDb];
     for (const nama of EKSTRA_CADANGAN) {
       if (await adaBerkas(path.join(dataDir, nama))) {
         argTar.push('-C', dataDir, nama);
@@ -247,9 +255,11 @@ with tarfile.open(arsip, 'r:gz') as tf:
                     if total_ekstrak > batas_total:
                         raise ValueError('ukuran hasil ekstraksi melebihi batas aman')
                     out.write(potong)
-db = os.path.join(tujuan, 'aionui-backend.db')
+db_sorbit = os.path.join(tujuan, 'sorbit.db')
+db_lama = os.path.join(tujuan, 'aionui-backend.db')
+db = db_sorbit if os.path.isfile(db_sorbit) else db_lama
 if not os.path.isfile(db):
-    raise ValueError('aionui-backend.db tidak ditemukan dalam arsip')
+    raise ValueError('sorbit.db maupun aionui-backend.db tidak ditemukan dalam arsip')
 con = sqlite3.connect(db)
 res = con.execute('PRAGMA quick_check').fetchone()
 con.close()
@@ -279,17 +289,17 @@ if not res or res[0] != 'ok':
  */
 export async function terapkanPemulihanTertunda(dataDir: string): Promise<boolean> {
   const tertunda = path.join(dataDir, DIR_TERTUNDA);
-  const dbBaru = path.join(tertunda, NAMA_DB);
-  if (!(await adaBerkas(dbBaru))) return false;
+  const namaDb = await pilihNamaDbAktif(tertunda);
+  if (!namaDb) return false;
 
-  const dbSekarang = path.join(dataDir, NAMA_DB);
+  const dbSekarang = path.join(dataDir, namaDb);
   if (await adaBerkas(dbSekarang)) {
-    const cadanganDarurat = path.join(dataDir, `${NAMA_DB}.sebelum-pulihkan`);
+    const cadanganDarurat = path.join(dataDir, `${namaDb}.sebelum-pulihkan`);
     await fs.rm(cadanganDarurat, { force: true });
     await fs.rename(dbSekarang, cadanganDarurat);
   }
-  await fs.rm(path.join(dataDir, `${NAMA_DB}-wal`), { force: true });
-  await fs.rm(path.join(dataDir, `${NAMA_DB}-shm`), { force: true });
+  await fs.rm(path.join(dataDir, `${namaDb}-wal`), { force: true });
+  await fs.rm(path.join(dataDir, `${namaDb}-shm`), { force: true });
 
   const entri = await fs.readdir(tertunda);
   for (const nama of entri) {
@@ -318,12 +328,15 @@ export async function layaniCadanganApi(
   const aksi = url.pathname.slice(CADANGAN_API_PREFIX.length);
 
   if (aksi === 'status' && req.method === 'GET') {
-    const adaTertunda = await adaBerkas(path.join(dataDir, DIR_TERTUNDA, NAMA_DB));
+    const adaTertunda = (await pilihNamaDbAktif(path.join(dataDir, DIR_TERTUNDA))) !== null;
+    const namaDbAktif = await pilihNamaDbAktif(dataDir);
     let ukuranDbBytes = 0;
-    try {
-      ukuranDbBytes = (await fs.stat(path.join(dataDir, NAMA_DB))).size;
-    } catch {
-      ukuranDbBytes = 0;
+    if (namaDbAktif) {
+      try {
+        ukuranDbBytes = (await fs.stat(path.join(dataDir, namaDbAktif))).size;
+      } catch {
+        ukuranDbBytes = 0;
+      }
     }
     kirimJson(res, 200, { adaTertunda, ukuranDbBytes });
     return;
