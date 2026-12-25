@@ -243,17 +243,27 @@ export async function handleProvidersRoutes(
     return true;
   }
 
-  // PUT /api/providers/:id/models
+  // POST & PUT /api/providers/:id/models
   const modelsMatch = /^\/api\/providers\/([^/]+)\/models$/.exec(pathname);
-  if (method === 'PUT' && modelsMatch) {
+  if (modelsMatch && (method === 'PUT' || method === 'POST')) {
     const id = decodeURIComponent(modelsMatch[1]);
+    const existing = db.prepare('SELECT * FROM providers WHERE id = ? LIMIT 1').get<ProviderRow>(id);
+    if (!existing) {
+      sendError(res, 404, 'Provider tidak ditemukan', 'NOT_FOUND');
+      return true;
+    }
+    if (method === 'POST') {
+      try {
+        const apiKey = decryptProviderSecret(existing.api_key_encrypted, config.dataDir);
+        const models = await fetchModelsFromEndpoint(existing.base_url, apiKey, existing.platform);
+        sendOk(res, { models });
+      } catch (err) {
+        sendError(res, 502, err instanceof Error ? err.message : 'Gagal mengambil daftar model provider', 'FETCH_MODELS_FAILED');
+      }
+      return true;
+    }
     try {
       const body = await readJsonBody<{ models?: string[] }>(req, 256 * 1024);
-      const existing = db.prepare('SELECT * FROM providers WHERE id = ? LIMIT 1').get<ProviderRow>(id);
-      if (!existing) {
-        sendError(res, 404, 'Provider tidak ditemukan', 'NOT_FOUND');
-        return true;
-      }
       const models = Array.isArray(body.models) ? body.models : [];
       db.prepare('UPDATE providers SET models = ?, updated_at = ? WHERE id = ?').run(
         JSON.stringify(models),

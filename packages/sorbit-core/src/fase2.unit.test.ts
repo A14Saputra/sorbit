@@ -82,6 +82,13 @@ async function setupFase2Server() {
       default_skills_mode, default_mcps_mode, created_at, updated_at
     ) VALUES ('asst-builtin', 'sorbit-butler', 'builtin', 'system', 'Sorbit Butler', '632f31d2', 'user_file', 'auto', 'auto', 'auto', 'auto', 'auto', ?, ?)`
   ).run(now, now);
+  db.prepare(
+    `INSERT INTO assistant_preferences (
+      user_id, assistant_definition_id, last_model_id, last_permission_value,
+      last_skill_ids, last_disabled_builtin_skill_ids, last_mcp_ids,
+      last_thought_level_value, created_at, updated_at
+    ) VALUES ('system_default_user', 'asst-builtin', 'openai/gpt-5', 'ask', '["core-skill"]', '[]', '[]', 'medium', ?, ?)`
+  ).run(now, now);
   db.close();
 
   const router = createSorbitCoreRouter({
@@ -158,6 +165,13 @@ describe('Modul Fase 2 @sorbit/core (Extensions, Providers, Agents, Assistants, 
       await fetch(`${baseUrl}/api/extensions/settings-tabs`, { headers: authHeaders })
     ).json()) as { data: unknown[] };
     expect(tabsAfter.data).toHaveLength(0);
+
+    // Agent activity snapshot wajib sesuai kontrak IExtensionAgentActivitySnapshot
+    const activityRes = (await (
+      await fetch(`${baseUrl}/api/extensions/agent-activity`, { headers: authHeaders })
+    ).json()) as { data: { generatedAt: number; totalConversations: number; runningConversations: number; agents: unknown[] } };
+    expect(typeof activityRes.data.generatedAt).toBe('number');
+    expect(Array.isArray(activityRes.data.agents)).toBe(true);
   });
 
   it('mengelola Providers dengan enkripsi AES-256-GCM sorbit:v1:, CRUD Agents/HealthCheck, Assistants & Skills', async () => {
@@ -199,13 +213,27 @@ describe('Modul Fase 2 @sorbit/core (Extensions, Providers, Agents, Assistants, 
       ).status
     ).toBe(200);
 
-    // 2. Agents: normalisasi Sorbit CLI + logo, buat agen custom `sh`, health-check -> online
+    // 2. Agents: normalisasi Sorbit CLI + logo, buat agen custom `sh`, health-check -> online, & kontrak ManagedAgent
     const mgmt = (await (await fetch(`${baseUrl}/api/agents/management`, { headers: authHeaders })).json()) as {
-      data: Array<{ id: string; name: string; icon?: string }>;
+      data: Array<{
+        id: string;
+        name: string;
+        icon?: string;
+        available: boolean;
+        installed: boolean;
+        team_capable: boolean;
+        has_command_override: boolean;
+        env_override_key_count: number;
+      }>;
     };
     const cli = mgmt.data.find((a) => a.id === '632f31d2');
     expect(cli?.name).toBe('Sorbit CLI');
     expect(cli?.icon).toBe('/pwa/icon-192.png');
+    expect(cli?.available).toBe(true);
+    expect(cli?.installed).toBe(true);
+    expect(cli?.team_capable).toBe(true);
+    expect(cli?.has_command_override).toBe(false);
+    expect(cli?.env_override_key_count).toBe(0);
 
     const customAgentRes = await fetch(`${baseUrl}/api/agents/custom`, {
       method: 'POST',
@@ -213,13 +241,34 @@ describe('Modul Fase 2 @sorbit/core (Extensions, Providers, Agents, Assistants, 
       body: JSON.stringify({ name: 'Agen Uji Shell', command: 'sh', args: [] }),
     });
     expect(customAgentRes.status).toBe(201);
-    const customAgent = (await customAgentRes.json()) as { data: { id: string; installed: boolean } };
+    const customAgent = (await customAgentRes.json()) as { data: { id: string; installed: boolean; env?: unknown[] } };
     expect(customAgent.data.installed).toBe(true);
+    expect(Array.isArray(customAgent.data.env)).toBe(true);
+
+    // Overrides: env_override sebagai array dan PUT mengembalikan ManagedAgent lengkap
+    const putOverride = (await (
+      await fetch(`${baseUrl}/api/agents/${customAgent.data.id}/overrides`, {
+        method: 'PUT',
+        headers: authHeaders,
+        body: JSON.stringify({ command_override: 'sh', env_override: [{ name: 'FOO', value: 'bar' }] }),
+      })
+    ).json()) as { data: { id: string; has_command_override: boolean; env_override_key_count: number } };
+    expect(putOverride.data.id).toBe(customAgent.data.id);
+    expect(putOverride.data.has_command_override).toBe(true);
+    expect(putOverride.data.env_override_key_count).toBe(1);
+
+    const getOverride = (await (
+      await fetch(`${baseUrl}/api/agents/${customAgent.data.id}/overrides`, { headers: authHeaders })
+    ).json()) as { data: { command_override?: string; env_override: Array<{ name: string; value: string }> } };
+    expect(getOverride.data.command_override).toBe('sh');
+    expect(getOverride.data.env_override).toEqual([{ name: 'FOO', value: 'bar' }]);
 
     const hcRes = (await (
       await fetch(`${baseUrl}/api/agents/${customAgent.data.id}/health-check`, { method: 'POST', headers: authHeaders })
-    ).json()) as { data: { status: string } };
+    ).json()) as { data: { status: string; last_check_status?: string; last_check_latency_ms?: number } };
     expect(hcRes.data.status).toBe('online');
+    expect(hcRes.data.last_check_status).toBe('online');
+    expect(typeof hcRes.data.last_check_latency_ms).toBe('number');
 
     // Hapus agen bawaan harus ditolak 403; hapus agen kustom 200
     expect(
@@ -230,7 +279,42 @@ describe('Modul Fase 2 @sorbit/core (Extensions, Providers, Agents, Assistants, 
         .status
     ).toBe(200);
 
-    // 3. Assistants: buat dengan rules, baca detail, toggle state, tolak hapus builtin 403
+    // 3. Assistants: kontrak penuh Assistant + AssistantDetail (termasuk preferences & prompts.recommended!)
+    const listAsst = (await (await fetch(`${baseUrl}/api/assistants`, { headers: authHeaders })).json()) as {
+      data: Array<{ id: string; name_i18n: Record<string, string>; enabled_skills: string[]; prompts: string[] }>;
+    };
+    const butlerSummary = listAsst.data.find((a) => a.id === 'sorbit-butler');
+    expect(butlerSummary?.name_i18n).toEqual({});
+    expect(Array.isArray(butlerSummary?.enabled_skills)).toBe(true);
+    expect(Array.isArray(butlerSummary?.prompts)).toBe(true);
+
+    const butlerDetail = (await (
+      await fetch(`${baseUrl}/api/assistants/sorbit-butler`, { headers: authHeaders })
+    ).json()) as {
+      data: {
+        id: string;
+        prompts: { recommended: string[]; recommended_i18n: Record<string, string[]> };
+        defaults: { skills: { mode: string; value: string[] }; mcps: { mode: string; value: string[] } };
+        preferences: {
+          last_model_id?: string;
+          last_permission_value?: string;
+          last_thought_level_value?: string;
+          last_skill_ids: string[];
+          last_disabled_builtin_skill_ids: string[];
+          last_mcp_ids: string[];
+        };
+      };
+    };
+    expect(butlerDetail.data.preferences).toBeDefined();
+    expect(butlerDetail.data.preferences.last_model_id).toBe('openai/gpt-5');
+    expect(butlerDetail.data.preferences.last_permission_value).toBe('ask');
+    expect(butlerDetail.data.preferences.last_thought_level_value).toBe('medium');
+    expect(butlerDetail.data.preferences.last_skill_ids).toEqual(['core-skill']);
+    expect(Array.isArray(butlerDetail.data.preferences.last_disabled_builtin_skill_ids)).toBe(true);
+    expect(Array.isArray(butlerDetail.data.preferences.last_mcp_ids)).toBe(true);
+    expect(Array.isArray(butlerDetail.data.prompts.recommended)).toBe(true);
+    expect(Array.isArray(butlerDetail.data.defaults.skills.value)).toBe(true);
+
     const createAsst = await fetch(`${baseUrl}/api/assistants`, {
       method: 'POST',
       headers: authHeaders,
@@ -241,18 +325,22 @@ describe('Modul Fase 2 @sorbit/core (Extensions, Providers, Agents, Assistants, 
       }),
     });
     expect(createAsst.status).toBe(201);
-    const asstData = (await createAsst.json()) as { data: { id: string; rules: { content: string } } };
+    const asstData = (await createAsst.json()) as {
+      data: { id: string; rules: { content: string }; preferences: { last_skill_ids: string[] } };
+    };
     expect(asstData.data.rules.content).toContain('Aturan Riset');
+    expect(Array.isArray(asstData.data.preferences.last_skill_ids)).toBe(true);
 
-    expect(
-      (
-        await fetch(`${baseUrl}/api/assistants/${asstData.data.id}/state`, {
-          method: 'PUT',
-          headers: authHeaders,
-          body: JSON.stringify({ enabled: false, sort_order: 5 }),
-        })
-      ).status
-    ).toBe(200);
+    const stateRes = await fetch(`${baseUrl}/api/assistants/${asstData.data.id}/state`, {
+      method: 'PATCH',
+      headers: authHeaders,
+      body: JSON.stringify({ enabled: false, sort_order: 5 }),
+    });
+    expect(stateRes.status).toBe(200);
+    const stateBody = (await stateRes.json()) as { data: { id: string; enabled: boolean; sort_order: number; name: string } };
+    expect(stateBody.data.enabled).toBe(false);
+    expect(stateBody.data.sort_order).toBe(5);
+    expect(stateBody.data.name).toBe('Asisten Riset');
     expect(
       (await fetch(`${baseUrl}/api/assistants/sorbit-butler`, { method: 'DELETE', headers: authHeaders })).status
     ).toBe(403);
@@ -260,12 +348,16 @@ describe('Modul Fase 2 @sorbit/core (Extensions, Providers, Agents, Assistants, 
       (await fetch(`${baseUrl}/api/assistants/${asstData.data.id}`, { method: 'DELETE', headers: authHeaders })).status
     ).toBe(200);
 
-    // 4. Skills: list builtin + custom, baca/tulis rule, hapus custom (tolak hapus builtin 403)
+    // 4. Skills: list builtin + custom, GET detect-external, hapus custom (tolak hapus builtin 403)
     const skillsRes = (await (await fetch(`${baseUrl}/api/skills`, { headers: authHeaders })).json()) as {
       data: Array<{ name: string; description: string; is_auto_inject: boolean; is_custom: boolean }>;
     };
     expect(skillsRes.data.map((s) => s.name)).toEqual(['core-skill', 'viral-skill']);
     expect(skillsRes.data.find((s) => s.name === 'viral-skill')?.description).toBe('Skill kustom viral untuk pengujian');
+
+    const detectExtRes = await fetch(`${baseUrl}/api/skills/detect-external`, { headers: authHeaders });
+    expect(detectExtRes.status).toBe(200);
+    expect(Array.isArray(((await detectExtRes.json()) as { data: unknown[] }).data)).toBe(true);
 
     expect(
       (await fetch(`${baseUrl}/api/skills/core-skill`, { method: 'DELETE', headers: authHeaders })).status

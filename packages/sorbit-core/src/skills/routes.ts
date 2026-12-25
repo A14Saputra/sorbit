@@ -392,10 +392,17 @@ export async function handleSkillsRoutes(
     sendOk(res, scanSkillDir(userSkillsDir, 'custom'));
     return true;
   }
-  if (method === 'POST' && pathname === '/api/skills/detect-external') {
-    const external = loadCustomExternalPaths(config.dataDir).flatMap((entry) =>
-      scanSkillDir(entry.path, 'custom').map((s) => Object.assign({}, s, { source_name: entry.name }))
-    );
+  if ((method === 'GET' || method === 'POST') && pathname === '/api/skills/detect-external') {
+    const external = loadCustomExternalPaths(config.dataDir).map((entry) => ({
+      name: entry.name,
+      path: entry.path,
+      source: 'custom',
+      skills: scanSkillDir(entry.path, 'custom').map((s) => ({
+        name: s.name,
+        description: s.description,
+        path: s.location,
+      })),
+    }));
     sendOk(res, external);
     return true;
   }

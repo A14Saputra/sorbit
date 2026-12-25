@@ -23,18 +23,19 @@ export const resolveGuidAssistantDefaults = (
     };
   }
 
+  const prefs = detail.preferences ?? ({} as AssistantDetail['preferences']);
   const modelId =
     detail.defaults.model.mode === 'fixed'
       ? detail.defaults.model.value
       : detail.defaults.model.mode === 'auto'
-        ? detail.preferences.last_model_id
+        ? prefs.last_model_id
         : undefined;
 
   const permissionMode =
     detail.defaults.permission.mode === 'fixed'
       ? detail.defaults.permission.value
       : detail.defaults.permission.mode === 'auto'
-        ? detail.preferences.last_permission_value
+        ? prefs.last_permission_value
         : undefined;
 
   const thoughtLevelDefault = detail.defaults.thought_level ?? { mode: 'auto' };
@@ -42,28 +43,28 @@ export const resolveGuidAssistantDefaults = (
     thoughtLevelDefault.mode === 'fixed'
       ? thoughtLevelDefault.value
       : thoughtLevelDefault.mode === 'auto'
-        ? detail.preferences.last_thought_level_value
+        ? prefs.last_thought_level_value
         : undefined;
 
   const skillIds =
     detail.defaults.skills.mode === 'fixed'
       ? (detail.defaults.skills.value ?? [])
       : detail.defaults.skills.mode === 'auto'
-        ? (detail.preferences.last_skill_ids ?? [])
+        ? (prefs.last_skill_ids ?? [])
         : [];
 
   const disabledBuiltinSkillIds =
     detail.defaults.skills.mode === 'fixed'
       ? (detail.capabilities.default_disabled_builtin_skill_ids ?? [])
       : detail.defaults.skills.mode === 'auto'
-        ? (detail.preferences.last_disabled_builtin_skill_ids ?? [])
+        ? (prefs.last_disabled_builtin_skill_ids ?? [])
         : [];
 
   const mcpIds =
     detail.defaults.mcps.mode === 'fixed'
       ? (detail.defaults.mcps.value ?? [])
       : detail.defaults.mcps.mode === 'auto'
-        ? (detail.preferences.last_mcp_ids ?? [])
+        ? (prefs.last_mcp_ids ?? [])
         : [];
 
   return {

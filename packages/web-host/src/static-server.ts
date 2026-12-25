@@ -591,6 +591,10 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
         res.setHeader('Pragma', 'no-cache');
         res.setHeader('Expires', '0');
       }
+      // Pemulihan cache ponsel: sekali buka dengan ?reset=1 untuk membuang SW & Cache Storage lama.
+      if (new URL(req.url, 'http://localhost').searchParams.get('reset') === '1') {
+        res.setHeader('Clear-Site-Data', '"cache", "storage"');
+      }
 
       // static files + SPA fallback
       await serveHandler(req, res, {

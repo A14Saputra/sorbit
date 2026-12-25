@@ -113,12 +113,74 @@ export function isCliCommandInstalled(command: string | null | undefined): boole
   return false;
 }
 
+type AgentEnvEntry = {
+  name: string;
+  value: string;
+  description?: string;
+};
+
+function parseEnvEntries(raw: string | null | undefined): AgentEnvEntry[] {
+  const parsed = parseJson<unknown>(raw, []);
+  if (Array.isArray(parsed)) {
+    return parsed
+      .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+      .map((item) => {
+        const entry: AgentEnvEntry = {
+          name: typeof item.name === 'string' ? item.name : '',
+          value: typeof item.value === 'string' ? item.value : String(item.value ?? ''),
+        };
+        if (typeof item.description === 'string' && item.description) {
+          entry.description = item.description;
+        }
+        return entry;
+      })
+      .filter((entry) => entry.name.length > 0);
+  }
+  if (parsed && typeof parsed === 'object') {
+    return Object.entries(parsed as Record<string, unknown>).map(([name, val]) => ({
+      name,
+      value: typeof val === 'string' ? val : String(val ?? ''),
+    }));
+  }
+  return [];
+}
+
+function normalizeEnvOverrideInput(raw: unknown): AgentEnvEntry[] | null {
+  if (raw === null || raw === undefined) return null;
+  if (Array.isArray(raw)) {
+    return raw
+      .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+      .map((item) => ({
+        name: typeof item.name === 'string' ? item.name.trim() : '',
+        value: typeof item.value === 'string' ? item.value : String(item.value ?? ''),
+      }))
+      .filter((entry) => entry.name.length > 0);
+  }
+  if (typeof raw === 'object') {
+    return Object.entries(raw as Record<string, unknown>)
+      .filter(([k]) => k.trim().length > 0)
+      .map(([name, val]) => ({
+        name: name.trim(),
+        value: typeof val === 'string' ? val : String(val ?? ''),
+      }));
+  }
+  return null;
+}
+
 export function serializeManagedAgent(row: AgentMetadataRow): Record<string, unknown> {
   const isBuiltinCli = row.agent_type === 'aionrs' || row.agent_type === 'sorbit-cli' || row.agent_source === 'internal';
   const effectiveCmd = row.command_override || row.command;
   const installed = isBuiltinCli ? true : isCliCommandInstalled(effectiveCmd);
   const status = !installed ? 'missing' : row.last_check_status || 'unchecked';
   const icon = normalizeAgentIcon(row.icon);
+  const policy = parseJson<{ supports_team?: boolean } & Record<string, unknown>>(row.behavior_policy, {});
+  const envOverrideEntries = parseEnvEntries(row.env_override);
+  const configOptions = row.config_options ? parseJson<unknown>(row.config_options, undefined) : undefined;
+  const availableModes = row.available_modes ? parseJson<unknown>(row.available_modes, undefined) : undefined;
+  const availableModels = row.available_models ? parseJson<unknown>(row.available_models, undefined) : undefined;
+  const availableCommands = row.available_commands ? parseJson<unknown>(row.available_commands, undefined) : undefined;
+  const agentCapabilities = row.agent_capabilities ? parseJson<unknown>(row.agent_capabilities, undefined) : undefined;
+  const authMethods = row.auth_methods ? parseJson<unknown>(row.auth_methods, undefined) : undefined;
 
   const out: Record<string, unknown> = {
     id: row.agent_id,
@@ -127,11 +189,16 @@ export function serializeManagedAgent(row: AgentMetadataRow): Record<string, unk
     agent_source: row.agent_source,
     agent_source_info: parseJson<Record<string, unknown>>(row.agent_source_info, {}),
     enabled: Boolean(row.enabled),
+    available: installed,
     installed,
+    isExtension: row.agent_source === 'extension',
+    team_capable: policy.supports_team !== false,
     status,
+    has_command_override: Boolean(row.command_override),
+    env_override_key_count: envOverrideEntries.length,
     sort_order: row.sort_order,
     native_skills_dirs: parseJson<string[]>(row.native_skills_dirs, []),
-    behavior_policy: parseJson<Record<string, unknown>>(row.behavior_policy, {}),
+    behavior_policy: policy,
     skill_delivery: parseJson<Record<string, unknown> | null>(row.skill_delivery, null),
   };
 
@@ -142,27 +209,39 @@ export function serializeManagedAgent(row: AgentMetadataRow): Record<string, unk
   if (row.description_i18n) out.description_i18n = parseJson<Record<string, string>>(row.description_i18n, {});
   if (effectiveCmd) out.command = effectiveCmd;
   if (row.args) out.args = parseJson<string[]>(row.args, []);
-  if (row.env) out.env = parseJson<Record<string, string>>(row.env, {});
+  if (row.env) out.env = parseEnvEntries(row.env);
   if (row.yolo_id) out.yolo_id = row.yolo_id;
-  if (row.config_options) out.config_options = parseJson<unknown>(row.config_options, undefined);
-  if (row.available_modes) out.available_modes = parseJson<unknown>(row.available_modes, undefined);
-  if (row.available_models) out.available_models = parseJson<unknown>(row.available_models, undefined);
-  if (row.available_commands) out.available_commands = parseJson<unknown>(row.available_commands, undefined);
+  if (configOptions !== undefined) out.config_options = configOptions;
+  if (availableModes !== undefined) out.available_modes = availableModes;
+  if (availableModels !== undefined) out.available_models = availableModels;
+  if (availableCommands !== undefined) out.available_commands = availableCommands;
   if (row.command_override) out.command_override = row.command_override;
-  if (row.env_override) out.env_override = parseJson<Record<string, string>>(row.env_override, {});
-  if (row.last_check_status || row.last_check_at) {
-    out.handshake = {
-      status,
-      kind: row.last_check_kind ?? undefined,
-      error_code: row.last_check_error_code ?? undefined,
-      error_message: row.last_check_error_message ?? undefined,
-      guidance: row.last_check_guidance ?? undefined,
-      latency_ms: row.last_check_latency_ms ?? undefined,
-      checked_at: row.last_check_at ?? undefined,
-      last_success_at: row.last_success_at ?? undefined,
-      last_failure_at: row.last_failure_at ?? undefined,
-    };
+  if (envOverrideEntries.length > 0) out.env_override = envOverrideEntries;
+
+  // Snapshot pemeriksaan kesehatan top-level sesuai kontrak `AgentMetadata` / `ManagedAgent`
+  if (row.last_check_status === 'online' || row.last_check_status === 'offline') {
+    out.last_check_status = row.last_check_status;
   }
+  if (row.last_check_kind) out.last_check_kind = row.last_check_kind;
+  if (row.last_check_error_code) out.last_check_error_code = row.last_check_error_code;
+  if (row.last_check_error_message) out.last_check_error_message = row.last_check_error_message;
+  if (row.last_check_guidance) out.last_check_guidance = row.last_check_guidance;
+  if (row.last_check_latency_ms !== null) out.last_check_latency_ms = row.last_check_latency_ms;
+  if (row.last_check_at !== null) out.last_check_at = row.last_check_at;
+  if (row.last_success_at !== null) out.last_success_at = row.last_success_at;
+  if (row.last_failure_at !== null) out.last_failure_at = row.last_failure_at;
+
+  const handshake: Record<string, unknown> = {};
+  if (agentCapabilities !== undefined) handshake.agent_capabilities = agentCapabilities;
+  if (authMethods !== undefined) handshake.auth_methods = authMethods;
+  if (configOptions !== undefined) handshake.config_options = configOptions;
+  if (availableModes !== undefined) handshake.available_modes = availableModes;
+  if (availableModels !== undefined) handshake.available_models = availableModels;
+  if (availableCommands !== undefined) handshake.available_commands = availableCommands;
+  if (Object.keys(handshake).length > 0) {
+    out.handshake = handshake;
+  }
+
   return out;
 }
 
@@ -232,6 +311,7 @@ export async function handleAgentsRoutes(
       const ok = isCliCommandInstalled(cmd);
       const latency = Date.now() - started;
       sendOk(res, {
+        step: ok ? 'success' : 'fail_cli',
         success: ok,
         status: ok ? 'online' : 'missing',
         latency_ms: latency,
@@ -364,34 +444,35 @@ export async function handleAgentsRoutes(
       return true;
     }
     if (method === 'GET') {
-      sendOk(res, {
-        command_override: existing.command_override ?? null,
-        env_override: parseJson<Record<string, string>>(existing.env_override, {}),
-      });
+      const payload: Record<string, unknown> = {
+        env_override: parseEnvEntries(existing.env_override),
+      };
+      if (existing.command_override) {
+        payload.command_override = existing.command_override;
+      }
+      sendOk(res, payload);
       return true;
     }
     if (method === 'PUT' || method === 'POST') {
       try {
-        const body = await readJsonBody<{ command_override?: string | null; env_override?: Record<string, string> | null }>(
-          req,
-          64 * 1024
-        );
+        const body = await readJsonBody<{
+          command_override?: string | null;
+          env_override?: AgentEnvEntry[] | Record<string, string> | null;
+        }>(req, 64 * 1024);
         const cmdOverride =
           typeof body.command_override === 'string' && body.command_override.trim()
             ? body.command_override.trim()
             : null;
-        const envOverride =
-          body.env_override && typeof body.env_override === 'object' ? JSON.stringify(body.env_override) : null;
+        const normalizedEnv = normalizeEnvOverrideInput(body.env_override);
+        const envOverrideJson = normalizedEnv && normalizedEnv.length > 0 ? JSON.stringify(normalizedEnv) : null;
         db.prepare('UPDATE agent_metadata SET command_override = ?, env_override = ?, updated_at = ? WHERE agent_id = ?').run(
           cmdOverride,
-          envOverride,
+          envOverrideJson,
           Date.now(),
           id
         );
-        sendOk(res, {
-          command_override: cmdOverride,
-          env_override: body.env_override ?? {},
-        });
+        const updated = db.prepare('SELECT * FROM agent_metadata WHERE agent_id = ? LIMIT 1').get<AgentMetadataRow>(id);
+        sendOk(res, updated ? serializeManagedAgent(updated) : { id });
       } catch (err) {
         sendError(res, 400, err instanceof Error ? err.message : 'Gagal menyimpan override agen', 'INVALID_BODY');
       }
@@ -399,7 +480,7 @@ export async function handleAgentsRoutes(
     }
   }
 
-  // POST/PUT /api/agents/:id/enabled
+  // POST/PUT/PATCH /api/agents/:id/enabled
   const enabledMatch = /^\/api\/agents\/([^/]+)\/enabled$/.exec(pathname);
   if (enabledMatch && (method === 'POST' || method === 'PUT' || method === 'PATCH')) {
     const id = decodeURIComponent(enabledMatch[1]);
@@ -412,7 +493,8 @@ export async function handleAgentsRoutes(
       const body = await readJsonBody<{ enabled?: boolean }>(req, 16 * 1024);
       const enabled = body.enabled !== false ? 1 : 0;
       db.prepare('UPDATE agent_metadata SET enabled = ?, updated_at = ? WHERE agent_id = ?').run(enabled, Date.now(), id);
-      sendOk(res, { id, enabled: Boolean(enabled) });
+      const updated = db.prepare('SELECT * FROM agent_metadata WHERE agent_id = ? LIMIT 1').get<AgentMetadataRow>(id);
+      sendOk(res, updated ? serializeManagedAgent(updated) : { id, enabled: Boolean(enabled) });
     } catch (err) {
       sendError(res, 400, err instanceof Error ? err.message : 'Gagal mengubah status agen', 'INVALID_BODY');
     }

@@ -1,6 +1,11 @@
 /**
  * Router HTTP modul Assistants & Rules/Overlays (`@sorbit/core` Fase 2).
  *
+ * 100% selaras dengan kontrak `Assistant` & `AssistantDetail`
+ * (`packages/desktop/src/common/types/agent/assistantTypes.ts`),
+ * termasuk `preferences` dari tabel `assistant_preferences`, `prompts.recommended`,
+ * `defaults.*.value`, `enabled_skills`, dan `agent.acp_backend`.
+ *
  * Melayani:
  * - GET    /api/assistants
  * - GET    /api/assistants/:id (?locale=...)
@@ -15,7 +20,12 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
-import { isCliCommandInstalled, normalizeAgentIcon, normalizeAgentName, type AgentMetadataRow } from '../agents/routes.js';
+import {
+  isCliCommandInstalled,
+  normalizeAgentIcon,
+  normalizeAgentName,
+  type AgentMetadataRow,
+} from '../agents/routes.js';
 import type { SorbitSessionManager } from '../auth/session.js';
 import type { SorbitDb } from '../db/sqlite.js';
 import { isPathWithinRoot, readJsonBody, sendError, sendOk } from '../http/utils.js';
@@ -65,6 +75,17 @@ type OverlayRow = {
   last_used_at: number | null;
 };
 
+type PreferenceRow = {
+  user_id: string;
+  assistant_definition_id: string;
+  last_model_id: string | null;
+  last_permission_value: string | null;
+  last_thought_level_value: string | null;
+  last_skill_ids: string;
+  last_disabled_builtin_skill_ids: string;
+  last_mcp_ids: string;
+};
+
 function parseJson<T>(raw: string | null | undefined, fallback: T): T {
   if (!raw) return fallback;
   try {
@@ -74,7 +95,12 @@ function parseJson<T>(raw: string | null | undefined, fallback: T): T {
   }
 }
 
-export function resolveRuleFileCandidates(dataDir: string, ref: string | null, assistantId: string, locale?: string): string[] {
+export function resolveRuleFileCandidates(
+  dataDir: string,
+  ref: string | null,
+  assistantId: string,
+  locale?: string
+): string[] {
   const candidates: string[] = [];
   const loc = (locale || 'id-ID').trim();
   const safeId = assistantId.replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -158,7 +184,6 @@ function buildOverlayMap(db: SorbitDb, userId: string): Map<string, OverlayRow> 
       .prepare('SELECT * FROM assistant_overlays WHERE user_id = ? OR user_id = ?')
       .all<OverlayRow>(userId, 'system_default_user');
     for (const r of rows) {
-      // Prioritaskan overlay milik userId aktif
       if (!map.has(r.assistant_definition_id) || r.user_id === userId) {
         map.set(r.assistant_definition_id, r);
       }
@@ -169,13 +194,42 @@ function buildOverlayMap(db: SorbitDb, userId: string): Map<string, OverlayRow> 
   return map;
 }
 
-function computeAgentStatus(agent: AgentMetadataRow | undefined): { status: string; supportsTeam: boolean } {
-  if (!agent) return { status: 'offline', supportsTeam: false };
-  const isInternal = agent.agent_source === 'internal' || agent.agent_type === 'aionrs' || agent.agent_type === 'sorbit-cli';
+function findAssistantPreference(db: SorbitDb, defId: string, userId: string): PreferenceRow | undefined {
+  try {
+    return db
+      .prepare(
+        `SELECT * FROM assistant_preferences
+         WHERE assistant_definition_id = ? AND (user_id = ? OR user_id = 'system_default_user')
+         ORDER BY CASE WHEN user_id = ? THEN 0 ELSE 1 END
+         LIMIT 1`
+      )
+      .get<PreferenceRow>(defId, userId, userId);
+  } catch {
+    return undefined;
+  }
+}
+
+function computeAgentStatus(agent: AgentMetadataRow | undefined): {
+  status: string;
+  supportsTeam: boolean;
+  agentShape: { type: string; source: string; acp_backend?: string };
+} {
+  if (!agent) {
+    return { status: 'offline', supportsTeam: false, agentShape: { type: 'acp', source: 'custom' } };
+  }
+  const isInternal =
+    agent.agent_source === 'internal' || agent.agent_type === 'aionrs' || agent.agent_type === 'sorbit-cli';
   const installed = isInternal ? true : isCliCommandInstalled(agent.command_override || agent.command);
   const status = !installed ? 'missing' : agent.last_check_status || 'online';
   const policy = parseJson<{ supports_team?: boolean }>(agent.behavior_policy, {});
-  return { status, supportsTeam: policy.supports_team !== false };
+  const agentShape: { type: string; source: string; acp_backend?: string } = {
+    type: agent.agent_type,
+    source: agent.agent_source,
+  };
+  if (agent.backend) {
+    agentShape.acp_backend = agent.backend;
+  }
+  return { status, supportsTeam: policy.supports_team !== false, agentShape };
 }
 
 function serializeAssistantSummary(
@@ -185,36 +239,46 @@ function serializeAssistantSummary(
 ): Record<string, unknown> {
   const effectiveAgentId = overlay?.agent_id_override || row.agent_id;
   const agent = agentMap.get(effectiveAgentId);
-  const { status, supportsTeam } = computeAgentStatus(agent);
+  const { status, supportsTeam, agentShape } = computeAgentStatus(agent);
   const enabled = overlay ? Boolean(overlay.enabled) : true;
   const sortOrder = overlay ? overlay.sort_order : 1000;
   const teamSelectable = enabled && status === 'online' && supportsTeam;
   const avatar = normalizeAgentIcon(row.avatar_value);
   const nameI18n = parseJson<Record<string, string>>(row.name_i18n, {});
   const descI18n = parseJson<Record<string, string>>(row.description_i18n, {});
+  const defaultSkills = parseJson<string[]>(row.default_skill_ids, []);
+  const customSkills = parseJson<string[]>(row.custom_skill_names, []);
+  const disabledBuiltinSkills = parseJson<string[]>(row.default_disabled_builtin_skill_ids, []);
+  const prompts = parseJson<string[]>(row.recommended_prompts, []);
+  const promptsI18n = parseJson<Record<string, string[]>>(row.recommended_prompts_i18n, {});
 
   const out: Record<string, unknown> = {
     id: row.assistant_id,
     source: row.source,
     name: normalizeAgentName(row.name),
+    name_i18n: nameI18n,
+    description_i18n: descI18n,
     enabled,
     sort_order: sortOrder,
     agent_id: effectiveAgentId,
-    agent: {
-      type: agent?.agent_type ?? 'acp',
-      source: agent?.agent_source ?? 'custom',
-    },
+    agent: agentShape,
+    enabled_skills: defaultSkills,
+    custom_skill_names: customSkills,
+    disabled_builtin_skills: disabledBuiltinSkills,
+    context_i18n: {},
+    prompts,
+    prompts_i18n: promptsI18n,
+    models: row.default_model_value ? [row.default_model_value] : [],
     agent_status: status,
     team_selectable: teamSelectable,
     deletable: row.source === 'user',
-    default_skill_ids: parseJson<string[]>(row.default_skill_ids, []),
-    custom_skill_names: parseJson<string[]>(row.custom_skill_names, []),
-    default_disabled_builtin_skill_ids: parseJson<string[]>(row.default_disabled_builtin_skill_ids, []),
+    // Alias tambahan untuk kompatibilitas backward dengan pemanggil internal
+    default_skill_ids: defaultSkills,
+    default_disabled_builtin_skill_ids: disabledBuiltinSkills,
   };
   if (avatar) out.avatar = avatar;
   if (row.description) out.description = row.description;
-  if (Object.keys(nameI18n).length > 0) out.name_i18n = nameI18n;
-  if (Object.keys(descI18n).length > 0) out.description_i18n = descI18n;
+  if (overlay?.last_used_at) out.last_used_at = overlay.last_used_at;
   if (!teamSelectable) {
     out.team_block_reason = !enabled ? 'Asisten nonaktif.' : `Agen berstatus ${status}.`;
   }
@@ -222,7 +286,9 @@ function serializeAssistantSummary(
 }
 
 async function serializeAssistantDetail(
+  db: SorbitDb,
   dataDir: string,
+  userId: string,
   row: AssistantDefRow,
   overlay: OverlayRow | undefined,
   agentMap: Map<string, AgentMetadataRow>,
@@ -230,11 +296,12 @@ async function serializeAssistantDetail(
 ): Promise<Record<string, unknown>> {
   const effectiveAgentId = overlay?.agent_id_override || row.agent_id;
   const agent = agentMap.get(effectiveAgentId);
-  const { status, supportsTeam } = computeAgentStatus(agent);
+  const { status, supportsTeam, agentShape } = computeAgentStatus(agent);
   const enabled = overlay ? Boolean(overlay.enabled) : true;
   const sortOrder = overlay ? overlay.sort_order : 1000;
   const teamSelectable = enabled && status === 'online' && supportsTeam;
   const ruleContent = await readAssistantRuleContent(dataDir, row, locale);
+  const pref = findAssistantPreference(db, row.id, userId);
 
   const defaultSkills = parseJson<string[]>(row.default_skill_ids, []);
   const customSkills = parseJson<string[]>(row.custom_skill_names, []);
@@ -246,37 +313,48 @@ async function serializeAssistantDetail(
   const descI18n = parseJson<Record<string, string>>(row.description_i18n, {});
   const avatar = normalizeAgentIcon(row.avatar_value);
 
-  return {
+  const preferences: Record<string, unknown> = {
+    last_skill_ids: parseJson<string[]>(pref?.last_skill_ids, []),
+    last_disabled_builtin_skill_ids: parseJson<string[]>(pref?.last_disabled_builtin_skill_ids, []),
+    last_mcp_ids: parseJson<string[]>(pref?.last_mcp_ids, []),
+  };
+  if (pref?.last_model_id) preferences.last_model_id = pref.last_model_id;
+  if (pref?.last_permission_value) preferences.last_permission_value = pref.last_permission_value;
+  if (pref?.last_thought_level_value) preferences.last_thought_level_value = pref.last_thought_level_value;
+
+  const profile: Record<string, unknown> = {
+    name: normalizeAgentName(row.name),
+    name_i18n: nameI18n,
+    description_i18n: descI18n,
+  };
+  if (row.description) profile.description = row.description;
+  if (avatar) profile.avatar = avatar;
+
+  const state: Record<string, unknown> = {
+    enabled,
+    sort_order: sortOrder,
+  };
+  if (overlay?.last_used_at) state.last_used_at = overlay.last_used_at;
+
+  const detail: Record<string, unknown> = {
     id: row.assistant_id,
     source: row.source,
     agent_status: status,
     team_selectable: teamSelectable,
     deletable: row.source === 'user',
-    profile: {
-      name: normalizeAgentName(row.name),
-      ...(row.description ? { description: row.description } : {}),
-      ...(Object.keys(nameI18n).length > 0 ? { name_i18n: nameI18n } : {}),
-      ...(Object.keys(descI18n).length > 0 ? { description_i18n: descI18n } : {}),
-      ...(avatar ? { avatar } : {}),
-    },
-    state: {
-      enabled,
-      sort_order: sortOrder,
-    },
+    profile,
+    state,
     engine: {
       agent_id: effectiveAgentId,
-      agent: {
-        type: agent?.agent_type ?? 'acp',
-        source: agent?.agent_source ?? 'custom',
-      },
+      agent: agentShape,
     },
     rules: {
       content: ruleContent,
       storage_mode: row.rule_resource_type === 'builtin_asset' ? 'builtin_asset' : 'user_file',
     },
     prompts: {
-      ...(prompts.length > 0 ? { items: prompts } : {}),
-      ...(Object.keys(promptsI18n).length > 0 ? { i18n: promptsI18n } : {}),
+      recommended: prompts,
+      recommended_i18n: promptsI18n,
     },
     defaults: {
       model:
@@ -291,21 +369,27 @@ async function serializeAssistantDetail(
         row.default_thought_level_mode === 'fixed' && row.default_thought_level_value
           ? { mode: 'fixed', value: row.default_thought_level_value }
           : { mode: 'auto' },
-      skills:
-        row.default_skills_mode === 'fixed'
-          ? { mode: 'fixed', value: defaultSkills }
-          : { mode: 'auto' },
-      mcps:
-        row.default_mcps_mode === 'fixed'
-          ? { mode: 'fixed', value: defaultMcps }
-          : { mode: 'auto' },
+      skills: {
+        mode: row.default_skills_mode === 'fixed' ? 'fixed' : 'auto',
+        value: defaultSkills,
+      },
+      mcps: {
+        mode: row.default_mcps_mode === 'fixed' ? 'fixed' : 'auto',
+        value: defaultMcps,
+      },
     },
     capabilities: {
       default_skill_ids: defaultSkills,
       custom_skill_names: customSkills,
       default_disabled_builtin_skill_ids: disabledBuiltinSkills,
     },
+    preferences,
   };
+
+  if (!teamSelectable) {
+    detail.team_block_reason = !enabled ? 'Asisten nonaktif.' : `Agen berstatus ${status}.`;
+  }
+  return detail;
 }
 
 function findAssistantDef(db: SorbitDb, assistantId: string, userId: string): AssistantDefRow | undefined {
@@ -348,7 +432,6 @@ export async function handleAssistantsRoutes(
          ORDER BY created_at ASC`
       )
       .all<AssistantDefRow>(authUser.id);
-    // Dedup berdasarkan assistant_id (prioritas milik user aktif)
     const dedup = new Map<string, AssistantDefRow>();
     for (const r of rows) {
       if (!dedup.has(r.assistant_id) || r.user_id === authUser.id) {
@@ -403,7 +486,7 @@ export async function handleAssistantsRoutes(
         }
       });
 
-      sendOk(res, { imported, skipped: items.length - imported, errors: [] });
+      sendOk(res, { imported, skipped: items.length - imported, failed: 0, errors: [] });
     } catch (err) {
       sendError(res, 400, err instanceof Error ? err.message : 'Gagal mengimpor asisten', 'IMPORT_FAILED');
     }
@@ -439,7 +522,9 @@ export async function handleAssistantsRoutes(
         ? skillsDef.value
         : Array.isArray(body.default_skill_ids)
           ? body.default_skill_ids
-          : [];
+          : Array.isArray(body.enabled_skills)
+            ? body.enabled_skills
+            : [];
 
       db.transaction(() => {
         db.prepare(
@@ -475,7 +560,9 @@ export async function handleAssistantsRoutes(
       const overlayMap = buildOverlayMap(db, authUser.id);
       sendOk(
         res,
-        created ? await serializeAssistantDetail(config.dataDir, created, overlayMap.get(created.id), agentMap) : { id: assistantId },
+        created
+          ? await serializeAssistantDetail(db, config.dataDir, authUser.id, created, overlayMap.get(created.id), agentMap)
+          : { id: assistantId },
         201
       );
     } catch (err) {
@@ -494,28 +581,35 @@ export async function handleAssistantsRoutes(
       return true;
     }
     try {
-      const body = await readJsonBody<{ enabled?: boolean; sort_order?: number; agent_id_override?: string | null }>(
-        req,
-        32 * 1024
-      );
+      const body = await readJsonBody<{
+        enabled?: boolean;
+        sort_order?: number;
+        agent_id_override?: string | null;
+        last_used_at?: number;
+      }>(req, 32 * 1024);
       const now = Date.now();
       const existingOverlay = buildOverlayMap(db, authUser.id).get(def.id);
-      const nextEnabled = typeof body.enabled === 'boolean' ? (body.enabled ? 1 : 0) : existingOverlay?.enabled ?? 1;
-      const nextSort = typeof body.sort_order === 'number' ? body.sort_order : existingOverlay?.sort_order ?? 1000;
+      const nextEnabled = typeof body.enabled === 'boolean' ? (body.enabled ? 1 : 0) : (existingOverlay?.enabled ?? 1);
+      const nextSort = typeof body.sort_order === 'number' ? body.sort_order : (existingOverlay?.sort_order ?? 1000);
       const nextAgentOverride =
-        body.agent_id_override !== undefined ? body.agent_id_override : existingOverlay?.agent_id_override ?? null;
+        body.agent_id_override !== undefined ? body.agent_id_override : (existingOverlay?.agent_id_override ?? null);
+      const nextLastUsed =
+        typeof body.last_used_at === 'number' ? body.last_used_at : (existingOverlay?.last_used_at ?? null);
 
       db.prepare(
-        `INSERT INTO assistant_overlays (user_id, assistant_definition_id, enabled, sort_order, agent_id_override, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
+        `INSERT INTO assistant_overlays (user_id, assistant_definition_id, enabled, sort_order, agent_id_override, last_used_at, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(user_id, assistant_definition_id) DO UPDATE SET
            enabled = excluded.enabled,
            sort_order = excluded.sort_order,
            agent_id_override = excluded.agent_id_override,
+           last_used_at = excluded.last_used_at,
            updated_at = excluded.updated_at`
-      ).run(authUser.id, def.id, nextEnabled, nextSort, nextAgentOverride, now, now);
+      ).run(authUser.id, def.id, nextEnabled, nextSort, nextAgentOverride, nextLastUsed, now, now);
 
-      sendOk(res, { id, enabled: Boolean(nextEnabled), sort_order: nextSort });
+      const agentMap = buildAgentMetaMap(db);
+      const overlayMap = buildOverlayMap(db, authUser.id);
+      sendOk(res, serializeAssistantSummary(def, overlayMap.get(def.id), agentMap));
     } catch (err) {
       sendError(res, 400, err instanceof Error ? err.message : 'Gagal memperbarui status asisten', 'INVALID_BODY');
     }
@@ -536,7 +630,10 @@ export async function handleAssistantsRoutes(
       const locale = url.searchParams.get('locale') ?? undefined;
       const agentMap = buildAgentMetaMap(db);
       const overlayMap = buildOverlayMap(db, authUser.id);
-      sendOk(res, await serializeAssistantDetail(config.dataDir, def, overlayMap.get(def.id), agentMap, locale));
+      sendOk(
+        res,
+        await serializeAssistantDetail(db, config.dataDir, authUser.id, def, overlayMap.get(def.id), agentMap, locale)
+      );
       return true;
     }
 
@@ -575,7 +672,9 @@ export async function handleAssistantsRoutes(
           ? JSON.stringify(skillsDef.value)
           : Array.isArray(body.default_skill_ids)
             ? JSON.stringify(body.default_skill_ids)
-            : def.default_skill_ids;
+            : Array.isArray(body.enabled_skills)
+              ? JSON.stringify(body.enabled_skills)
+              : def.default_skill_ids;
 
         db.prepare(
           `UPDATE assistant_definitions SET
@@ -599,7 +698,9 @@ export async function handleAssistantsRoutes(
         const overlayMap = buildOverlayMap(db, authUser.id);
         sendOk(
           res,
-          updated ? await serializeAssistantDetail(config.dataDir, updated, overlayMap.get(updated.id), agentMap) : { id }
+          updated
+            ? await serializeAssistantDetail(db, config.dataDir, authUser.id, updated, overlayMap.get(updated.id), agentMap)
+            : { id }
         );
       } catch (err) {
         sendError(res, 400, err instanceof Error ? err.message : 'Gagal memperbarui asisten', 'ASSISTANT_UPDATE_FAILED');

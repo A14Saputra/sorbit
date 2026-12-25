@@ -4,7 +4,7 @@
 //   /tim-api/, /rollback-api/, /cron-otonom-api/, /peramban, /unduh/, /login, /logout, /qr-login).
 // - Force cache: 'no-store' when precaching shell assets so stale index.html never enters SW cache.
 // - Drop 404/MIME-mismatched hashed script/style assets cleanly without caching them.
-const CACHE_NAME = 'sorbit-webui-v9';
+const CACHE_NAME = 'sorbit-webui-v10';
 const NON_CACHEABLE_PATHS = new Set(['/qr-login', '/login', '/logout', '/peramban']);
 const NON_CACHEABLE_PREFIXES = [
   '/api/',

@@ -151,7 +151,12 @@ export async function handleExtensionsRoutes(
     return true;
   }
   if (method === 'GET' && pathname === '/api/extensions/agent-activity') {
-    sendOk(res, {});
+    sendOk(res, {
+      generatedAt: Date.now(),
+      totalConversations: 0,
+      runningConversations: 0,
+      agents: [],
+    });
     return true;
   }
 

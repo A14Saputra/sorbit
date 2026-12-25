@@ -367,6 +367,20 @@ export function ensureCoreFase1Schema(db: SorbitDb): void {
       PRIMARY KEY (user_id, assistant_definition_id)
     );
 
+    CREATE TABLE IF NOT EXISTS assistant_preferences (
+      user_id TEXT NOT NULL DEFAULT 'system_default_user',
+      assistant_definition_id TEXT NOT NULL,
+      last_model_id TEXT,
+      last_permission_value TEXT,
+      last_thought_level_value TEXT,
+      last_skill_ids TEXT NOT NULL DEFAULT '[]',
+      last_disabled_builtin_skill_ids TEXT NOT NULL DEFAULT '[]',
+      last_mcp_ids TEXT NOT NULL DEFAULT '[]',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      PRIMARY KEY (user_id, assistant_definition_id)
+    );
+
     CREATE TABLE IF NOT EXISTS skills (
       id TEXT PRIMARY KEY NOT NULL,
       user_id TEXT,

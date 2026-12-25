@@ -103,6 +103,7 @@ import BackendStartingView from './components/layout/BackendStartingView';
 import BackendStartupGate from './components/layout/BackendStartupGate';
 import GpuAutoDisableNotice from './components/layout/GpuAutoDisableNotice';
 import Layout from './components/layout/Layout';
+import { RootErrorBoundary } from './components/layout/RootErrorBoundary';
 import Router from './components/layout/Router';
 import Sider from './components/layout/Sider';
 import { useAuth } from './hooks/context/AuthContext';
@@ -504,9 +505,11 @@ root.render(
       </Config>
     )}
     renderApp={() => (
-      <AppProviders>
-        <App />
-      </AppProviders>
+      <RootErrorBoundary>
+        <AppProviders>
+          <App />
+        </AppProviders>
+      </RootErrorBoundary>
     )}
   />
 );
