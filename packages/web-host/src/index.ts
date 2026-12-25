@@ -28,9 +28,11 @@ export type { BackendDirConfig, BackendLaunchOptions, BackendHandle, BackendStar
 export async function startWebHost(opts: WebHostOptions): Promise<WebHostHandle> {
   const { startBackend } = await import('./backend-launcher.js');
   const { startStaticServer } = await import('./static-server.js');
+  const { parseSorbitCoreModules } = await import('@sorbit/core');
 
-  // 1. Start backend (M4)
-  let backendHandle;
+  // 1. Start backend (M4) — dilewati sepenuhnya pada mode mandiri `@sorbit/core` (Fase 6)
+  let backendHandle: { port: number; stop: () => Promise<void> };
+  const isStandaloneCore = opts.backend.kind === 'sorbitCoreStandalone';
   if (opts.backend.kind === 'ownBackend') {
     backendHandle = await startBackend({
       app: opts.app,
@@ -39,12 +41,18 @@ export async function startWebHost(opts: WebHostOptions): Promise<WebHostHandle>
       logDir: opts.logDir,
       dirs: opts.dirs,
     });
-  } else {
-    // useExistingBackend: create a fake handle
+  } else if (opts.backend.kind === 'useExistingBackend') {
     backendHandle = {
       port: opts.backend.port,
       stop: async () => {
         // no-op: external backend
+      },
+    };
+  } else {
+    backendHandle = {
+      port: 0,
+      stop: async () => {
+        // no-op: mode mandiri @sorbit/core tanpa biner aioncore
       },
     };
   }
@@ -58,6 +66,7 @@ export async function startWebHost(opts: WebHostOptions): Promise<WebHostHandle>
       port: opts.port,
       allowRemote: opts.allowRemote ?? false,
       dataDir: opts.dataDir,
+      ...(isStandaloneCore ? { sorbitCoreModules: parseSorbitCoreModules('all') } : {}),
     });
   } catch (err) {
     // If static-server fails, clean up backend
@@ -68,7 +77,7 @@ export async function startWebHost(opts: WebHostOptions): Promise<WebHostHandle>
   // 3. Return combined handle
   return {
     port: staticHandle.port,
-    backendPort: backendHandle.port,
+    backendPort: isStandaloneCore ? staticHandle.port : backendHandle.port,
     url: staticHandle.url,
     localUrl: staticHandle.localUrl,
     networkUrl: staticHandle.networkUrl,

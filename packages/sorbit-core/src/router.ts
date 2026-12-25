@@ -6,7 +6,9 @@
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import path from 'node:path';
 import type { Duplex } from 'node:stream';
+import { fileURLToPath } from 'node:url';
 import { SorbitAcpManager } from './acp/manager.js';
 import { handleAgentsRoutes } from './agents/routes.js';
 import { handleAssistantsRoutes } from './assistants/routes.js';
@@ -116,6 +118,7 @@ export type SorbitCoreRouter = {
   handleUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer): Promise<void>;
   handleRawWsUpgrade(socket: Duplex, initialBytes: Buffer): Promise<void>;
   authenticateRequest(req: IncomingMessage): Promise<SorbitAuthUser | null>;
+  setPublicPort(port: number): void;
   clearAuthCache(): void;
   close(): void;
 };
@@ -129,6 +132,7 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
   const acpManager = new SorbitAcpManager(wsHub, permissions, config.dataDir);
   const cliEngine = new SorbitCliEngine(wsHub, config.dataDir);
   const teamOrchestrator = new SorbitTeamOrchestrator(wsHub, acpManager, permissions);
+  const helperBinPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../bin/sorbit-helper.mjs');
 
   let db: SorbitDb | null = null;
   const getDb = (): SorbitDb => {
@@ -308,6 +312,13 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
     },
     async authenticateRequest(req: IncomingMessage): Promise<SorbitAuthUser | null> {
       return sessions.authenticateRequest(req, getDb(), config);
+    },
+    setPublicPort(port: number): void {
+      acpManager.setTeamHelperConfig({
+        binPath: helperBinPath,
+        baseUrl: `http://127.0.0.1:${port}/api/internal/team-helper`,
+        token: teamOrchestrator.helperToken,
+      });
     },
     clearAuthCache(): void {
       sessions.clearFallbackCache();

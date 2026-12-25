@@ -310,20 +310,23 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
   const perambanPort = opts.perambanPort ?? PERAMBAN_PORT;
   const resolvedDataDir =
     opts.dataDir || process.env.SORBIT_DATA_DIR || process.env.AIONUI_DATA_DIR || path.join(os.homedir(), '.sorbit');
-  const cronAutoApproveDaemon = mulaiDaemonCronOtonom({
-    backendPort: opts.backendPort,
-    dataDir: resolvedDataDir,
-  });
   const sorbitCore = createSorbitCoreRouter({
     dataDir: resolvedDataDir,
     dbPath: opts.sorbitCoreDbPath,
     enabledModules: opts.sorbitCoreModules,
-    fallbackBackendPort: opts.backendPort,
+    fallbackBackendPort: opts.backendPort > 0 ? opts.backendPort : undefined,
     dirs: {
       cacheDir: resolvedDataDir,
       workDir: resolvedDataDir,
       logDir: path.join(resolvedDataDir, 'logs'),
     },
+  });
+  let internalPort = 0;
+  const resolveAuthBackendPort = (): number =>
+    sorbitCore.enabledModules.has('auth') || opts.backendPort <= 0 ? internalPort : opts.backendPort;
+  const cronAutoApproveDaemon = mulaiDaemonCronOtonom({
+    backendPort: opts.backendPort > 0 ? opts.backendPort : port,
+    dataDir: resolvedDataDir,
   });
   const allowRemote = opts.allowRemote === true;
   const host = allowRemote ? '0.0.0.0' : '127.0.0.1';
@@ -351,20 +354,39 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
         bersihkanCacheSesi();
         sorbitCore.clearAuthCache();
       }
-      // Alihkan permintaan ikon merek lama ke ikon resmi Sorbit agar 0% logo lama tampil.
-      if (req.url === '/api/assets/logos/brand/aion.svg' || req.url.startsWith('/api/assets/logos/brand/aion.svg?')) {
-        try {
-          const sorbitIconPath = path.join(opts.staticDir, 'pwa', 'icon-192.png');
-          const buf = await fs.readFile(sorbitIconPath);
-          res.writeHead(200, {
-            'content-type': 'image/png',
-            'content-length': String(buf.length),
-            'cache-control': 'public, max-age=3600',
-          });
-          res.end(buf);
-          return;
-        } catch {
-          // fallback ke backend jika aset tidak tersedia
+      // Sajikan aset /api/assets/* langsung dari bundel lokal (`api-assets/`) agar 0% bergantung biner lama.
+      if ((req.method === 'GET' || req.method === 'HEAD') && req.url.startsWith('/api/assets/')) {
+        const cleanRel = decodeURIComponent(req.url.split('?')[0].slice('/api/assets/'.length));
+        if (cleanRel === 'logos/brand/aion.svg') {
+          try {
+            const sorbitIconPath = path.join(opts.staticDir, 'pwa', 'icon-192.png');
+            const buf = await fs.readFile(sorbitIconPath);
+            res.writeHead(200, {
+              'content-type': 'image/png',
+              'content-length': String(buf.length),
+              'cache-control': 'public, max-age=3600',
+            });
+            res.end(req.method === 'HEAD' ? undefined : buf);
+            return;
+          } catch {
+            // fallback
+          }
+        }
+        const apiAssetsRoot = path.resolve(opts.staticDir, 'api-assets');
+        const assetFile = path.resolve(apiAssetsRoot, cleanRel);
+        if (assetFile.startsWith(apiAssetsRoot + path.sep)) {
+          try {
+            const buf = await fs.readFile(assetFile);
+            res.writeHead(200, {
+              'content-type': tipeAset(assetFile),
+              'content-length': String(buf.length),
+              'cache-control': 'public, max-age=86400',
+            });
+            res.end(req.method === 'HEAD' ? undefined : buf);
+            return;
+          } catch {
+            // Lanjutkan fallback ke backend jika belum ada di disk lokal
+          }
         }
       }
 
@@ -380,8 +402,9 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       }
 
       // /brankas-api/* — layanan Brankas lokal (vault terenkripsi milik Bos), wajib sudah masuk Sorbit.
+      const authPort = resolveAuthBackendPort();
       if (req.url.startsWith(BRANKAS_PREFIX)) {
-        if (!(await sudahMasuk(req, opts.backendPort))) {
+        if (!(await sudahMasuk(req, authPort))) {
           res.writeHead(401, { 'content-type': 'application/json; charset=utf-8' }).end(
             JSON.stringify({ error: 'PERLU_MASUK' })
           );
@@ -393,13 +416,13 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
 
       // /berkas-api/* — info & unduh berkas hasil kerja agen dengan 1 ketuk (wajib sudah masuk).
       if (req.url.startsWith(BERKAS_API_PREFIX)) {
-        await layaniBerkasApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort);
+        await layaniBerkasApi(req, res, new URL(req.url, 'http://127.0.0.1'), authPort);
         return;
       }
 
       // /rollback-api/* — Undo/kembalikan perubahan berkas 1-ketuk dari giliran agen (wajib sudah masuk).
       if (req.url.startsWith(ROLLBACK_API_PREFIX)) {
-        await layaniRollbackApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort);
+        await layaniRollbackApi(req, res, new URL(req.url, 'http://127.0.0.1'), authPort);
         return;
       }
 
@@ -409,7 +432,7 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
           req,
           res,
           new URL(req.url, 'http://127.0.0.1'),
-          opts.backendPort,
+          authPort,
           resolvedDataDir,
           cronAutoApproveDaemon.getStats
         );
@@ -422,7 +445,7 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
           req,
           res,
           new URL(req.url, 'http://127.0.0.1'),
-          opts.backendPort,
+          authPort,
           resolvedDataDir,
           cronAutoApproveDaemon.getStats
         );
@@ -431,21 +454,21 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
 
       // /notifikasi-api/* — notifikasi proaktif Telegram / Webhook (wajib sudah masuk).
       if (req.url.startsWith(NOTIFIKASI_API_PREFIX)) {
-        await layaniNotifikasiApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, resolvedDataDir);
+        await layaniNotifikasiApi(req, res, new URL(req.url, 'http://127.0.0.1'), authPort, resolvedDataDir);
         return;
       }
 
       // /inbox-api/* — ringkasan harian agen (Agent Inbox: proyek freelance + usulan memori, wajib sudah masuk).
       if (req.url.startsWith(INBOX_API_PREFIX)) {
         const vaultDir = opts.catatanVault || defaultCatatanVault();
-        await layaniInboxApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, vaultDir);
+        await layaniInboxApi(req, res, new URL(req.url, 'http://127.0.0.1'), authPort, vaultDir);
         return;
       }
 
       // /otomatisasi-api/* — status & tombol jalankan sekarang untuk otomatisasi Sorbit (wajib sudah masuk).
       if (req.url.startsWith(OTOMATISASI_API_PREFIX)) {
         const vaultDir = opts.catatanVault || defaultCatatanVault();
-        await layaniOtomatisasiApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, {
+        await layaniOtomatisasiApi(req, res, new URL(req.url, 'http://127.0.0.1'), authPort, {
           vaultDir,
         });
         return;
@@ -454,36 +477,32 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       // /tugas-api/* — papan tugas & fokus harian Bos yang tersinkron ke memori vault (wajib sudah masuk).
       if (req.url.startsWith(TUGAS_API_PREFIX)) {
         const vaultDir = opts.catatanVault || defaultCatatanVault();
-        await layaniTugasApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, vaultDir);
+        await layaniTugasApi(req, res, new URL(req.url, 'http://127.0.0.1'), authPort, vaultDir);
         return;
       }
 
       // /catatan-api/* — daftar, baca, cari, simpan, dan konteks memori vault catatan (wajib sudah masuk).
       if (req.url.startsWith(CATATAN_API)) {
         const vaultDir = opts.catatanVault || defaultCatatanVault();
-        await layaniCatatanApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, vaultDir);
+        await layaniCatatanApi(req, res, new URL(req.url, 'http://127.0.0.1'), authPort, vaultDir);
         return;
       }
 
       // /cadangan-api/* — cadangkan dan pulihkan data Sorbit (wajib sudah masuk).
       if (req.url.startsWith(CADANGAN_API_PREFIX)) {
-        const dataDir =
-          opts.dataDir || process.env.AIONUI_DATA_DIR || path.join(os.homedir(), '.aionui-web');
-        await layaniCadanganApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, dataDir);
+        await layaniCadanganApi(req, res, new URL(req.url, 'http://127.0.0.1'), authPort, resolvedDataDir);
         return;
       }
 
       // /tim-api/* — ganti pemimpin tim (wajib sudah masuk).
       if (req.url.startsWith(TIM_API_PREFIX)) {
-        const dataDir =
-          opts.dataDir || process.env.AIONUI_DATA_DIR || path.join(os.homedir(), '.aionui-web');
-        await layaniTimApi(req, res, new URL(req.url, 'http://127.0.0.1'), opts.backendPort, dataDir);
+        await layaniTimApi(req, res, new URL(req.url, 'http://127.0.0.1'), authPort, resolvedDataDir);
         return;
       }
 
       // /peramban/* — Chromium milik Bos (noVNC), wajib sudah login Sorbit.
       if (req.url === '/peramban' || req.url.startsWith(PERAMBAN_PREFIX)) {
-        if (!(await sudahMasuk(req, opts.backendPort))) {
+        if (!(await sudahMasuk(req, authPort))) {
           const accept = String(req.headers.accept ?? '');
           if (accept.includes('text/html')) {
             res.writeHead(302, { location: '/login' }).end();
@@ -620,10 +639,11 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       resolve();
     });
   });
-  const internalPort = (http_server.address() as { port: number } | null)?.port;
-  if (!internalPort) {
+  const boundInternalPort = (http_server.address() as { port: number } | null)?.port;
+  if (!boundInternalPort) {
     throw new Error('internal HTTP server failed to bind to a port');
   }
+  internalPort = boundInternalPort;
 
   // User-facing listener: inspect the first line of every TCP connection and
   // route to either the backend (for /ws and /api/stt/stream upgrades) or the internal HTTP
@@ -649,7 +669,7 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
         cleanup();
         client.pause();
         const { cookie, authorization } = ekstrakHeaderMentah(peeked);
-        void sudahMasukHeader(cookie, authorization, opts.backendPort).then((sah) => {
+        void sudahMasukHeader(cookie, authorization, resolveAuthBackendPort()).then((sah) => {
           if (client.destroyed) return;
           if (!sah) {
             client.end('HTTP/1.1 401 Unauthorized\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nPERLU_MASUK');
@@ -693,6 +713,7 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
   });
 
   const actualPort = (tcp_server.address() as { port: number } | null)?.port ?? port;
+  sorbitCore.setPublicPort(actualPort);
   const lanIP = allowRemote ? (getLanIP() ?? undefined) : undefined;
   const localUrl = `http://127.0.0.1:${actualPort}`;
   const networkUrl = lanIP ? `http://${lanIP}:${actualPort}` : undefined;
@@ -707,6 +728,7 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       new Promise<void>((resolve) => {
         cronAutoApproveDaemon.stop();
         sorbitCore.close();
+        http_server.closeAllConnections?.();
         tcp_server.close(() => {
           http_server.close(() => resolve());
         });

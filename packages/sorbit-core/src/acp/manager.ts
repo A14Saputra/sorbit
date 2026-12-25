@@ -202,12 +202,17 @@ function extractTextFromChunk(chunk: unknown): string {
 export class SorbitAcpManager {
   private readonly handles = new Map<string, AcpSessionHandle>();
   private readonly startingPromises = new Map<string, Promise<AcpSessionHandle>>();
+  private helperConfig: { binPath: string; baseUrl: string; token: string } | null = null;
 
   constructor(
     private readonly wsHub: SorbitWsHub,
     private readonly permissions: SorbitPermissionBroker,
     private readonly dataDir: string
   ) {}
+
+  setTeamHelperConfig(cfg: { binPath: string; baseUrl: string; token: string }): void {
+    this.helperConfig = cfg;
+  }
 
   get activeCount(): number {
     let count = 0;
@@ -675,6 +680,18 @@ export class SorbitAcpManager {
     const args = parseJson<string[]>(agent.args, ['acp']);
     const envMerged = Object.assign({}, parseEnvToMap(agent.env), parseEnvToMap(agent.env_override));
     const extra = parseJson<Record<string, unknown>>(conv.extra, {});
+    const teamId =
+      typeof extra.teamId === 'string' ? extra.teamId : typeof extra.team_id === 'string' ? extra.team_id : '';
+    const slotId =
+      typeof extra.slot_id === 'string' ? extra.slot_id : typeof extra.slotId === 'string' ? extra.slotId : '';
+    if (teamId && slotId && this.helperConfig) {
+      envMerged.SORBIT_HELPER_BIN = this.helperConfig.binPath;
+      envMerged.AIONUI_HELPER_BIN = this.helperConfig.binPath;
+      envMerged.SORBIT_HELPER_URL = this.helperConfig.baseUrl;
+      envMerged.SORBIT_HELPER_TOKEN = this.helperConfig.token;
+      envMerged.SORBIT_TEAM_ID = teamId;
+      envMerged.SORBIT_SLOT_ID = slotId;
+    }
     const workspaceRaw = typeof extra.workspace === 'string' && extra.workspace.trim() ? extra.workspace.trim() : this.dataDir;
     const workspace = path.resolve(workspaceRaw);
     await fs.mkdir(workspace, { recursive: true }).catch(() => {});

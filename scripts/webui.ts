@@ -228,12 +228,21 @@ async function main(): Promise<void> {
     console.log('[webui] pemulihan cadangan diterapkan sebelum backend mulai.');
   }
   const staticDir = resolveStaticDir();
-  const backendBin = resolveBackendBinary();
+  const forceStandalone = has('--standalone') || parseBoolean(process.env.SORBIT_STANDALONE);
+  let backendBin: string | null = null;
+  if (!forceStandalone) {
+    try {
+      backendBin = resolveBackendBinary();
+    } catch {
+      console.log('[webui] biner backend lama tidak ditemukan — otomatis memakai mode mandiri @sorbit/core.');
+    }
+  }
+  const useStandalone = forceStandalone || !backendBin;
   const logDir = process.env.SORBIT_LOG_DIR ?? process.env.AIONUI_LOG_DIR ?? path.join(workDir, 'logs');
 
   console.log('[webui] work dir   :', workDir);
   console.log('[webui] static dir :', staticDir);
-  console.log('[webui] backend bin:', backendBin);
+  console.log('[webui] engine     :', useStandalone ? '@sorbit/core (mandiri, 0% biner lama)' : backendBin);
   console.log(`[webui] launching  : port=${port} allowRemote=${allowRemote}`);
 
   const handle = await startWebHost({
@@ -248,18 +257,17 @@ async function main(): Promise<void> {
     allowRemote,
     dataDir: workDir,
     logDir,
-    // Surface the same work dir on /api/system/info so the browser UI shows
-    // where standalone webui is actually persisting data. Without this the
-    // backend inherits process.env and may report the parent shell's cwd.
     dirs: {
       cacheDir: workDir,
       workDir: workDir,
       logDir,
     },
-    backend: {
-      kind: 'ownBackend',
-      resolveBackend: () => backendBin,
-    },
+    backend: useStandalone
+      ? { kind: 'sorbitCoreStandalone' }
+      : {
+          kind: 'ownBackend',
+          resolveBackend: () => backendBin!,
+        },
   });
 
   console.log('');
