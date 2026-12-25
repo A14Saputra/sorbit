@@ -18,7 +18,11 @@ export type SorbitCoreModule =
   | 'conversations'
   | 'upload'
   | 'projects'
-  | 'sidebar';
+  | 'sidebar'
+  | 'teams'
+  | 'cron'
+  | 'mcp'
+  | 'office';
 
 export const ALL_FASE1_MODULES: readonly SorbitCoreModule[] = ['auth', 'settings', 'system', 'fs', 'shell'];
 
@@ -33,10 +37,16 @@ export const ALL_FASE2_MODULES: readonly SorbitCoreModule[] = [
 
 export const ALL_FASE3_MODULES: readonly SorbitCoreModule[] = ['ws', 'conversations', 'upload', 'projects', 'sidebar'];
 
+export const ALL_FASE4_MODULES: readonly SorbitCoreModule[] = ['teams'];
+
+export const ALL_FASE5_MODULES: readonly SorbitCoreModule[] = ['cron', 'mcp', 'office'];
+
 export const ALL_IMPLEMENTED_MODULES: readonly SorbitCoreModule[] = [
   ...ALL_FASE1_MODULES,
   ...ALL_FASE2_MODULES,
   ...ALL_FASE3_MODULES,
+  ...ALL_FASE4_MODULES,
+  ...ALL_FASE5_MODULES,
 ];
 
 export type SorbitAuthUser = {

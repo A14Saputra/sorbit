@@ -527,16 +527,108 @@ export function ensureCoreFase1Schema(db: SorbitDb): void {
       id TEXT PRIMARY KEY NOT NULL,
       user_id TEXT NOT NULL DEFAULT 'system_default_user',
       name TEXT NOT NULL,
-      workspace TEXT,
-      workspace_mode TEXT,
-      leader_agent_id TEXT,
+      workspace TEXT NOT NULL DEFAULT '',
+      workspace_mode TEXT NOT NULL DEFAULT 'shared',
       agents TEXT NOT NULL DEFAULT '[]',
+      lead_agent_id TEXT,
       session_mode TEXT,
+      agents_version TEXT NOT NULL DEFAULT '1.0.0',
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL,
       project_id TEXT,
       folder_id TEXT,
       archived_at INTEGER
+    );
+
+    CREATE TABLE IF NOT EXISTS mailbox (
+      id TEXT PRIMARY KEY NOT NULL,
+      team_id TEXT NOT NULL,
+      to_agent_id TEXT NOT NULL,
+      from_agent_id TEXT NOT NULL,
+      type TEXT NOT NULL DEFAULT 'message',
+      content TEXT NOT NULL,
+      summary TEXT,
+      files TEXT,
+      read INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_mailbox_team_to ON mailbox(team_id, to_agent_id, read);
+
+    CREATE TABLE IF NOT EXISTS team_tasks (
+      id TEXT PRIMARY KEY NOT NULL,
+      team_id TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      description TEXT,
+      status TEXT NOT NULL DEFAULT 'pending',
+      owner TEXT,
+      blocked_by TEXT NOT NULL DEFAULT '[]',
+      blocks TEXT NOT NULL DEFAULT '[]',
+      metadata TEXT,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_team_tasks_team ON team_tasks(team_id, updated_at);
+
+    CREATE TABLE IF NOT EXISTS cron_jobs (
+      id TEXT PRIMARY KEY NOT NULL,
+      name TEXT NOT NULL,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      schedule_kind TEXT NOT NULL,
+      schedule_value TEXT NOT NULL,
+      schedule_tz TEXT,
+      schedule_description TEXT,
+      payload_message TEXT NOT NULL,
+      execution_mode TEXT NOT NULL DEFAULT 'existing',
+      agent_config TEXT,
+      conversation_id TEXT NOT NULL,
+      conversation_title TEXT,
+      created_by TEXT NOT NULL DEFAULT 'user',
+      skill_content TEXT,
+      description TEXT,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      next_run_at INTEGER,
+      last_run_at INTEGER,
+      last_status TEXT,
+      last_error TEXT,
+      run_count INTEGER NOT NULL DEFAULT 0,
+      retry_count INTEGER NOT NULL DEFAULT 0,
+      max_retries INTEGER NOT NULL DEFAULT 3,
+      queue_enabled INTEGER NOT NULL DEFAULT 0,
+      user_id TEXT NOT NULL DEFAULT 'system_default_user'
+    );
+
+    CREATE TABLE IF NOT EXISTS cron_job_runs (
+      id TEXT PRIMARY KEY NOT NULL,
+      job_id TEXT NOT NULL,
+      scheduled_at INTEGER NOT NULL,
+      status TEXT NOT NULL,
+      owner_id TEXT,
+      lease_until INTEGER,
+      conversation_id TEXT,
+      error TEXT,
+      started_at INTEGER,
+      finished_at INTEGER,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS mcp_servers (
+      id TEXT PRIMARY KEY NOT NULL,
+      user_id TEXT NOT NULL DEFAULT 'system_default_user',
+      name TEXT NOT NULL,
+      description TEXT,
+      enabled INTEGER NOT NULL DEFAULT 0,
+      transport_type TEXT NOT NULL,
+      transport_config TEXT NOT NULL,
+      tools TEXT,
+      last_test_status TEXT NOT NULL DEFAULT 'disconnected',
+      last_connected INTEGER,
+      original_json TEXT,
+      builtin INTEGER NOT NULL DEFAULT 0,
+      deleted_at INTEGER,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
     );
   `);
 }

@@ -1,10 +1,8 @@
 /**
- * Router Strangler Fig `@sorbit/core` (Fase 0 + Fase 1 + Fase 2 + Fase 3).
+ * Router Strangler Fig `@sorbit/core` (Fase 0 + Fase 1 + Fase 2 + Fase 3 + Fase 4 + Fase 5).
  *
- * Merutekan permintaan HTTP & WebSocket `/ws` ke modul `@sorbit/core` yang diaktifkan
- * lewat `SORBIT_CORE_MODULES` (atau `config.enabledModules`). Modul yang belum
- * diaktifkan otomatis mengembalikan `false` agar `static-server` meneruskannya
- * ke backend transisi tanpa gangguan.
+ * Merutekan seluruh permintaan HTTP & WebSocket `/ws` ke modul `@sorbit/core`
+ * yang diaktifkan lewat `SORBIT_CORE_MODULES` (atau `config.enabledModules`).
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -16,9 +14,12 @@ import { handleAuthRoutes } from './auth/routes.js';
 import { SorbitSessionManager } from './auth/session.js';
 import { SorbitCliEngine } from './chat/sorbitCli.js';
 import { handleConversationsRoutes } from './conversations/routes.js';
+import { handleCronRoutes, SorbitCronScheduler } from './cron/routes.js';
 import { ensureCoreFase1Schema, openSorbitDb, resolveActiveDbPath, type SorbitDb } from './db/sqlite.js';
 import { handleExtensionsRoutes } from './extensions/routes.js';
 import { handleFsAndShellRoutes } from './fs/routes.js';
+import { handleMcpRoutes } from './mcp/routes.js';
+import { handleOfficeRoutes } from './office/routes.js';
 import { SorbitPermissionBroker } from './permissions/broker.js';
 import { handleProjectsRoutes } from './projects/routes.js';
 import { handleProvidersRoutes } from './providers/routes.js';
@@ -26,10 +27,13 @@ import { handleSettingsRoutes } from './settings/routes.js';
 import { handleSidebarRoutes } from './sidebar/routes.js';
 import { handleSkillsRoutes } from './skills/routes.js';
 import { handleFase2StubRoutes } from './stubs/routes.js';
+import { handleTeamsRoutes, SorbitTeamOrchestrator } from './teams/routes.js';
 import {
   ALL_FASE1_MODULES,
   ALL_FASE2_MODULES,
   ALL_FASE3_MODULES,
+  ALL_FASE4_MODULES,
+  ALL_FASE5_MODULES,
   ALL_IMPLEMENTED_MODULES,
   type SorbitAuthUser,
   type SorbitCoreConfig,
@@ -82,6 +86,14 @@ export function parseSorbitCoreModules(raw: string | undefined): Set<SorbitCoreM
       for (const mod of ALL_FASE3_MODULES) result.add(mod);
       continue;
     }
+    if (clean === 'fase4') {
+      for (const mod of ALL_FASE4_MODULES) result.add(mod);
+      continue;
+    }
+    if (clean === 'fase5') {
+      for (const mod of ALL_FASE5_MODULES) result.add(mod);
+      continue;
+    }
     if (VALID_MODULES.has(clean)) {
       result.add(clean as SorbitCoreModule);
     }
@@ -96,6 +108,8 @@ export type SorbitCoreRouter = {
   readonly acpManager: SorbitAcpManager;
   readonly cliEngine: SorbitCliEngine;
   readonly permissions: SorbitPermissionBroker;
+  readonly teamOrchestrator: SorbitTeamOrchestrator;
+  readonly cronScheduler: SorbitCronScheduler;
   shouldHandle(url: URL): boolean;
   shouldHandleWs(): boolean;
   handleRequest(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean>;
@@ -114,6 +128,7 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
   const permissions = new SorbitPermissionBroker(wsHub);
   const acpManager = new SorbitAcpManager(wsHub, permissions, config.dataDir);
   const cliEngine = new SorbitCliEngine(wsHub, config.dataDir);
+  const teamOrchestrator = new SorbitTeamOrchestrator(wsHub, acpManager, permissions);
 
   let db: SorbitDb | null = null;
   const getDb = (): SorbitDb => {
@@ -123,6 +138,11 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
     }
     return db;
   };
+
+  const cronScheduler = new SorbitCronScheduler(getDb, wsHub, acpManager, cliEngine);
+  if (enabledModules.has('cron')) {
+    cronScheduler.start();
+  }
 
   const matchRoute = (pathname: string) => {
     const isCoreStatus = pathname === '/api/sorbit-core/status';
@@ -161,6 +181,17 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
       (pathname.startsWith('/api/conversations') || pathname === '/api/messages/search');
     const maybeProjects = enabledModules.has('projects') && pathname.startsWith('/api/projects/');
     const maybeSidebar = enabledModules.has('sidebar') && pathname.startsWith('/api/sidebar');
+    const maybeTeams =
+      enabledModules.has('teams') &&
+      (pathname.startsWith('/api/teams') || pathname === '/api/internal/team-helper');
+    const maybeCron = enabledModules.has('cron') && pathname.startsWith('/api/cron/jobs');
+    const maybeMcp = enabledModules.has('mcp') && pathname.startsWith('/api/mcp/');
+    const maybeOffice =
+      enabledModules.has('office') &&
+      (pathname === '/api/document/convert' ||
+        pathname.startsWith('/api/ppt-preview/') ||
+        pathname.startsWith('/api/word-preview/') ||
+        pathname.startsWith('/api/excel-preview/'));
 
     return {
       any:
@@ -176,7 +207,11 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
         maybeStubs ||
         maybeConversations ||
         maybeProjects ||
-        maybeSidebar,
+        maybeSidebar ||
+        maybeTeams ||
+        maybeCron ||
+        maybeMcp ||
+        maybeOffice,
       maybeAuth,
       maybeSettings,
       maybeFs,
@@ -190,6 +225,10 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
       maybeConversations,
       maybeProjects,
       maybeSidebar,
+      maybeTeams,
+      maybeCron,
+      maybeMcp,
+      maybeOffice,
     };
   };
 
@@ -200,6 +239,8 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
     acpManager,
     cliEngine,
     permissions,
+    teamOrchestrator,
+    cronScheduler,
     shouldHandle(url: URL): boolean {
       return matchRoute(url.pathname).any;
     },
@@ -245,6 +286,17 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
       }
       if (m.maybeProjects && (await handleProjectsRoutes(req, res, url, activeDb, config, sessions))) return true;
       if (m.maybeSidebar && (await handleSidebarRoutes(req, res, url, activeDb, config, sessions, wsHub))) return true;
+      if (
+        m.maybeTeams &&
+        (await handleTeamsRoutes(req, res, url, activeDb, config, sessions, wsHub, acpManager, teamOrchestrator))
+      ) {
+        return true;
+      }
+      if (m.maybeCron && (await handleCronRoutes(req, res, url, activeDb, config, sessions, wsHub, cronScheduler))) {
+        return true;
+      }
+      if (m.maybeMcp && (await handleMcpRoutes(req, res, url, activeDb, config, sessions))) return true;
+      if (m.maybeOffice && (await handleOfficeRoutes(req, res, url, activeDb, config, sessions))) return true;
 
       return false;
     },
@@ -261,6 +313,7 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
       sessions.clearFallbackCache();
     },
     close(): void {
+      cronScheduler.stop();
       wsHub.close();
       void acpManager.shutdownAll();
       if (db) {
