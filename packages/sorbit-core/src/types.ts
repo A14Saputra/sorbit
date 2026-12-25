@@ -13,7 +13,12 @@ export type SorbitCoreModule =
   | 'skills'
   | 'providers'
   | 'extensions'
-  | 'stubs';
+  | 'stubs'
+  | 'ws'
+  | 'conversations'
+  | 'upload'
+  | 'projects'
+  | 'sidebar';
 
 export const ALL_FASE1_MODULES: readonly SorbitCoreModule[] = ['auth', 'settings', 'system', 'fs', 'shell'];
 
@@ -26,7 +31,13 @@ export const ALL_FASE2_MODULES: readonly SorbitCoreModule[] = [
   'stubs',
 ];
 
-export const ALL_IMPLEMENTED_MODULES: readonly SorbitCoreModule[] = [...ALL_FASE1_MODULES, ...ALL_FASE2_MODULES];
+export const ALL_FASE3_MODULES: readonly SorbitCoreModule[] = ['ws', 'conversations', 'upload', 'projects', 'sidebar'];
+
+export const ALL_IMPLEMENTED_MODULES: readonly SorbitCoreModule[] = [
+  ...ALL_FASE1_MODULES,
+  ...ALL_FASE2_MODULES,
+  ...ALL_FASE3_MODULES,
+];
 
 export type SorbitAuthUser = {
   id: string;

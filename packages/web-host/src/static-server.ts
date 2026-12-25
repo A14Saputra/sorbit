@@ -295,11 +295,12 @@ function spliceToTcpEndpoint(client: Socket, targetPort: number, initialBytes: B
  * Keeping the rule simple means we can decide after the first ~50 bytes
  * instead of waiting for the full header block.
  */
-function peekWsRoute(buf: Buffer): 'backend' | 'peramban' | false | null {
+function peekWsRoute(buf: Buffer): 'ws' | 'stt' | 'peramban' | false | null {
   const newlineIdx = buf.indexOf(0x0a); // \n
   if (newlineIdx < 0) return null;
   const firstLine = buf.slice(0, newlineIdx).toString('ascii');
-  if (/^GET\s+\/(?:ws|api\/stt\/stream)(?:\?[^\s]*)?\s+HTTP\/1\.[01]\r?$/.test(firstLine)) return 'backend';
+  if (/^GET\s+\/ws(?:\?[^\s]*)?\s+HTTP\/1\.[01]\r?$/.test(firstLine)) return 'ws';
+  if (/^GET\s+\/api\/stt\/stream(?:\?[^\s]*)?\s+HTTP\/1\.[01]\r?$/.test(firstLine)) return 'stt';
   if (/^GET\s+\/peramban\/websockify\/?(?:\?[^\s]*)?\s+HTTP\/1\.[01]\r?$/.test(firstLine)) return 'peramban';
   return false;
 }
@@ -658,8 +659,15 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
         });
         return;
       }
+      if (decision === 'ws' && sorbitCore.shouldHandleWs()) {
+        // Tunggu sampai blok header lengkap (\r\n\r\n) agar Sec-WebSocket-Key & Cookie utuh.
+        if (peeked.indexOf('\r\n\r\n') < 0 && peeked.length < PEEK_LIMIT_BYTES) return;
+        cleanup();
+        void sorbitCore.handleRawWsUpgrade(client, peeked);
+        return;
+      }
       cleanup();
-      const target = decision === 'backend' ? opts.backendPort : internalPort;
+      const target = decision === 'ws' || decision === 'stt' ? opts.backendPort : internalPort;
       spliceToTcpEndpoint(client, target, peeked);
     };
     const onEarlyError = (): void => {

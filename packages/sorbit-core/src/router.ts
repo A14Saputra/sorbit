@@ -1,32 +1,42 @@
 /**
- * Router Strangler Fig `@sorbit/core` (Fase 0 + Fase 1 + Fase 2).
+ * Router Strangler Fig `@sorbit/core` (Fase 0 + Fase 1 + Fase 2 + Fase 3).
  *
- * Merutekan permintaan HTTP ke modul `@sorbit/core` yang diaktifkan lewat
- * `SORBIT_CORE_MODULES` (atau `config.enabledModules`). Modul yang belum
+ * Merutekan permintaan HTTP & WebSocket `/ws` ke modul `@sorbit/core` yang diaktifkan
+ * lewat `SORBIT_CORE_MODULES` (atau `config.enabledModules`). Modul yang belum
  * diaktifkan otomatis mengembalikan `false` agar `static-server` meneruskannya
  * ke backend transisi tanpa gangguan.
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Duplex } from 'node:stream';
+import { SorbitAcpManager } from './acp/manager.js';
 import { handleAgentsRoutes } from './agents/routes.js';
 import { handleAssistantsRoutes } from './assistants/routes.js';
 import { handleAuthRoutes } from './auth/routes.js';
 import { SorbitSessionManager } from './auth/session.js';
+import { SorbitCliEngine } from './chat/sorbitCli.js';
+import { handleConversationsRoutes } from './conversations/routes.js';
 import { ensureCoreFase1Schema, openSorbitDb, resolveActiveDbPath, type SorbitDb } from './db/sqlite.js';
 import { handleExtensionsRoutes } from './extensions/routes.js';
 import { handleFsAndShellRoutes } from './fs/routes.js';
+import { SorbitPermissionBroker } from './permissions/broker.js';
+import { handleProjectsRoutes } from './projects/routes.js';
 import { handleProvidersRoutes } from './providers/routes.js';
 import { handleSettingsRoutes } from './settings/routes.js';
+import { handleSidebarRoutes } from './sidebar/routes.js';
 import { handleSkillsRoutes } from './skills/routes.js';
 import { handleFase2StubRoutes } from './stubs/routes.js';
 import {
   ALL_FASE1_MODULES,
   ALL_FASE2_MODULES,
+  ALL_FASE3_MODULES,
   ALL_IMPLEMENTED_MODULES,
   type SorbitAuthUser,
   type SorbitCoreConfig,
   type SorbitCoreModule,
 } from './types.js';
+import { handleUploadRoutes } from './upload/routes.js';
+import { SorbitWsHub } from './ws/hub.js';
 
 const FASE1_FS_PATHS = new Set([
   '/api/fs/dir',
@@ -68,6 +78,10 @@ export function parseSorbitCoreModules(raw: string | undefined): Set<SorbitCoreM
       for (const mod of ALL_FASE2_MODULES) result.add(mod);
       continue;
     }
+    if (clean === 'fase3') {
+      for (const mod of ALL_FASE3_MODULES) result.add(mod);
+      continue;
+    }
     if (VALID_MODULES.has(clean)) {
       result.add(clean as SorbitCoreModule);
     }
@@ -78,8 +92,15 @@ export function parseSorbitCoreModules(raw: string | undefined): Set<SorbitCoreM
 export type SorbitCoreRouter = {
   readonly enabledModules: ReadonlySet<SorbitCoreModule>;
   readonly dbPath: string;
+  readonly wsHub: SorbitWsHub;
+  readonly acpManager: SorbitAcpManager;
+  readonly cliEngine: SorbitCliEngine;
+  readonly permissions: SorbitPermissionBroker;
   shouldHandle(url: URL): boolean;
+  shouldHandleWs(): boolean;
   handleRequest(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean>;
+  handleUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer): Promise<void>;
+  handleRawWsUpgrade(socket: Duplex, initialBytes: Buffer): Promise<void>;
   authenticateRequest(req: IncomingMessage): Promise<SorbitAuthUser | null>;
   clearAuthCache(): void;
   close(): void;
@@ -89,6 +110,10 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
   const enabledModules = config.enabledModules ?? parseSorbitCoreModules(process.env.SORBIT_CORE_MODULES);
   const dbPath = resolveActiveDbPath(config.dataDir, config.dbPath);
   const sessions = new SorbitSessionManager();
+  const wsHub = new SorbitWsHub();
+  const permissions = new SorbitPermissionBroker(wsHub);
+  const acpManager = new SorbitAcpManager(wsHub, permissions, config.dataDir);
+  const cliEngine = new SorbitCliEngine(wsHub, config.dataDir);
 
   let db: SorbitDb | null = null;
   const getDb = (): SorbitDb => {
@@ -115,6 +140,7 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
     const maybeFs =
       (enabledModules.has('fs') && FASE1_FS_PATHS.has(pathname)) ||
       (enabledModules.has('shell') && FASE1_SHELL_PATHS.has(pathname));
+    const maybeUpload = enabledModules.has('upload') && pathname === '/api/fs/upload';
     const maybeAgents =
       enabledModules.has('agents') && pathname.startsWith('/api/agents') && !pathname.endsWith('/avatar');
     const maybeAssistants =
@@ -130,34 +156,55 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
         pathname.startsWith('/api/hub') ||
         pathname === '/api/google/subscription-status' ||
         pathname === '/api/bedrock/test-connection');
+    const maybeConversations =
+      enabledModules.has('conversations') &&
+      (pathname.startsWith('/api/conversations') || pathname === '/api/messages/search');
+    const maybeProjects = enabledModules.has('projects') && pathname.startsWith('/api/projects/');
+    const maybeSidebar = enabledModules.has('sidebar') && pathname.startsWith('/api/sidebar');
+
     return {
       any:
         maybeAuth ||
         maybeSettings ||
         maybeFs ||
+        maybeUpload ||
         maybeAgents ||
         maybeAssistants ||
         maybeSkills ||
         maybeProviders ||
         maybeExtensions ||
-        maybeStubs,
+        maybeStubs ||
+        maybeConversations ||
+        maybeProjects ||
+        maybeSidebar,
       maybeAuth,
       maybeSettings,
       maybeFs,
+      maybeUpload,
       maybeAgents,
       maybeAssistants,
       maybeSkills,
       maybeProviders,
       maybeExtensions,
       maybeStubs,
+      maybeConversations,
+      maybeProjects,
+      maybeSidebar,
     };
   };
 
   return {
     enabledModules,
     dbPath,
+    wsHub,
+    acpManager,
+    cliEngine,
+    permissions,
     shouldHandle(url: URL): boolean {
       return matchRoute(url.pathname).any;
+    },
+    shouldHandleWs(): boolean {
+      return enabledModules.has('ws');
     },
     async handleRequest(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
       const m = matchRoute(url.pathname);
@@ -172,14 +219,40 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
         return true;
       if (m.maybeFs && (await handleFsAndShellRoutes(req, res, url, activeDb, config, sessions, enabledModules)))
         return true;
+      if (m.maybeUpload && (await handleUploadRoutes(req, res, url, activeDb, config, sessions))) return true;
       if (m.maybeAgents && (await handleAgentsRoutes(req, res, url, activeDb, config, sessions))) return true;
       if (m.maybeAssistants && (await handleAssistantsRoutes(req, res, url, activeDb, config, sessions))) return true;
       if (m.maybeSkills && (await handleSkillsRoutes(req, res, url, activeDb, config, sessions))) return true;
       if (m.maybeProviders && (await handleProvidersRoutes(req, res, url, activeDb, config, sessions))) return true;
       if (m.maybeExtensions && (await handleExtensionsRoutes(req, res, url, activeDb, config, sessions))) return true;
       if (m.maybeStubs && (await handleFase2StubRoutes(req, res, url, activeDb, config, sessions))) return true;
+      if (
+        m.maybeConversations &&
+        (await handleConversationsRoutes(
+          req,
+          res,
+          url,
+          activeDb,
+          config,
+          sessions,
+          wsHub,
+          acpManager,
+          cliEngine,
+          permissions
+        ))
+      ) {
+        return true;
+      }
+      if (m.maybeProjects && (await handleProjectsRoutes(req, res, url, activeDb, config, sessions))) return true;
+      if (m.maybeSidebar && (await handleSidebarRoutes(req, res, url, activeDb, config, sessions, wsHub))) return true;
 
       return false;
+    },
+    async handleUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer): Promise<void> {
+      await wsHub.handleUpgrade(req, socket, head, getDb(), config, sessions);
+    },
+    async handleRawWsUpgrade(socket: Duplex, initialBytes: Buffer): Promise<void> {
+      await wsHub.handleRawUpgrade(socket, initialBytes, getDb(), config, sessions);
     },
     async authenticateRequest(req: IncomingMessage): Promise<SorbitAuthUser | null> {
       return sessions.authenticateRequest(req, getDb(), config);
@@ -188,6 +261,8 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
       sessions.clearFallbackCache();
     },
     close(): void {
+      wsHub.close();
+      void acpManager.shutdownAll();
       if (db) {
         db.close();
         db = null;

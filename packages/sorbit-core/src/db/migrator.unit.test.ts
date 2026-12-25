@@ -53,7 +53,11 @@ describe('SQLite adapter & Sorbit DB Migrator (Fase 0)', () => {
         "INSERT INTO assistant_definitions (id, assistant_id, source, owner_type, source_ref, name, agent_id, rule_resource_type, default_model_mode, default_permission_mode, default_thought_level_mode, default_skills_mode, default_mcps_mode, created_at, updated_at) VALUES ('asst-1', 'aionui-assistant', 'builtin', 'system', 'aionui-assistant', 'Sorbit Butler', '632f31d2', 'user_file', 'auto', 'auto', 'auto', 'auto', 'auto', ?, ?)"
       )
       .run(now, now);
-    src.prepare("INSERT INTO conversations VALUES ('conv-1', 'aionrs', 'Halo')").run();
+    src
+      .prepare(
+        "INSERT INTO conversations (id, user_id, name, type, created_at, updated_at) VALUES ('conv-1', 'system_default_user', 'Halo', 'aionrs', ?, ?)"
+      )
+      .run(now, now);
     src
       .prepare(
         "INSERT INTO skills (id, name, description, path, source, enabled, created_at, updated_at) VALUES ('sk-1', 'cfg', 'Configure Sorbit with bundled aioncore CLI', '/tmp/sk', 'builtin', 1, ?, ?)"

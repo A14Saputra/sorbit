@@ -433,5 +433,110 @@ export function ensureCoreFase1Schema(db: SorbitDb): void {
       created_at INTEGER NOT NULL,
       updated_at INTEGER NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS conversations (
+      id TEXT PRIMARY KEY NOT NULL,
+      user_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      type TEXT NOT NULL,
+      extra TEXT NOT NULL DEFAULT '{}',
+      model TEXT,
+      status TEXT NOT NULL DEFAULT 'pending',
+      source TEXT,
+      channel_chat_id TEXT,
+      pinned INTEGER NOT NULL DEFAULT 0,
+      pinned_at INTEGER,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      project_id TEXT,
+      folder_id TEXT,
+      name_source TEXT,
+      archived_at INTEGER
+    );
+
+    CREATE TABLE IF NOT EXISTS messages (
+      id TEXT PRIMARY KEY NOT NULL,
+      conversation_id TEXT NOT NULL,
+      msg_id TEXT,
+      type TEXT NOT NULL,
+      content TEXT NOT NULL DEFAULT '{}',
+      position TEXT,
+      status TEXT,
+      hidden INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      backend_turn_id TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_messages_conv_created ON messages(conversation_id, created_at);
+
+    CREATE TABLE IF NOT EXISTS acp_session (
+      conversation_id TEXT PRIMARY KEY,
+      agent_source TEXT NOT NULL,
+      agent_id TEXT NOT NULL,
+      session_id TEXT,
+      session_status TEXT NOT NULL DEFAULT 'idle',
+      session_config TEXT NOT NULL DEFAULT '{}',
+      last_active_at INTEGER,
+      suspended_at INTEGER
+    );
+
+    CREATE TABLE IF NOT EXISTS conversation_assistant_snapshots (
+      conversation_id TEXT PRIMARY KEY,
+      assistant_definition_id TEXT NOT NULL,
+      assistant_id TEXT NOT NULL,
+      assistant_source TEXT NOT NULL,
+      agent_id TEXT NOT NULL,
+      rules_content TEXT NOT NULL DEFAULT '',
+      default_model_mode TEXT NOT NULL DEFAULT 'auto',
+      resolved_model_id TEXT,
+      default_permission_mode TEXT NOT NULL DEFAULT 'auto',
+      resolved_permission_value TEXT,
+      default_skills_mode TEXT NOT NULL DEFAULT 'auto',
+      resolved_skill_ids TEXT NOT NULL DEFAULT '[]',
+      resolved_disabled_builtin_skill_ids TEXT NOT NULL DEFAULT '[]',
+      default_mcps_mode TEXT NOT NULL DEFAULT 'auto',
+      resolved_mcp_ids TEXT NOT NULL DEFAULT '[]',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      default_thought_level_mode TEXT NOT NULL DEFAULT 'auto',
+      resolved_thought_level_value TEXT
+    );
+
+    CREATE TABLE IF NOT EXISTS conversation_artifacts (
+      id TEXT PRIMARY KEY NOT NULL,
+      conversation_id TEXT NOT NULL,
+      cron_job_id TEXT,
+      kind TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active',
+      payload TEXT NOT NULL DEFAULT '{}',
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS user_order (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id TEXT NOT NULL DEFAULT 'system_default_user',
+      scene TEXT NOT NULL,
+      item_type TEXT NOT NULL,
+      item_id TEXT NOT NULL,
+      order_index INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS teams (
+      id TEXT PRIMARY KEY NOT NULL,
+      user_id TEXT NOT NULL DEFAULT 'system_default_user',
+      name TEXT NOT NULL,
+      workspace TEXT,
+      workspace_mode TEXT,
+      leader_agent_id TEXT,
+      agents TEXT NOT NULL DEFAULT '[]',
+      session_mode TEXT,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      project_id TEXT,
+      folder_id TEXT,
+      archived_at INTEGER
+    );
   `);
 }
