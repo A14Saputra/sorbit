@@ -12,6 +12,7 @@ import {
   Lightning,
   Lock,
   Notebook,
+  PlayTwo,
 } from '@icon-park/react';
 import { usePreviewContext } from '@renderer/pages/conversation/Preview/context/PreviewContext';
 import { cleanupSiderTooltips, getSiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
@@ -57,7 +58,9 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
       ? 'Brankas'
       : pathname.startsWith('/statistik')
         ? 'Statistik'
-        : pathname.startsWith('/tugas')
+        : pathname.startsWith('/youtube')
+          ? 'YouTube'
+          : pathname.startsWith('/tugas')
           ? 'Tugas'
           : pathname.startsWith('/berkas')
             ? 'Berkas'
@@ -119,6 +122,17 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
     cleanupSiderTooltips();
     blurActiveElement();
     Promise.resolve(navigate('/statistik')).catch((error) => {
+      console.error('Navigation failed:', error);
+    });
+    if (onSessionClick) {
+      onSessionClick();
+    }
+  };
+
+  const handleYoutubeClick = () => {
+    cleanupSiderTooltips();
+    blurActiveElement();
+    Promise.resolve(navigate('/youtube')).catch((error) => {
       console.error('Navigation failed:', error);
     });
     if (onSessionClick) {
@@ -407,6 +421,13 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
                         active: pathname.startsWith('/statistik'),
                         icon: <ChartHistogram theme='outline' size='15' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
                         onClick: handleStatistikClick,
+                      },
+                      {
+                        key: 'youtube',
+                        label: 'YouTube',
+                        active: pathname.startsWith('/youtube'),
+                        icon: <PlayTwo theme='outline' size='15' fill='currentColor' className='block leading-none' style={{ lineHeight: 0 }} />,
+                        onClick: handleYoutubeClick,
                       },
                       {
                         key: 'tugas',

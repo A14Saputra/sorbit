@@ -20,6 +20,7 @@ const NON_CACHEABLE_PREFIXES = [
   '/rollback-api/',
   '/cron-otonom-api/',
   '/statistik-api/',
+  '/youtube-api/',
   '/peramban/',
   '/unduh/',
 ];

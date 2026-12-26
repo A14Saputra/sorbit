@@ -203,6 +203,13 @@ const QuickJumpModal: React.FC = () => {
         aksi: () => void navigate('/statistik'),
       },
       {
+        id: 'page-youtube',
+        grup: 'Halaman',
+        judul: 'Bedah Video YouTube (Gemini API)',
+        subjudul: 'Ringkas, bedah tutorial, & simpan catatan video YouTube resmi',
+        aksi: () => void navigate('/youtube'),
+      },
+      {
         id: 'page-tugas',
         grup: 'Halaman',
         judul: 'Papan Tugas & Fokus Harian',

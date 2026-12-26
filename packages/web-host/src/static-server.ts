@@ -40,6 +40,7 @@ import { layaniRollbackApi, ROLLBACK_API_PREFIX } from './rollback.js';
 import { layaniStatistikApi, STATISTIK_API_PREFIX } from './statistik.js';
 import { layaniTugasApi, TUGAS_API_PREFIX } from './tugas.js';
 import { TIM_API_PREFIX, layaniTimApi } from './tim.js';
+import { layaniYoutubeApi, YOUTUBE_API_PREFIX } from './youtube.js';
 
 const gzipAsync = promisify(gzip);
 const brotliAsync = promisify(brotliCompress);
@@ -449,6 +450,13 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
           resolvedDataDir,
           cronAutoApproveDaemon.getStats
         );
+        return;
+      }
+
+      // /youtube-api/* — analisis & bedah video YouTube resmi via Google Gemini API (wajib sudah masuk).
+      if (req.url.startsWith(YOUTUBE_API_PREFIX)) {
+        const vaultDir = opts.catatanVault || defaultCatatanVault();
+        await layaniYoutubeApi(req, res, new URL(req.url, 'http://127.0.0.1'), authPort, resolvedDataDir, vaultDir);
         return;
       }
 

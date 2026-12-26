@@ -26,6 +26,7 @@ const ScheduledTasksPage = React.lazy(() => import('@renderer/pages/cron/Schedul
 const CatatanPage = React.lazy(() => import('@renderer/pages/catatan'));
 const BrankasPage = React.lazy(() => import('@renderer/pages/brankas'));
 const StatistikPage = React.lazy(() => import('@renderer/pages/statistik'));
+const YoutubePage = React.lazy(() => import('@renderer/pages/youtube'));
 const TugasPage = React.lazy(() => import('@renderer/pages/tugas'));
 const BerkasPage = React.lazy(() => import('@renderer/pages/berkas'));
 const OtomatisasiPage = React.lazy(() => import('@renderer/pages/otomatisasi'));
@@ -117,6 +118,7 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
           <Route path='/catatan' element={withRouteFallback(CatatanPage)} />
           <Route path='/brankas' element={withRouteFallback(BrankasPage)} />
           <Route path='/statistik' element={withRouteFallback(StatistikPage)} />
+          <Route path='/youtube' element={withRouteFallback(YoutubePage)} />
           <Route path='/tugas' element={withRouteFallback(TugasPage)} />
           <Route path='/berkas' element={withRouteFallback(BerkasPage)} />
           <Route path='/otomatisasi' element={withRouteFallback(OtomatisasiPage)} />
