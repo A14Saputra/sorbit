@@ -326,11 +326,17 @@ export function createSorbitCoreRouter(config: SorbitCoreConfig): SorbitCoreRout
     close(): void {
       cronScheduler.stop();
       wsHub.close();
-      void acpManager.shutdownAll();
-      if (db) {
-        db.close();
-        db = null;
-      }
+      const closingDb = db;
+      db = null;
+      void acpManager.shutdownAll().finally(() => {
+        if (closingDb) {
+          try {
+            closingDb.close();
+          } catch {
+            // abaikan bila sudah tertutup
+          }
+        }
+      });
     },
   };
 }

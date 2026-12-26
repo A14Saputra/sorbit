@@ -246,6 +246,7 @@ export class SorbitAcpManager {
   private readonly handles = new Map<string, AcpSessionHandle>();
   private readonly startingPromises = new Map<string, Promise<AcpSessionHandle>>();
   private helperConfig: { binPath: string; baseUrl: string; token: string } | null = null;
+  private shuttingDown = false;
 
   constructor(
     private readonly wsHub: SorbitWsHub,
@@ -988,34 +989,50 @@ export class SorbitAcpManager {
       } catch (err) {
         finalStatus = 'error';
         detail = err instanceof Error ? err.message : String(err);
-        this.flushTextBuffer(db, handle, turn, 'error');
-        if (!handle.cancelling) {
-          const errMsgId = crypto.randomBytes(4).toString('hex');
-          this.upsertMessage(db, {
-            id: errMsgId,
-            conversationId: conv.id,
-            msgId: errMsgId,
-            type: 'tips',
-            content: { content: detail, type: 'error', error: { message: detail } },
-            position: 'center',
-            status: 'error',
-            createdAt: Date.now(),
-          });
-          this.wsHub.emitToUser(userId, 'message.stream', {
-            type: 'error',
-            msg_id: errMsgId,
-            turn_id: turnId,
-            conversation_id: conv.id,
-            created_at: Date.now(),
-            data: { message: detail },
-          });
+        if (!this.shuttingDown) {
+          try {
+            this.flushTextBuffer(db, handle, turn, 'error');
+          } catch {
+            // abaikan bila DB sedang ditutup saat shutdown
+          }
+          if (!handle.cancelling) {
+            const errMsgId = crypto.randomBytes(4).toString('hex');
+            try {
+              this.upsertMessage(db, {
+                id: errMsgId,
+                conversationId: conv.id,
+                msgId: errMsgId,
+                type: 'tips',
+                content: { content: detail, type: 'error', error: { message: detail } },
+                position: 'center',
+                status: 'error',
+                createdAt: Date.now(),
+              });
+            } catch {
+              // abaikan bila DB sedang ditutup saat shutdown
+            }
+            this.wsHub.emitToUser(userId, 'message.stream', {
+              type: 'error',
+              msg_id: errMsgId,
+              turn_id: turnId,
+              conversation_id: conv.id,
+              created_at: Date.now(),
+              data: { message: detail },
+            });
+          }
         }
       } finally {
         handle.activeTurn = null;
         handle.cancelling = false;
         const doneAt = Date.now();
-        db.prepare("UPDATE conversations SET status = 'finished', updated_at = ? WHERE id = ?").run(doneAt, conv.id);
-        this.persistSessionState(db, handle, 'idle');
+        if (!this.shuttingDown) {
+          try {
+            db.prepare("UPDATE conversations SET status = 'finished', updated_at = ? WHERE id = ?").run(doneAt, conv.id);
+            this.persistSessionState(db, handle, 'idle');
+          } catch {
+            // abaikan bila DB sudah ditutup saat shutdown proses
+          }
+        }
 
         const runtime = this.getRuntimeSummary(conv.id);
         this.wsHub.emitToUser(userId, 'message.stream', {
@@ -1085,6 +1102,7 @@ export class SorbitAcpManager {
   }
 
   async shutdownAll(): Promise<void> {
+    this.shuttingDown = true;
     const list = [...this.handles.values()];
     this.handles.clear();
     await Promise.all(list.map((h) => h.client.kill()));
